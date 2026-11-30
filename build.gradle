@@ -24,6 +24,19 @@ loom {
     }
 }
 
+fabricApi {
+    // In-game automated tests (Fabric client gametest): ./gradlew runClientGameTest
+    // Needs a display; on a headless machine use: xvfb-run -a ./gradlew runClientGameTest
+    configureTests {
+        createSourceSet = true
+        modId = "thechesspeadoor-test"
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = true
+        clearRunDirectory = true
+    }
+}
+
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings loom.officialMojangMappings()

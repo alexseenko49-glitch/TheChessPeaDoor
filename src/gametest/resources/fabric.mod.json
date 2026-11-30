@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "thechesspeadoor-test",
+  "version": "1.0.0",
+  "name": "TheChessPeaDoor In-Game Tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-client-gametest": ["com.thechesspeadoor.test.ChessPeaDoorClientGameTest"]
+  },
+  "depends": {
+    "thechesspeadoor": "*",
+    "fabric-client-gametest-api-v1": "*"
+  }
+}
