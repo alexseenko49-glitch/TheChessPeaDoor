@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "thechesspeadoor",
+  "version": "${version}",
+  "name": "TheChessPeaDoor",
+  "description": "A five-night horror mod. Something tall is watching you from the trees. It wants to play chess.",
+  "authors": ["TheChessPeaDoor Team"],
+  "contact": {},
+  "license": "MIT",
+  "icon": "assets/thechesspeadoor/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.thechesspeadoor.TheChessPeaDoor"],
+    "client": ["com.thechesspeadoor.client.TheChessPeaDoorClient"]
+  },
+  "mixins": [
+    "thechesspeadoor.mixins.json",
+    {
+      "config": "thechesspeadoor.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

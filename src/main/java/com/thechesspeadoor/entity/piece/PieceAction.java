@@ -1,0 +1,36 @@
+package com.thechesspeadoor.entity.piece;
+
+/**
+ * Synced action of a living chess piece; renderers animate procedurally from
+ * {@link AbstractChessPieceEntity#getAction()} + {@link AbstractChessPieceEntity#getActionTicks()}.
+ *
+ * CONTRACT: do not reorder or remove constants (ordinal is synced).
+ */
+public enum PieceAction {
+    /** Standing still (slight idle wobble). */
+    IDLE,
+    /** Normal locomotion (hop / glide). */
+    WALK,
+    /** Telegraph before a dash/charge/leap (shiver, lean back). Bishop: ~10 ticks before dashing. */
+    WINDUP,
+    /** High-speed straight-line dash (bishop diagonal dash, queen dash, rook charge). */
+    DASH,
+    /** Knight L-shaped leap (airborne). */
+    LEAP,
+    /** Knocked back / staggered (e.g. bishop hit by an arrow). Tumbling. */
+    STUNNED,
+    /** Bishop/others: hidden motionless behind a tree, pressed to the trunk. */
+    HIDE,
+    /** Bishop: peeking out from behind the tree (this is the player's chance to spot it). */
+    PEEK,
+    /** King: commanding nearby pieces (raises crown, glows). */
+    COMMAND,
+    /** Pawn: promoting into a queen (spin + glow). */
+    PROMOTE;
+
+    private static final PieceAction[] VALUES = values();
+
+    public static PieceAction byId(int id) {
+        return id >= 0 && id < VALUES.length ? VALUES[id] : IDLE;
+    }
+}
