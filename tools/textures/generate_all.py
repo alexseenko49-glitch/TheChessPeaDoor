@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Regenerates every PNG asset of TheChessPeaDoor deterministically.
+
+    python3 tools/textures/generate_all.py
+
+Entity textures read their cube sizes and UV offsets from the Java models in
+src/client/java/com/thechesspeadoor/client/render/model (single source of truth).
+Requires Pillow.
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from texlib import gui, icon, items, monster, overlay, particles, pieces  # noqa: E402
+from texlib.javamodel import REPO  # noqa: E402
+
+ASSETS = os.path.join(REPO, "src", "main", "resources", "assets", "thechesspeadoor")
+
+
+def save(rel_path, img):
+    path = os.path.join(ASSETS, rel_path)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    img.save(path, optimize=True)
+    return path
+
+
+def main():
+    outputs = {}
+    textures, _ = monster.generate()
+    outputs.update(textures)
+    for kind in pieces.KINDS:
+        textures, _ = pieces.generate(kind)
+        outputs.update(textures)
+    outputs.update(items.generate())
+    outputs.update(gui.generate())
+    outputs.update(overlay.generate())
+    outputs.update(particles.generate())
+    outputs["icon.png"] = icon.generate()
+    for rel, img in sorted(outputs.items()):
+        save(rel, img)
+        print(f"{img.width:4d}x{img.height:<4d} {rel}")
+    json_files = dict(particles.particle_json())
+    for egg in items.EGGS:
+        json_files[f"models/item/{egg}_spawn_egg.json"] = {
+            "parent": "minecraft:item/generated",
+            "textures": {"layer0": f"thechesspeadoor:item/{egg}_spawn_egg"},
+        }
+        json_files[f"items/{egg}_spawn_egg.json"] = {
+            "model": {"type": "minecraft:model", "model": f"thechesspeadoor:item/{egg}_spawn_egg"},
+        }
+    for rel, obj in sorted(json_files.items()):
+        path = os.path.join(ASSETS, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(particles.dumps(obj))
+        print(f"     json {rel}")
+    print(f"{len(outputs)} textures + {len(json_files)} json files written to {os.path.relpath(ASSETS, REPO)}")
+
+
+if __name__ == "__main__":
+    main()
