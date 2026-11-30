@@ -23,6 +23,13 @@ public class TheChessPeaDoor implements ModInitializer {
         ModParticles.init();
         ModEntities.init();
         ModItems.init();
+        com.thechesspeadoor.config.ModConfig.load();
+        com.thechesspeadoor.story.NightProgress.init();
+        com.thechesspeadoor.network.ModPayloads.register();
+        com.thechesspeadoor.game.ChessGameManager.init();
+        com.thechesspeadoor.story.NightDirector.init();
+        com.thechesspeadoor.event.ProtectionEvents.init();
+        com.thechesspeadoor.command.ModCommands.init();
         LOGGER.info("TheChessPeaDoor initialized. It is watching.");
     }
 }

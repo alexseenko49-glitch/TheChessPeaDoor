@@ -1,0 +1,137 @@
+package com.thechesspeadoor.command;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.thechesspeadoor.entity.ChessMonsterEntity;
+import com.thechesspeadoor.entity.MonsterPhase;
+import com.thechesspeadoor.game.ChessGameManager;
+import com.thechesspeadoor.story.HorrorSync;
+import com.thechesspeadoor.story.NightDirector;
+import com.thechesspeadoor.story.NightEvent;
+import com.thechesspeadoor.story.NightProgress;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.AABB;
+
+
+/** {@code /chesspeadoor ...} (op level 2, except {@code accept} / {@code decline}). */
+public final class ModCommands {
+    private ModCommands() {}
+
+    public static void init() {
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, env) -> register(dispatcher));
+    }
+
+    private interface PlayerAction {
+        int run(CommandContext<CommandSourceStack> ctx, ServerPlayer player) throws CommandSyntaxException;
+    }
+
+    /** Adds "literal" and "literal <player>" variants requiring op level 2. */
+    private static LiteralArgumentBuilder<CommandSourceStack> admin(String name, PlayerAction action) {
+        return Commands.literal(name)
+                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .executes(ctx -> action.run(ctx, ctx.getSource().getPlayerOrException()))
+                .then(Commands.argument("player", EntityArgument.player())
+                        .executes(ctx -> action.run(ctx, EntityArgument.getPlayer(ctx, "player"))));
+    }
+
+    private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("chesspeadoor")
+                .then(admin("status", (ctx, p) -> {
+                    for (Component line : NightDirector.describe(p)) {
+                        ctx.getSource().sendSuccess(() -> line, false);
+                    }
+                    return 1;
+                }))
+                .then(Commands.literal("night")
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        .then(Commands.argument("stage", IntegerArgumentType.integer(1, 6))
+                                .executes(ctx -> setNight(ctx, ctx.getSource().getPlayerOrException()))
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> setNight(ctx, EntityArgument.getPlayer(ctx, "player"))))))
+                .then(admin("trigger", (ctx, p) -> {
+                    NightProgress prog = NightProgress.get(p);
+                    if (prog.isCompleted()) {
+                        ctx.getSource().sendFailure(Component.translatable("commands.thechesspeadoor.trigger.completed", p.getDisplayName()));
+                        return 0;
+                    }
+                    NightDirector.startEvent(p, prog.stage());
+                    ctx.getSource().sendSuccess(() -> Component.translatable("commands.thechesspeadoor.trigger.success",
+                            prog.stage(), p.getDisplayName()), true);
+                    return 1;
+                }))
+                .then(admin("chess", (ctx, p) -> {
+                    ChessMonsterEntity m = NightDirector.startChessNow(p);
+                    if (m == null) {
+                        ctx.getSource().sendFailure(Component.translatable("commands.thechesspeadoor.chess.failed"));
+                        return 0;
+                    }
+                    ctx.getSource().sendSuccess(() -> Component.translatable("commands.thechesspeadoor.chess.success", p.getDisplayName()), true);
+                    return 1;
+                }))
+                .then(admin("pieces", (ctx, p) -> {
+                    NightDirector.summonPiecesNow(p);
+                    ctx.getSource().sendSuccess(() -> Component.translatable("commands.thechesspeadoor.pieces.success", p.getDisplayName()), true);
+                    return 1;
+                }))
+                .then(admin("reset", (ctx, p) -> {
+                    NightDirector.cancelEvent(p.getUUID());
+                    ChessGameManager.abort(p.getUUID(), "chess.thechesspeadoor.reason.aborted");
+                    NightProgress.set(p, NightProgress.DEFAULT);
+                    NightDirector.sendMusic(p, false, 0);
+                    HorrorSync.sync(p, false);
+                    ctx.getSource().sendSuccess(() -> Component.translatable("commands.thechesspeadoor.reset.success", p.getDisplayName()), true);
+                    return 1;
+                }))
+                .then(Commands.literal("music")
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        .then(admin("play", (ctx, p) -> music(ctx, p, true)))
+                        .then(admin("stop", (ctx, p) -> music(ctx, p, false))))
+                .then(Commands.literal("accept").executes(ctx -> respond(ctx, true)))
+                .then(Commands.literal("decline").executes(ctx -> respond(ctx, false))));
+    }
+
+    private static int setNight(CommandContext<CommandSourceStack> ctx, ServerPlayer p) {
+        int stage = IntegerArgumentType.getInteger(ctx, "stage");
+        NightDirector.cancelEvent(p.getUUID());
+        NightProgress.set(p, new NightProgress(stage, -1L, -1L, false));
+        HorrorSync.sync(p, false);
+        ctx.getSource().sendSuccess(() -> Component.translatable("commands.thechesspeadoor.night.success", p.getDisplayName(), stage), true);
+        return 1;
+    }
+
+    private static int music(CommandContext<CommandSourceStack> ctx, ServerPlayer p, boolean play) {
+        NightDirector.sendMusic(p, play, play ? 0 : 40);
+        ctx.getSource().sendSuccess(() -> Component.translatable(play ? "commands.thechesspeadoor.music.play"
+                : "commands.thechesspeadoor.music.stop", p.getDisplayName()), true);
+        return 1;
+    }
+
+    private static int respond(CommandContext<CommandSourceStack> ctx, boolean accept) throws CommandSyntaxException {
+        ServerPlayer p = ctx.getSource().getPlayerOrException();
+        ChessMonsterEntity monster = null;
+        NightEvent ev = NightDirector.getEvent(p.getUUID());
+        if (ev != null && ev.monster != null && !ev.monster.isRemoved() && ev.monster.getPhase() == MonsterPhase.OFFERING) {
+            monster = ev.monster;
+        } else {
+            for (ChessMonsterEntity m : p.level().getEntitiesOfClass(ChessMonsterEntity.class, new AABB(p.blockPosition()).inflate(32.0),
+                    m -> m.getPhase() == MonsterPhase.OFFERING && p.getUUID().equals(m.getTargetId()))) {
+                monster = m;
+                break;
+            }
+        }
+        if (monster == null) {
+            ctx.getSource().sendFailure(Component.translatable("commands.thechesspeadoor.no_offer"));
+            return 0;
+        }
+        boolean ok = accept ? monster.acceptOffer(p) : monster.declineOffer(p);
+        return ok ? 1 : 0;
+    }
+}
