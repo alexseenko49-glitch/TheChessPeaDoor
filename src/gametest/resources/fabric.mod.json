@@ -5,7 +5,7 @@
   "name": "TheChessPeaDoor In-Game Tests",
   "environment": "*",
   "entrypoints": {
-    "fabric-client-gametest": ["com.thechesspeadoor.test.ChessPeaDoorClientGameTest"]
+    "fabric-client-gametest": ["com.thechesspeadoor.test.ChessPeaDoorGameplayTest", "com.thechesspeadoor.test.ChessPeaDoorClientGameTest"]
   },
   "depends": {
     "thechesspeadoor": "*",
