@@ -1,0 +1,865 @@
+#!/usr/bin/env python3
+"""
+TheChessPeaDoor - procedural sound generator.
+
+Every sound of the mod is synthesized from scratch by this script (no samples, no third-party
+recordings), so the mod ships only original audio. Output: OGG Vorbis files in
+src/main/resources/assets/thechesspeadoor/sounds/ plus sounds.json.
+
+Positional sounds are rendered MONO (Minecraft only attenuates mono sounds); the night-3 music
+placeholder is stereo and streamed.
+
+The night-3 music slot ("music.kocmoc") is meant for the track "KOCMOC" by Sleeping Hummingbird,
+which is copyrighted and therefore NOT included. This script renders an original placeholder track
+whose drop lands exactly at 0:46 (the same moment as the drop of the original track), so the
+gameplay timing works out of the box. See README.md for how to use your own copy of the track.
+
+Requirements: Python 3.10+, numpy, scipy, ffmpeg with libvorbis.
+Usage:  python3 tools/audio/generate_sounds.py
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import wave
+
+import numpy as np
+from scipy import signal
+
+SR = 44100
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+ASSETS = os.path.join(ROOT, "src", "main", "resources", "assets", "thechesspeadoor")
+SOUNDS_DIR = os.path.join(ASSETS, "sounds")
+
+RNG = np.random.default_rng(20261130)
+
+
+# ----------------------------------------------------------------------------------- helpers
+
+def tt(dur: float) -> np.ndarray:
+    return np.arange(int(dur * SR)) / SR
+
+
+def noise(n: int) -> np.ndarray:
+    return RNG.standard_normal(n)
+
+
+def sos_filter(x, kind, freq, order=4):
+    nyq = SR / 2
+    if isinstance(freq, (list, tuple)):
+        wn = [min(max(f / nyq, 1e-4), 0.999) for f in freq]
+    else:
+        wn = min(max(freq / nyq, 1e-4), 0.999)
+    sos = signal.butter(order, wn, btype=kind, output="sos")
+    return signal.sosfilt(sos, x)
+
+
+def lp(x, f, order=4):
+    return sos_filter(x, "lowpass", f, order)
+
+
+def hp(x, f, order=4):
+    return sos_filter(x, "highpass", f, order)
+
+
+def bp(x, lo, hi, order=2):
+    return sos_filter(x, "bandpass", [lo, hi], order)
+
+
+def exp_env(n, decay_s, attack_s=0.002):
+    t = np.arange(n) / SR
+    env = np.exp(-t / max(decay_s, 1e-4))
+    a = int(attack_s * SR)
+    if a > 0:
+        env[:a] *= np.linspace(0, 1, a)
+    return env
+
+
+def adsr(n, a, d, s, r):
+    env = np.full(n, s, dtype=float)
+    ai, di, ri = int(a * SR), int(d * SR), int(r * SR)
+    ai = min(ai, n)
+    env[:ai] = np.linspace(0, 1, ai) if ai else env[:ai]
+    di = min(di, n - ai)
+    if di > 0:
+        env[ai:ai + di] = np.linspace(1, s, di)
+    ri = min(ri, n)
+    if ri > 0:
+        env[n - ri:] *= np.linspace(1, 0, ri)
+    return env
+
+
+def osc_phase(freq, n):
+    """Phase (in cycles) for a possibly time-varying frequency."""
+    f = np.broadcast_to(np.asarray(freq, dtype=float), (n,))
+    return np.cumsum(f) / SR
+
+
+def saw(freq, n):
+    ph = osc_phase(freq, n)
+    return 2.0 * (ph - np.floor(ph + 0.5))
+
+
+def sine(freq, n, phase0=0.0):
+    return np.sin(2 * np.pi * (osc_phase(freq, n) + phase0))
+
+
+def square(freq, n, duty=0.5):
+    ph = osc_phase(freq, n) % 1.0
+    return np.where(ph < duty, 1.0, -1.0)
+
+
+def mtof(m):
+    return 440.0 * 2 ** ((m - 69) / 12.0)
+
+
+def place(buf, x, start_s, gain=1.0):
+    i = int(start_s * SR)
+    if i >= len(buf):
+        return
+    end = min(len(buf), i + len(x))
+    buf[i:end] += gain * x[: end - i]
+
+
+def fade(x, fin=0.005, fout=0.02):
+    x = x.copy()
+    a, b = int(fin * SR), int(fout * SR)
+    if a:
+        x[:a] *= np.linspace(0, 1, a)
+    if b:
+        x[-b:] *= np.linspace(1, 0, b)
+    return x
+
+
+def normalize(x, peak=0.89):
+    m = np.max(np.abs(x))
+    return x if m < 1e-9 else x * (peak / m)
+
+
+def varying_bandpass(x, centers, q, block=128):
+    """Band-pass with a time-varying centre frequency (array per sample), RBJ biquad per block."""
+    out = np.zeros_like(x)
+    zi = np.zeros(2)
+    for i in range(0, len(x), block):
+        f0 = float(np.clip(centers[min(i, len(centers) - 1)], 30, SR / 2 - 500))
+        w0 = 2 * np.pi * f0 / SR
+        alpha = np.sin(w0) / (2 * q)
+        b = np.array([alpha, 0.0, -alpha])
+        a = np.array([1 + alpha, -2 * np.cos(w0), 1 - alpha])
+        b /= a[0]
+        a /= a[0]
+        seg, zi = signal.lfilter(b, a, x[i:i + block], zi=zi)
+        out[i:i + block] = seg
+    return out
+
+
+def reverb(x, room=0.6, wet=0.3, predelay=0.02):
+    """Cheap Schroeder-style reverb (comb + allpass) for mono arrays."""
+    combs = [0.0297, 0.0371, 0.0411, 0.0437]
+    out = np.zeros(len(x) + int(2.5 * SR))
+    src = np.concatenate([np.zeros(int(predelay * SR)), x, np.zeros(len(out) - len(x) - int(predelay * SR))])
+    for c in combs:
+        d = int(c * SR * (1 + room * 0.5))
+        g = 0.72 + 0.2 * room
+        b = np.zeros(d + 1)
+        b[0] = 1.0
+        a = np.zeros(d + 1)
+        a[0] = 1.0
+        a[d] = -g
+        out += signal.lfilter(b, a, src)
+    out /= len(combs)
+    for c in (0.005, 0.0017):
+        d = int(c * SR)
+        g = 0.7
+        b = np.zeros(d + 1)
+        b[0] = -g
+        b[d] = 1.0
+        a = np.zeros(d + 1)
+        a[0] = 1.0
+        a[d] = -g
+        out = signal.lfilter(b, a, out)
+    out = lp(out, 6000, 2)
+    dry = np.concatenate([x, np.zeros(len(out) - len(x))])
+    return dry * (1 - wet) + out * wet
+
+
+def trim_tail(x, thresh=1e-4):
+    idx = np.where(np.abs(x) > thresh)[0]
+    return x if len(idx) == 0 else x[: idx[-1] + 1]
+
+
+# ----------------------------------------------------------------------------------- output
+
+def write_ogg(rel_path: str, x: np.ndarray, quality: int = 5, peak: float = 0.89):
+    """rel_path like 'monster/ambient1' (no extension). x: mono (n,) or stereo (n, 2)."""
+    x = np.asarray(x, dtype=float)
+    x = normalize(x, peak)
+    # cut the silent reverb tail (below -60 dB) and fade the last 30 ms
+    level = np.abs(x) if x.ndim == 1 else np.max(np.abs(x), axis=1)
+    loud = np.where(level > 0.001)[0]
+    if len(loud):
+        x = x[: min(len(x), loud[-1] + int(0.03 * SR))]
+        f = min(len(x), int(0.03 * SR))
+        ramp = np.linspace(1, 0, f)
+        x[-f:] *= ramp if x.ndim == 1 else ramp[:, None]
+    channels = 1 if x.ndim == 1 else 2
+    pcm = (np.clip(x, -1, 1) * 32767).astype("<i2")
+    out = os.path.join(SOUNDS_DIR, rel_path + ".ogg")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+        wav_path = tmp.name
+    try:
+        with wave.open(wav_path, "wb") as w:
+            w.setnchannels(channels)
+            w.setsampwidth(2)
+            w.setframerate(SR)
+            w.writeframes(pcm.tobytes())
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav_path, "-map_metadata", "-1",
+                        "-c:a", "libvorbis", "-q:a", str(quality), out], check=True)
+    finally:
+        os.unlink(wav_path)
+    dur = len(x) / SR
+    print(f"  {rel_path}.ogg  {dur:6.2f}s  {'stereo' if channels == 2 else 'mono'}")
+
+
+# ----------------------------------------------------------------------------------- monster
+
+def breath(dur, inhale=True, pitch=1.0):
+    n = int(dur * SR)
+    x = noise(n)
+    env = np.sin(np.linspace(0, np.pi, n)) ** (1.5 if inhale else 0.8)
+    centers = np.linspace(700, 1400, n) * pitch if inhale else np.linspace(1200, 500, n) * pitch
+    y = varying_bandpass(x, centers, 3.0) * env
+    rasp = saw(np.full(n, 38 * pitch) + 6 * sine(3, n), n) * env * 0.25
+    return y + lp(rasp, 400)
+
+
+def monster_ambient(variant):
+    parts = []
+    if variant == 1:
+        parts = [breath(1.3, True), np.zeros(int(0.15 * SR)), breath(1.8, False, 0.8)]
+    elif variant == 2:
+        parts = [breath(0.7, True, 1.3), breath(0.6, False, 1.2), breath(0.7, True, 1.3), breath(1.4, False, 0.7)]
+    else:
+        n = int(2.6 * SR)
+        t = tt(2.6)
+        # wet clicking + low creaking (joints)
+        clicks = np.zeros(n)
+        for k in range(14):
+            pos = int(RNG.uniform(0.1, 2.4) * SR)
+            c = hp(noise(int(0.01 * SR)), 2000) * exp_env(int(0.01 * SR), 0.003)
+            clicks[pos:pos + len(c)] += c * RNG.uniform(0.3, 1.0)
+        creak_rate = 25 + 15 * np.sin(2 * np.pi * 0.6 * t)
+        creak = bp(square(creak_rate, n, 0.08), 300, 1800) * np.sin(np.linspace(0, np.pi, n)) ** 2
+        parts = [clicks * 0.8 + creak * 0.6 + breath(2.6, False, 0.6) * 0.5]
+    x = np.concatenate(parts)
+    return reverb(fade(x), 0.5, 0.25)
+
+
+def growl(dur, f_start, f_end, distortion=4.0, formant=(600, 1100)):
+    n = int(dur * SR)
+    f0 = np.geomspace(f_start, f_end, n) * (1 + 0.03 * noise(n).cumsum() / np.sqrt(np.arange(1, n + 1)))
+    src = saw(f0, n) + 0.5 * saw(f0 * 0.5, n) + 0.4 * noise(n)
+    y = varying_bandpass(src, np.linspace(formant[0], formant[1], n), 2.0)
+    y += 0.5 * varying_bandpass(src, np.linspace(formant[1] * 2, formant[0] * 2.4, n), 4.0)
+    y = np.tanh(distortion * y / (np.max(np.abs(y)) + 1e-9))
+    return y
+
+
+def monster_hurt(variant):
+    if variant == 1:
+        x = growl(0.55, 240, 120) * adsr(int(0.55 * SR), 0.01, 0.1, 0.7, 0.25)
+    else:
+        x = growl(0.45, 330, 160, 6.0, (800, 500)) * adsr(int(0.45 * SR), 0.005, 0.08, 0.6, 0.2)
+    crack = hp(noise(int(0.05 * SR)), 1500) * exp_env(int(0.05 * SR), 0.012)
+    x[: len(crack)] += crack * 0.8
+    return reverb(fade(x), 0.4, 0.2)
+
+
+def monster_death():
+    n = int(3.2 * SR)
+    g = growl(3.2, 260, 45, 5.0, (900, 250)) * adsr(n, 0.02, 0.5, 0.8, 1.6)
+    # crumbling: many small crack impulses increasing in density
+    crumble = np.zeros(n)
+    for k in range(120):
+        pos = int((RNG.uniform(0.3, 3.0) ** 1.0) * SR)
+        ln = int(RNG.uniform(0.004, 0.02) * SR)
+        c = bp(noise(ln), 800, 6000) * exp_env(ln, ln / SR / 3)
+        crumble[pos:pos + ln] += c * RNG.uniform(0.2, 0.9)
+    return reverb(fade(g + 0.6 * crumble), 0.7, 0.35)
+
+
+# formant table (F1, F2, F3) for the synthetic voice
+VOWELS = {
+    "R": (450, 1150, 1500),
+    "I": (290, 2250, 2950),
+    "L": (360, 1000, 2600),
+    "A": (760, 1220, 2550),
+    "N": (280, 1500, 2500),
+}
+
+
+def voice(timeline, f0_fn, total, breathiness=0.25, rough=0.0):
+    """timeline: list of (start_s, end_s, phoneme, amp). Returns mono voice."""
+    n = int(total * SR)
+    t = np.arange(n) / SR
+    f0 = f0_fn(t)
+    # jitter for an unhealthy voice
+    f0 = f0 * (1 + 0.012 * lp(noise(n), 30, 2) * 8)
+    src = saw(f0, n)
+    src = lp(src, 3800, 2) + breathiness * hp(noise(n), 1000, 2)
+    if rough > 0:
+        # subharmonic roughness = vocal fry / growl
+        src += rough * saw(f0 * 0.5, n) * (0.5 + 0.5 * sine(f0 * 0.25, n))
+    f1 = np.zeros(n)
+    f2 = np.zeros(n)
+    f3 = np.zeros(n)
+    amp = np.zeros(n)
+    for (s, e, ph, a) in timeline:
+        i0, i1 = int(s * SR), int(e * SR)
+        F = VOWELS[ph]
+        f1[i0:i1], f2[i0:i1], f3[i0:i1] = F
+        amp[i0:i1] = a
+    # smooth formant transitions and amplitude (co-articulation)
+    k = int(0.035 * SR)
+    win = np.hanning(k) / np.hanning(k).sum()
+    f1, f2, f3 = (np.convolve(f, win, mode="same") for f in (f1, f2, f3))
+    amp = np.convolve(amp, np.hanning(int(0.02 * SR)) / np.hanning(int(0.02 * SR)).sum(), mode="same")
+    y = (varying_bandpass(src, np.maximum(f1, 80), 6.0)
+         + 0.6 * varying_bandpass(src, np.maximum(f2, 200), 9.0)
+         + 0.35 * varying_bandpass(src, np.maximum(f3, 300), 11.0))
+    return y * amp
+
+
+def monster_scream():
+    """Synthetic monster voice screaming 'BRILIAAAAAAAANT' (formant synthesis, original)."""
+    total = 3.9
+    tl = [
+        (0.10, 0.17, "R", 0.55),
+        (0.17, 0.30, "I", 0.85),
+        (0.30, 0.37, "L", 0.45),
+        (0.37, 0.50, "I", 0.85),
+        (0.50, 3.30, "A", 1.00),
+        (3.30, 3.52, "N", 0.45),
+    ]
+
+    def f0(t):
+        base = np.interp(t, [0, 0.5, 1.2, 2.6, 3.3, 3.6], [170, 230, 330, 390, 300, 150])
+        vib = 1 + np.interp(t, [0, 1.0, 3.3], [0.0, 0.035, 0.06]) * np.sin(2 * np.pi * 6.5 * t)
+        return base * vib
+
+    main = voice(tl, f0, total, 0.35, rough=0.5)
+    low = voice(tl, lambda t: f0(t) * 0.5, total, 0.2, rough=0.8)
+    high = voice(tl, lambda t: f0(t) * 1.505, total, 0.5)  # dissonant upper layer
+    x = main + 0.7 * low + 0.25 * high
+    x = np.tanh(3.0 * x / (np.max(np.abs(x)) + 1e-9))  # screaming distortion
+    # "B" plosive burst at the start and "T" release at the end
+    b = lp(noise(int(0.025 * SR)), 900) * exp_env(int(0.025 * SR), 0.008)
+    place(x, b * 1.5, 0.08)
+    tburst = hp(noise(int(0.06 * SR)), 3000) * exp_env(int(0.06 * SR), 0.015)
+    place(x, tburst * 1.2, 3.60)
+    return reverb(fade(x, 0.002, 0.08), 0.8, 0.3)
+
+
+def monster_count():
+    n = int(1.1 * SR)
+    knock = np.zeros(n)
+    k = bp(noise(int(0.03 * SR)), 150, 1200) * exp_env(int(0.03 * SR), 0.01)
+    body = sine(np.geomspace(140, 90, int(0.35 * SR)), int(0.35 * SR)) * exp_env(int(0.35 * SR), 0.09)
+    knock[: len(body)] += body
+    knock[: len(k)] += 1.2 * k
+    # low eerie tone underneath (minor second cluster)
+    tl = int(1.1 * SR)
+    tone = (sine(110, tl) + 0.8 * sine(116.5, tl)) * exp_env(tl, 0.45, 0.01) * 0.35
+    return reverb(fade(knock + tone), 0.7, 0.35)
+
+
+def bell(f, dur, decay=3.0):
+    n = int(dur * SR)
+    ratios = [0.5, 1.0, 1.19, 1.56, 2.0, 2.51, 2.66, 3.01, 4.1]
+    amps = [0.7, 1.0, 0.6, 0.45, 0.5, 0.3, 0.25, 0.2, 0.12]
+    x = np.zeros(n)
+    for r, a in zip(ratios, amps):
+        x += a * sine(f * r * (1 + RNG.uniform(-0.002, 0.002)), n) * exp_env(n, decay / (0.6 + r * 0.5), 0.003)
+    strike = bp(noise(int(0.02 * SR)), 1000, 6000) * exp_env(int(0.02 * SR), 0.005)
+    x[: len(strike)] += 0.6 * strike
+    return x
+
+
+def monster_check():
+    x = bell(98.0, 6.0, 5.0) + 0.5 * bell(146.8, 6.0, 4.0)
+    # sub drop
+    n = len(x)
+    x += 0.6 * sine(np.geomspace(60, 35, n), n) * exp_env(n, 1.2, 0.01)
+    return reverb(fade(x, 0.001, 0.5), 0.9, 0.35)
+
+
+def monster_emerge():
+    dur = 3.4
+    n = int(dur * SR)
+    t = tt(dur)
+    rumble = lp(noise(n), 120, 4) * 3 * np.clip(t / 0.8, 0, 1) * np.clip((dur - t) / 0.6, 0, 1)
+    rumble += 0.6 * sine(32 + 6 * t, n) * np.clip(t / 1.2, 0, 1) * np.clip((dur - t) / 0.6, 0, 1)
+    cracks = np.zeros(n)
+    for k in range(70):
+        pos = int(RNG.uniform(0.2, 3.1) * SR)
+        ln = int(RNG.uniform(0.01, 0.06) * SR)
+        c = bp(noise(ln), RNG.uniform(400, 1500), RNG.uniform(3000, 8000)) * exp_env(ln, ln / SR / 4)
+        cracks[pos:pos + ln] += c * RNG.uniform(0.3, 1.0)
+    groan = growl(dur, 70, 110, 3.0, (300, 600)) * adsr(n, 1.0, 0.5, 0.7, 0.8) * 0.5
+    return reverb(fade(rumble + cracks * 0.7 + groan), 0.8, 0.3)
+
+
+def whoosh(dur, f_from, f_to, q=1.5):
+    n = int(dur * SR)
+    env = np.sin(np.linspace(0, np.pi, n)) ** 2
+    return varying_bandpass(noise(n), np.geomspace(f_from, f_to, n), q) * env
+
+
+def monster_flee():
+    x = whoosh(1.1, 300, 2500, 1.2)
+    steps = np.zeros(len(x))
+    for k in range(6):
+        ln = int(0.06 * SR)
+        s = lp(noise(ln), 400) * exp_env(ln, 0.02)
+        place(steps, s, 0.05 + k * 0.13, 0.8)
+    return reverb(fade(x + steps), 0.4, 0.2)
+
+
+def monster_sting():
+    dur = 3.0
+    n = int(dur * SR)
+    t = tt(dur)
+    # dissonant string-like cluster: detuned saws, swelling
+    notes = [57, 58, 63, 64, 70]
+    cluster = np.zeros(n)
+    for m in notes:
+        f = mtof(m)
+        cluster += saw(f * (1 + 0.004 * np.sin(2 * np.pi * RNG.uniform(4, 6) * t)), n)
+    cluster = lp(cluster, 2600, 2) * np.clip(t / 0.25, 0, 1) * np.exp(-np.maximum(t - 0.3, 0) / 0.9)
+    hit = lp(noise(int(0.4 * SR)), 300) * exp_env(int(0.4 * SR), 0.1) * 2.5
+    boom = sine(np.geomspace(90, 30, int(1.2 * SR)), int(1.2 * SR)) * exp_env(int(1.2 * SR), 0.35)
+    x = cluster * 0.6
+    place(x, hit, 0.0)
+    place(x, boom, 0.0, 1.4)
+    return reverb(fade(x, 0.001, 0.3), 0.8, 0.35)
+
+
+# ----------------------------------------------------------------------------------- chess & pieces
+
+def wood_knock(freq=900, dur=0.18, brightness=4000):
+    n = int(dur * SR)
+    click = bp(noise(int(0.006 * SR)), 1500, brightness) * exp_env(int(0.006 * SR), 0.0015)
+    tone = (sine(freq, n) + 0.5 * sine(freq * 2.71, n) + 0.3 * sine(freq * 4.1, n)) * exp_env(n, 0.03)
+    x = 0.5 * tone
+    x[: len(click)] += click
+    return fade(x, 0.0005, 0.02)
+
+
+def chess_move(variant):
+    x = wood_knock(820 if variant == 1 else 690, 0.2)
+    slide = bp(noise(int(0.07 * SR)), 1500, 5000) * np.linspace(0, 1, int(0.07 * SR)) * 0.12
+    return np.concatenate([slide, x])
+
+
+def chess_capture():
+    a = wood_knock(760, 0.2)
+    b = wood_knock(600, 0.25)
+    x = np.zeros(int(0.45 * SR))
+    place(x, a, 0.0)
+    place(x, b, 0.11, 1.1)
+    roll = bp(noise(int(0.25 * SR)), 300, 2500) * exp_env(int(0.25 * SR), 0.08) * 0.15
+    place(x, roll, 0.15)
+    return x
+
+
+def chess_check():
+    x = bell(196.0, 1.8, 1.4) * 0.6
+    n = len(x)
+    x += 0.4 * (sine(123.47, n) + sine(130.81, n)) * exp_env(n, 0.6, 0.02)
+    return reverb(fade(x), 0.6, 0.3)
+
+
+def piece_step(variant):
+    freqs = {1: 420, 2: 360, 3: 480}
+    x = wood_knock(freqs[variant], 0.16, 2500)
+    thump = lp(noise(int(0.06 * SR)), 250) * exp_env(int(0.06 * SR), 0.02)
+    x[: len(thump)] += 0.8 * thump
+    return x
+
+
+def piece_hit(variant):
+    x = wood_knock(520 if variant == 1 else 450, 0.3, 6000) * 1.2
+    crack = hp(noise(int(0.04 * SR)), 2500) * exp_env(int(0.04 * SR), 0.01)
+    x[: len(crack)] += crack
+    return reverb(x, 0.3, 0.15)
+
+
+def piece_break():
+    dur = 1.4
+    n = int(dur * SR)
+    x = np.zeros(n)
+    big = bp(noise(int(0.12 * SR)), 300, 7000) * exp_env(int(0.12 * SR), 0.03)
+    x[: len(big)] += 1.5 * big
+    for k in range(90):
+        pos = int(abs(RNG.normal(0.0, 0.35)) * SR)
+        if pos >= n - 2000:
+            continue
+        f = RNG.uniform(900, 3500)
+        piece = wood_knock(f, RNG.uniform(0.03, 0.1), 7000)
+        place(x, piece, pos / SR, RNG.uniform(0.1, 0.5))
+    return reverb(fade(x), 0.5, 0.25)
+
+
+def piece_windup():
+    dur = 0.65
+    n = int(dur * SR)
+    t = tt(dur)
+    rate = np.geomspace(18, 90, n)
+    creak = bp(square(rate, n, 0.06), 400, 3000) * np.clip(t / 0.1, 0, 1)
+    hiss = varying_bandpass(noise(n), np.geomspace(800, 4000, n), 4.0) * (t / dur) ** 2 * 0.5
+    return fade(creak + hiss, 0.005, 0.03)
+
+
+def piece_dash():
+    x = whoosh(0.55, 500, 4000, 1.0)
+    return fade(x, 0.002, 0.05)
+
+
+def piece_leap():
+    x = whoosh(0.7, 250, 1800, 1.3)
+    n = len(x)
+    x += 0.3 * sine(np.geomspace(200, 500, n), n) * np.sin(np.linspace(0, np.pi, n))
+    return fade(x)
+
+
+def piece_charge():
+    dur = 1.3
+    n = int(dur * SR)
+    t = tt(dur)
+    grind = bp(noise(n), 80, 900, 2) * (1 + 0.6 * np.sin(2 * np.pi * 17 * t))
+    rumble = lp(noise(n), 90, 4) * 3
+    env = np.clip(t / 0.15, 0, 1) * np.clip((dur - t) / 0.3, 0, 1)
+    return fade((grind + rumble) * env)
+
+
+def piece_promote():
+    dur = 2.0
+    x = np.zeros(int(dur * SR))
+    for i, m in enumerate([69, 72, 76, 81, 84, 88]):
+        n = int(1.4 * SR)
+        f = mtof(m)
+        note = (sine(f, n) + 0.3 * sine(f * 2.0, n) + 0.15 * sine(f * 3.01, n)) * exp_env(n, 0.5, 0.004)
+        place(x, note, i * 0.07, 0.5)
+    shimmer = hp(noise(len(x)), 6000) * exp_env(len(x), 0.4, 0.05) * 0.08
+    return reverb(x + shimmer, 0.8, 0.35)
+
+
+# ----------------------------------------------------------------------------------- music placeholder
+
+BPM = 120.0
+BEAT = 60.0 / BPM          # 0.5 s
+BAR = 4 * BEAT             # 2.0 s
+DROP_S = 46.0              # the drop lands exactly here (matches the original track's drop)
+TRACK_S = 124.0
+
+
+def kick(gain=1.0):
+    n = int(0.45 * SR)
+    f = 45 + 110 * np.exp(-np.arange(n) / SR / 0.03)
+    x = sine(f, n) * exp_env(n, 0.16, 0.001)
+    click = hp(noise(int(0.004 * SR)), 3000) * 0.3
+    x[: len(click)] += click
+    return np.tanh(1.5 * x) * gain
+
+
+def snare(gain=1.0):
+    n = int(0.25 * SR)
+    x = bp(noise(n), 1200, 7000) * exp_env(n, 0.07) + 0.5 * sine(185, n) * exp_env(n, 0.04)
+    return x * gain
+
+
+def hat(gain=1.0, open_=False):
+    n = int((0.25 if open_ else 0.06) * SR)
+    return hp(noise(n), 7000) * exp_env(n, 0.09 if open_ else 0.018) * gain
+
+
+def crash(gain=1.0):
+    n = int(2.5 * SR)
+    return hp(noise(n), 4000, 2) * exp_env(n, 0.7, 0.002) * gain
+
+
+def pluck(m, dur=1.4, gain=1.0):
+    """Music box / celesta-like pluck."""
+    n = int(dur * SR)
+    f = mtof(m)
+    x = (sine(f, n) + 0.25 * sine(2 * f, n) + 0.12 * sine(4.2 * f, n)) * exp_env(n, dur / 3.5, 0.002)
+    return x * gain
+
+
+def bass_note(m, dur, gain=1.0, cutoff=600):
+    n = int(dur * SR)
+    f = mtof(m)
+    x = saw(f, n) + 0.6 * square(f * 0.5, n)
+    x = lp(x, cutoff, 2) * adsr(n, 0.004, 0.08, 0.75, 0.03)
+    return np.tanh(1.2 * x) * gain
+
+
+def lead_note(m, dur, gain=1.0):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f = mtof(m) * (1 + 0.006 * np.sin(2 * np.pi * 5.5 * t) * np.clip(t / 0.25, 0, 1))
+    x = saw(f, n) + saw(f * 1.006, n) + saw(f * 0.994, n) + 0.4 * square(f * 0.5, n)
+    x = lp(x, 3200, 2)
+    x = np.tanh(2.2 * x / 3.0) * adsr(n, 0.01, 0.1, 0.8, 0.06)
+    return x * gain
+
+
+def pad_chord(notes, dur, gain=1.0, cutoff=900):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    left = np.zeros(n)
+    right = np.zeros(n)
+    for m in notes:
+        f = mtof(m)
+        left += saw(f * (1 + 0.003 * np.sin(2 * np.pi * 0.3 * t)), n)
+        right += saw(f * (1 - 0.003 * np.sin(2 * np.pi * 0.37 * t)), n)
+    env = adsr(n, min(1.2, dur / 3), 0.2, 0.9, min(1.5, dur / 3))
+    return np.stack([lp(left, cutoff, 2) * env, lp(right, cutoff, 2) * env], axis=1) * gain
+
+
+def music_placeholder():
+    n = int(TRACK_S * SR)
+    L = np.zeros(n)
+    R = np.zeros(n)
+
+    def put(x, start, gain=1.0, pan=0.0):
+        lg = gain * np.sqrt((1 - pan) / 2) * np.sqrt(2)
+        rg = gain * np.sqrt((1 + pan) / 2) * np.sqrt(2)
+        if x.ndim == 2:
+            place(L, x[:, 0], start, gain)
+            place(R, x[:, 1], start, gain)
+        else:
+            place(L, x, start, lg)
+            place(R, x, start, rg)
+
+    # Chords (A minor): Am - F - Dm - E
+    prog = [[57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]]
+    roots = [45, 41, 38, 40]
+
+    # --- 0 .. 14 s: deep-space ambience
+    t_all = np.arange(n) / SR
+    drone_end = DROP_S - 0.6
+    dn = int(drone_end * SR)
+    td = t_all[:dn]
+    drone = (sine(55 * (1 + 0.002 * np.sin(2 * np.pi * 0.05 * td)), dn) + 0.5 * sine(82.41, dn)
+             + 0.25 * sine(110.3, dn))
+    drone *= np.clip(td / 6.0, 0, 1) * 0.35
+    put(drone, 0.0, 1.0)
+    for i, (start, m) in enumerate([(2.0, 76), (4.5, 72), (6.0, 71), (8.5, 69), (10.5, 75), (12.0, 64)]):
+        put(reverb(pluck(m, 2.5, 0.35), 0.9, 0.5), start, 1.0, -0.6 + 0.25 * i)
+    stars = hp(noise(int(14 * SR)), 9000) * 0.02 * np.clip(np.linspace(0, 1, int(14 * SR)) * 2, 0, 1)
+    put(stars, 0.0, 1.0, 0.3)
+
+    # --- 14 .. 30 s: music-box arpeggio + soft pulse (8 bars)
+    for bar in range(8):
+        b0 = 14.0 + bar * BAR
+        ch = prog[bar % 4]
+        put(pad_chord([c - 12 for c in ch], BAR, 0.10, 700), b0)
+        arp = [ch[0], ch[1], ch[2], ch[1] + 12, ch[2] + 12, ch[1] + 12, ch[2], ch[1]]
+        for k, m in enumerate(arp):
+            put(pluck(m + 12, 1.0, 0.22), b0 + k * BEAT / 2, 1.0, -0.4 + 0.1 * k)
+        put(bass_note(roots[bar % 4], BAR * 0.95, 0.18, 250), b0)
+        if bar >= 4:
+            for k in range(8):
+                put(hat(0.10), b0 + k * BEAT / 2 + BEAT / 4, 1.0, 0.5)
+
+    # --- 30 .. 42 s: build-up (6 bars)
+    build_start, build_end = 30.0, 42.0
+    for bar in range(6):
+        b0 = build_start + bar * BAR
+        ch = prog[bar % 4]
+        put(pad_chord(ch, BAR, 0.12 + 0.03 * bar, 900 + 300 * bar), b0)
+        for k in range(4):
+            put(kick(0.35 + 0.08 * bar), b0 + k * BEAT)
+        # snare roll accelerating: 8ths -> 16ths -> 32nds
+        div = 2 if bar < 2 else (4 if bar < 4 else 8)
+        for k in range(4 * div):
+            put(snare(0.10 + 0.05 * bar * (k / (4 * div))), b0 + k * BEAT / div, 1.0, 0.1)
+        for k, m in enumerate([ch[0], ch[2], ch[1] + 12, ch[2] + 12] * 2):
+            put(pluck(m + 12, 0.8, 0.18), b0 + k * BEAT / 2)
+    # riser (noise sweep + pitch sweep) from 30 s up to the gap before the drop
+    rz = DROP_S - 0.5 - build_start
+    rn = int(rz * SR)
+    rt = np.arange(rn) / SR
+    riser = varying_bandpass(noise(rn), np.geomspace(300, 9000, rn), 2.5) * (rt / rz) ** 2 * 0.9
+    riser += 0.25 * saw(np.geomspace(110, 880, rn), rn) * (rt / rz) ** 3
+    put(riser, build_start, 1.0)
+
+    # --- 42 .. 45.5 s: tension - only riser, heartbeat kicks, reversed crash swell
+    for k, s in enumerate([42.0, 42.35, 43.0, 43.35, 44.0, 44.3, 44.8, 45.05]):
+        put(kick(0.5), s)
+    sn = int(3.5 * SR)
+    swell_src = hp(noise(sn), 4000, 2) * exp_env(sn, 1.2, 0.002)
+    swell = swell_src[::-1] * np.linspace(0, 1, sn) ** 2 * 0.6
+    put(swell, DROP_S - 0.5 - 3.5, 1.0)
+    # 45.5 .. 46.0: silence (gap) -> maximum impact at the drop
+
+    # --- 46 s: THE DROP. Double-time drums, distorted lead, driving bass. 32 bars.
+    impact = np.zeros(int(3.0 * SR))
+    boom = sine(np.geomspace(120, 28, len(impact)), len(impact)) * exp_env(len(impact), 0.8, 0.001)
+    impact += 1.6 * boom
+    put(impact, DROP_S, 1.0)
+    put(crash(0.9), DROP_S, 1.0, -0.2)
+    lead_motif = [  # (beat offset within 2 bars, midi, length in beats)
+        (0, 69, 1.5), (1.5, 72, 0.5), (2, 76, 1), (3, 74, 0.5), (3.5, 72, 0.5),
+        (4, 71, 1.5), (5.5, 72, 0.5), (6, 74, 1), (7, 64, 1),
+    ]
+    lead_motif_b = [
+        (0, 81, 1), (1, 79, 0.5), (1.5, 77, 0.5), (2, 76, 1.5), (3.5, 74, 0.5),
+        (4, 76, 1), (5, 72, 1), (6, 71, 1.5), (7.5, 68, 0.5),
+    ]
+    drop_bars = int((TRACK_S - 8.0 - DROP_S) / BAR)
+    for bar in range(drop_bars):
+        b0 = DROP_S + bar * BAR
+        ch = prog[bar % 4]
+        last = bar >= drop_bars - 2
+        # drums (double-time feel: kick/snare every 8th note grid)
+        for k in range(8):
+            s = b0 + k * BEAT / 2
+            if k in (0, 3, 5) or (k == 7 and bar % 2 == 1):
+                put(kick(1.0), s)
+            if k in (2, 6):
+                put(snare(0.8), s, 1.0, 0.05)
+        for k in range(16):
+            put(hat(0.22 if k % 2 else 0.12, open_=(k % 8 == 6)), b0 + k * BEAT / 4, 1.0, 0.45)
+        if bar % 8 == 0 and bar > 0:
+            put(crash(0.6), b0, 1.0, -0.3)
+        # driving 16th bass with root/octave pattern
+        for k in range(16):
+            m = roots[bar % 4] + (12 if k % 4 == 2 else 0) + (7 if k % 8 == 7 else 0)
+            put(bass_note(m, BEAT / 4 * 0.9, 0.45, 900 + 600 * (k % 2)), b0 + k * BEAT / 4)
+        # pad
+        put(pad_chord(ch, BAR, 0.16, 1600), b0)
+        # lead (2-bar motif, alternating A/B every 8 bars)
+        if bar % 2 == 0 and not last:
+            motif = lead_motif if (bar // 8) % 2 == 0 else lead_motif_b
+            for (beat, m, ln) in motif:
+                put(lead_note(m, ln * BEAT * 0.95, 0.35), b0 + beat * BEAT, 1.0, 0.15)
+                put(lead_note(m - 12, ln * BEAT * 0.95, 0.12), b0 + beat * BEAT, 1.0, -0.25)
+
+    # --- outro: drone + last chord fading
+    outro = DROP_S + drop_bars * BAR
+    put(pad_chord([45, 57, 60, 64], TRACK_S - outro, 0.3, 1200), outro)
+    put(crash(0.7), outro, 1.0)
+    put(kick(1.0), outro)
+
+    # simple sidechain pump on the music after the drop (duck pads/bass on each beat)
+    pump = np.ones(n)
+    for k in range(int((outro - DROP_S) / (BEAT / 2))):
+        i = int((DROP_S + k * BEAT / 2) * SR)
+        ln = int(BEAT / 2 * SR)
+        pump[i:i + ln] = 1 - 0.25 * np.exp(-np.arange(min(ln, n - i)) / SR / 0.06)
+    L *= pump
+    R *= pump
+
+    mix = np.stack([L, R], axis=1)
+    mix = np.tanh(1.1 * mix / np.max(np.abs(mix)))  # gentle master saturation
+    mix[-int(3 * SR):] *= np.linspace(1, 0, int(3 * SR))[:, None]
+    return mix
+
+
+# ----------------------------------------------------------------------------------- main
+
+SOUND_EVENTS = {
+    # event id: (list of (file, extra json props), subtitle?)
+    "monster.ambient": ["monster/ambient1", "monster/ambient2", "monster/ambient3"],
+    "monster.hurt": ["monster/hurt1", "monster/hurt2"],
+    "monster.death": ["monster/death"],
+    "monster.scream": [("monster/scream", {"attenuation_distance": 128})],
+    "monster.count": [("monster/count", {"attenuation_distance": 48})],
+    "monster.check": [("monster/check", {"attenuation_distance": 128})],
+    "monster.emerge": [("monster/emerge", {"attenuation_distance": 48})],
+    "monster.flee": ["monster/flee"],
+    "monster.sting": [("monster/sting", {"attenuation_distance": 64})],
+    "music.kocmoc": [("music/kocmoc", {"stream": True})],
+    "chess.move": ["chess/move1", "chess/move2"],
+    "chess.capture": ["chess/capture"],
+    "chess.check": ["chess/check"],
+    "piece.step": ["piece/step1", "piece/step2", "piece/step3"],
+    "piece.hit": ["piece/hit1", "piece/hit2"],
+    "piece.break": ["piece/break"],
+    "piece.windup": [("piece/windup", {"attenuation_distance": 32})],
+    "piece.dash": ["piece/dash"],
+    "piece.leap": ["piece/leap"],
+    "piece.charge": [("piece/charge", {"attenuation_distance": 32})],
+    "piece.promote": ["piece/promote"],
+}
+
+
+def write_sounds_json():
+    data = {}
+    for event, files in SOUND_EVENTS.items():
+        entries = []
+        for f in files:
+            if isinstance(f, tuple):
+                name, props = f
+                e = {"name": f"thechesspeadoor:{name}"}
+                e.update(props)
+                entries.append(e)
+            else:
+                entries.append(f"thechesspeadoor:{f}")
+        data[event] = {"subtitle": f"subtitles.thechesspeadoor.{event}", "sounds": entries}
+    path = os.path.join(ASSETS, "sounds.json")
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, indent=2)
+        fh.write("\n")
+    print(f"  sounds.json ({len(data)} events)")
+
+
+def main():
+    only = set(sys.argv[1:])
+
+    def want(key):
+        return not only or key in only
+
+    print("Generating TheChessPeaDoor sounds ...")
+    if want("monster"):
+        for v in (1, 2, 3):
+            write_ogg(f"monster/ambient{v}", monster_ambient(v))
+        for v in (1, 2):
+            write_ogg(f"monster/hurt{v}", monster_hurt(v))
+        write_ogg("monster/death", monster_death())
+        write_ogg("monster/scream", monster_scream(), peak=0.95)
+        write_ogg("monster/count", monster_count())
+        write_ogg("monster/check", monster_check())
+        write_ogg("monster/emerge", monster_emerge())
+        write_ogg("monster/flee", monster_flee())
+        write_ogg("monster/sting", monster_sting())
+    if want("chess"):
+        write_ogg("chess/move1", chess_move(1), peak=0.7)
+        write_ogg("chess/move2", chess_move(2), peak=0.7)
+        write_ogg("chess/capture", chess_capture(), peak=0.75)
+        write_ogg("chess/check", chess_check(), peak=0.75)
+    if want("piece"):
+        for v in (1, 2, 3):
+            write_ogg(f"piece/step{v}", piece_step(v), peak=0.6)
+        for v in (1, 2):
+            write_ogg(f"piece/hit{v}", piece_hit(v))
+        write_ogg("piece/break", piece_break())
+        write_ogg("piece/windup", piece_windup())
+        write_ogg("piece/dash", piece_dash())
+        write_ogg("piece/leap", piece_leap())
+        write_ogg("piece/charge", piece_charge())
+        write_ogg("piece/promote", piece_promote(), peak=0.7)
+    if want("music"):
+        write_ogg("music/kocmoc", music_placeholder(), quality=4, peak=0.9)
+    write_sounds_json()
+    print("Done.")
+
+
+if __name__ == "__main__":
+    main()

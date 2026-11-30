@@ -1,0 +1,159 @@
+{
+  "monster.ambient": {
+    "subtitle": "subtitles.thechesspeadoor.monster.ambient",
+    "sounds": [
+      "thechesspeadoor:monster/ambient1",
+      "thechesspeadoor:monster/ambient2",
+      "thechesspeadoor:monster/ambient3"
+    ]
+  },
+  "monster.hurt": {
+    "subtitle": "subtitles.thechesspeadoor.monster.hurt",
+    "sounds": [
+      "thechesspeadoor:monster/hurt1",
+      "thechesspeadoor:monster/hurt2"
+    ]
+  },
+  "monster.death": {
+    "subtitle": "subtitles.thechesspeadoor.monster.death",
+    "sounds": [
+      "thechesspeadoor:monster/death"
+    ]
+  },
+  "monster.scream": {
+    "subtitle": "subtitles.thechesspeadoor.monster.scream",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:monster/scream",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "monster.count": {
+    "subtitle": "subtitles.thechesspeadoor.monster.count",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:monster/count",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "monster.check": {
+    "subtitle": "subtitles.thechesspeadoor.monster.check",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:monster/check",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "monster.emerge": {
+    "subtitle": "subtitles.thechesspeadoor.monster.emerge",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:monster/emerge",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "monster.flee": {
+    "subtitle": "subtitles.thechesspeadoor.monster.flee",
+    "sounds": [
+      "thechesspeadoor:monster/flee"
+    ]
+  },
+  "monster.sting": {
+    "subtitle": "subtitles.thechesspeadoor.monster.sting",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:monster/sting",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "music.kocmoc": {
+    "subtitle": "subtitles.thechesspeadoor.music.kocmoc",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:music/kocmoc",
+        "stream": true
+      }
+    ]
+  },
+  "chess.move": {
+    "subtitle": "subtitles.thechesspeadoor.chess.move",
+    "sounds": [
+      "thechesspeadoor:chess/move1",
+      "thechesspeadoor:chess/move2"
+    ]
+  },
+  "chess.capture": {
+    "subtitle": "subtitles.thechesspeadoor.chess.capture",
+    "sounds": [
+      "thechesspeadoor:chess/capture"
+    ]
+  },
+  "chess.check": {
+    "subtitle": "subtitles.thechesspeadoor.chess.check",
+    "sounds": [
+      "thechesspeadoor:chess/check"
+    ]
+  },
+  "piece.step": {
+    "subtitle": "subtitles.thechesspeadoor.piece.step",
+    "sounds": [
+      "thechesspeadoor:piece/step1",
+      "thechesspeadoor:piece/step2",
+      "thechesspeadoor:piece/step3"
+    ]
+  },
+  "piece.hit": {
+    "subtitle": "subtitles.thechesspeadoor.piece.hit",
+    "sounds": [
+      "thechesspeadoor:piece/hit1",
+      "thechesspeadoor:piece/hit2"
+    ]
+  },
+  "piece.break": {
+    "subtitle": "subtitles.thechesspeadoor.piece.break",
+    "sounds": [
+      "thechesspeadoor:piece/break"
+    ]
+  },
+  "piece.windup": {
+    "subtitle": "subtitles.thechesspeadoor.piece.windup",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:piece/windup",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.dash": {
+    "subtitle": "subtitles.thechesspeadoor.piece.dash",
+    "sounds": [
+      "thechesspeadoor:piece/dash"
+    ]
+  },
+  "piece.leap": {
+    "subtitle": "subtitles.thechesspeadoor.piece.leap",
+    "sounds": [
+      "thechesspeadoor:piece/leap"
+    ]
+  },
+  "piece.charge": {
+    "subtitle": "subtitles.thechesspeadoor.piece.charge",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:piece/charge",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "piece.promote": {
+    "subtitle": "subtitles.thechesspeadoor.piece.promote",
+    "sounds": [
+      "thechesspeadoor:piece/promote"
+    ]
+  }
+}
