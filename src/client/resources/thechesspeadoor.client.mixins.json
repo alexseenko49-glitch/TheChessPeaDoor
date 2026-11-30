@@ -2,7 +2,9 @@
   "required": true,
   "package": "com.thechesspeadoor.mixin.client",
   "compatibilityLevel": "JAVA_21",
-  "client": [],
+  "client": [
+    "MusicManagerMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }
