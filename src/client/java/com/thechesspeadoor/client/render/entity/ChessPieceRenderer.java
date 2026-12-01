@@ -32,14 +32,24 @@ public abstract class ChessPieceRenderer<T extends AbstractChessPieceEntity, S e
         this.eyesTexture = TheChessPeaDoor.id("textures/entity/piece/" + name + "_eyes.png");
         this.glowTexture = TheChessPeaDoor.id("textures/entity/piece/" + name + "_glow.png");
         this.addLayer(new LivingEntityEmissiveLayer<>(
-                this, state -> this.glowTexture, (state, age) -> state.inlayGlow, model, RenderTypes::eyes, false));
+                this, this::glowTexture, (state, age) -> state.inlayGlow, model, RenderTypes::eyes, false));
         this.addLayer(new LivingEntityEmissiveLayer<>(
-                this, state -> this.eyesTexture, (state, age) -> state.eyeGlow, model, RenderTypes::eyes, true));
+                this, this::eyesTexture, (state, age) -> state.eyeGlow, model, RenderTypes::eyes, true));
     }
 
     @Override
     public Identifier getTextureLocation(S state) {
         return this.texture;
+    }
+
+    /** Emissive eyes texture (variants override). */
+    protected Identifier eyesTexture(S state) {
+        return this.eyesTexture;
+    }
+
+    /** Emissive inlay texture (variants override). */
+    protected Identifier glowTexture(S state) {
+        return this.glowTexture;
     }
 
     @Override

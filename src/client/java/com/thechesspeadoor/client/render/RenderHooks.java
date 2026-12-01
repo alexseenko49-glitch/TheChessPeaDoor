@@ -1,0 +1,26 @@
+package com.thechesspeadoor.client.render;
+
+import com.thechesspeadoor.entity.piece.BishopEntity;
+import com.thechesspeadoor.entity.piece.QueenEntity;
+
+/**
+ * Renderer-facing flags that the gameplay side adds in v2. Kept in one place so the renderers compile
+ * before the flags exist; at merge time each body becomes a one-line call to the real synced getter:
+ * <ul>
+ *   <li>{@link #isScout(BishopEntity)} returns {@code bishop.isScout()}</li>
+ *   <li>{@link #isShadow(QueenEntity)} returns {@code queen.isShadow()}</li>
+ * </ul>
+ */
+public final class RenderHooks {
+    private RenderHooks() {}
+
+    /** Night 7 scout bishop (darker, cloaked, dim amber eyes). Wire to {@code BishopEntity#isScout()}. */
+    public static boolean isScout(BishopEntity bishop) {
+        return false;
+    }
+
+    /** Night 8 queen summoned "from the shadows" (translucent, smoking). Wire to {@code QueenEntity#isShadow()}. */
+    public static boolean isShadow(QueenEntity queen) {
+        return false;
+    }
+}

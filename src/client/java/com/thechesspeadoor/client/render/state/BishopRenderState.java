@@ -4,4 +4,6 @@ package com.thechesspeadoor.client.render.state;
 public class BishopRenderState extends ChessPieceRenderState {
     /** 1 while the local player stares straight at it (it freezes like a statue), else 0. */
     public float watched;
+    /** Night 7 scout variant: darker, cloaked, dim amber eyes. */
+    public boolean scout;
 }

@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from PIL import Image, ImageDraw  # noqa: E402
 
-from texlib import arm, companion, javamodel, monster, pieces, statue  # noqa: E402
+from texlib import arm, companion, javamodel, monster, pieces, statue, variants  # noqa: E402
 
 OUT = os.path.join(javamodel.REPO, "build", "texture-previews")
 
@@ -169,6 +169,13 @@ def main(argv):
         base = f"textures/entity/piece/{kind}"
         jobs.append((kind, textures[base + ".png"], textures[base + "_eyes.png"], textures[base + "_glow.png"],
                      cubes, _piece_offsets(kind), 8 if kind == "pawn" else 6))
+    if flt in "bishop_scout queen_shadow":
+        var = variants.generate()
+        for kind, suffix in (("bishop", "scout"), ("queen", "shadow")):
+            _, cubes = pieces.generate(kind)
+            base = f"textures/entity/piece/{kind}_{suffix}"
+            jobs.append((f"{kind}_{suffix}", var[base + ".png"], var[base + "_eyes.png"], var[base + "_glow.png"],
+                         cubes, _piece_offsets(kind), 6))
     for name, tex, eyes, glow, cubes, offsets, scale in jobs:
         uv_sheet(tex, cubes, scale).save(os.path.join(OUT, f"{name}_uv.png"))
         lit = render_views(tex, cubes, offsets, scale)
