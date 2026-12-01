@@ -18,7 +18,10 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.client.renderer.LightTexture;
+import com.mojang.math.Axis;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -31,6 +34,7 @@ public class ChessMonsterRenderer extends MobRenderer<ChessMonsterEntity, ChessM
 
     /** How far below its standing position the model starts while EMERGING (blocks). */
     public static final float EMERGE_DEPTH = 3.2F;
+    public static final float HUNCH_DEGREES = 40.0F;
     /** Duration of the DEFEATED phase in ticks. */
     public static final float DEFEAT_TICKS = 60.0F;
 
@@ -92,7 +96,23 @@ public class ChessMonsterRenderer extends MobRenderer<ChessMonsterEntity, ChessM
         state.seed = (entity.getId() * 7919) % 1000;
         state.alpha = phase == MonsterPhase.DEFEATED ? 1.0F - PoseBlender.smooth(0.55F, 1.0F, state.defeatProgress) : 1.0F;
         state.eyeGlow = eyeGlow(state) * state.alpha;
+
+        // Never pitch black: the pale skin keeps a faint glow so the silhouette reads at night.
+        int light = state.lightCoords;
+        state.lightCoords = LightTexture.pack(Math.max(LightTexture.block(light), MIN_BLOCK_LIGHT), LightTexture.sky(light));
+
+        // Hunch under low ceilings: the 0.6 x 1.9 hitbox squeezes through 1x2 doorways, the 3-block model bends.
+        boolean lowCeiling = !entity.level().noCollision(entity,
+                new AABB(entity.getX() - 0.25, entity.getY() + 1.95, entity.getZ() - 0.25,
+                        entity.getX() + 0.25, entity.getY() + 2.95, entity.getZ() + 0.25));
+        float target = lowCeiling ? 1.0F : 0.0F;
+        float dt = Math.max(0.0F, Math.min(5.0F, state.ageInTicks - tracker.lastAge));
+        tracker.lastAge = state.ageInTicks;
+        tracker.hunch += (target - tracker.hunch) * Math.min(1.0F, dt * 0.25F);
+        state.hunch = tracker.hunch;
     }
+
+    private static final int MIN_BLOCK_LIGHT = 9;
 
     /** Eye brightness per phase: steady while watching, flickering in chases, strobing while screaming. */
     private static float eyeGlow(ChessMonsterRenderState s) {
@@ -129,6 +149,13 @@ public class ChessMonsterRenderer extends MobRenderer<ChessMonsterEntity, ChessM
 
     @Override
     protected void scale(ChessMonsterRenderState state, PoseStack poseStack) {
+        if (state.hunch > 0.001F) {
+            // bend forward from the feet and compress: ~1.8 blocks tall when fully hunched
+            poseStack.translate(0.0F, 1.501F, 0.0F);
+            poseStack.mulPose(Axis.XP.rotationDegrees(-HUNCH_DEGREES * state.hunch));
+            poseStack.scale(1.0F, 1.0F - 0.22F * state.hunch, 1.0F);
+            poseStack.translate(0.0F, -1.501F, 0.0F);
+        }
         if (state.phase == MonsterPhase.DEFEATED) {
             float shrink = 1.0F - 0.45F * PoseBlender.smooth(0.3F, 1.0F, state.defeatProgress);
             poseStack.scale(shrink, shrink, shrink);
@@ -167,6 +194,8 @@ public class ChessMonsterRenderer extends MobRenderer<ChessMonsterEntity, ChessM
     private static final class Tracker {
         MonsterPhase phase;
         MonsterPhase previous;
+        float hunch;
+        float lastAge;
         int phaseStartTick;
         int previousTimeAtSwitch;
         int countdown;

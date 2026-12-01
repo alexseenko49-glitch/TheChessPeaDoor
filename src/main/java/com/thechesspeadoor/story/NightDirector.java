@@ -13,6 +13,7 @@ import com.thechesspeadoor.registry.ModParticles;
 import com.thechesspeadoor.registry.ModSounds;
 import com.thechesspeadoor.util.SoundHelper;
 import com.thechesspeadoor.util.WorldHelper;
+import net.fabricmc.fabric.api.entity.event.v1.EntitySleepEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -35,6 +36,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -90,7 +92,22 @@ public final class NightDirector {
             }
         });
         ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> onChangeWorld(player));
+        // Sleeping must not skip the story: trying to sleep before tonight's event starts it right away.
+        EntitySleepEvents.ALLOW_SLEEPING.register((player, sleepingPos) -> {
+            if (!(player instanceof ServerPlayer sp) || sp.isCreative() || sp.isSpectator()) return null;
+            if (!ModConfig.get().nightEventsEnabled) return null;
+            ServerLevel overworld = sp.level().getServer().overworld();
+            if (sp.level() != overworld || !isNight(overworld)) return null;
+            if (EVENTS.containsKey(sp.getUUID())) return WATCHED;
+            NightProgress prog = NightProgress.get(sp);
+            if (prog.isCompleted() || prog.lastEventNight() == dayIndex(overworld)) return null;
+            startEvent(sp, prog.stage());
+            return WATCHED;
+        });
     }
+
+    private static final Player.BedSleepingProblem WATCHED =
+            new Player.BedSleepingProblem(Component.translatable("sleep.thechesspeadoor.watched"));
 
     // ------------------------------------------------------------------ time helpers
 
@@ -413,9 +430,9 @@ public final class NightDirector {
         Vec3 pos = null;
         switch (ev.stage) {
             case 1 -> {
-                BlockPos trunk = WorldHelper.findTrunk(level, p.position(), 28, 45, RANDOM, 220);
-                if (trunk != null) pos = WorldHelper.behindTrunk(level, type, trunk, p.getEyePosition(), 1.15, 0.55);
-                if (pos == null) pos = WorldHelper.findSpawn(level, type, p.position(), 28, 45, false, RANDOM, 40);
+                BlockPos trunk = WorldHelper.findTrunk(level, p.position(), 14, 26, RANDOM, 220);
+                if (trunk != null) pos = WorldHelper.behindTrunk(level, type, trunk, p.getEyePosition(), 1.0, 0.8);
+                if (pos == null) pos = WorldHelper.findSpawn(level, type, p.position(), 14, 26, false, RANDOM, 40);
             }
             case 2 -> {
                 pos = WorldHelper.findSpawnBehind(level, type, p, 6, 10, RANDOM, 40);
@@ -452,6 +469,10 @@ public final class NightDirector {
             case 1 -> {
                 ev.sightingsLeft--;
                 m.beginWatching();
+                // a quiet hint so the player knows to look around the trees
+                SoundHelper.playTo(p, ModSounds.MONSTER_AMBIENT, SoundSource.HOSTILE, m.getX(), m.getY() + 1.5, m.getZ(), 1.6F, 0.8F);
+                p.displayClientMessage(Component.translatable("sighting.thechesspeadoor.watched")
+                        .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC), true);
             }
             case 2 -> m.beginOffering();
             case 3 -> m.beginStalking();

@@ -31,4 +31,6 @@ public class ChessMonsterRenderState extends LivingEntityRenderState {
     public float eyeGlow = 1.0F;
     /** Overall opacity (dissolving while DEFEATED). */
     public float alpha = 1.0F;
+    /** 0..1: hunched forward under a low ceiling (squeezing through a doorway). */
+    public float hunch;
 }

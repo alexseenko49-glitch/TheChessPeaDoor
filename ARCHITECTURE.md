@@ -58,7 +58,7 @@ Rules:
 ### Entities (`registry/ModEntities`)
 | id | class | hitbox w×h | notes |
 |---|---|---|---|
-| `chess_monster` | `entity.ChessMonsterEntity` | 0.8 × 3.0 | thin humanoid, very long arms |
+| `chess_monster` | `entity.ChessMonsterEntity` | 0.6 × 1.9 (model 3 blocks) | thin humanoid, very long arms; small hitbox so it squeezes through 1×2 doorways, renderer hunches it under low ceilings |
 | `pawn` | `entity.piece.PawnEntity` | 0.7 × 1.2 | |
 | `knight` | `entity.piece.KnightEntity` | 0.8 × 1.8 | |
 | `bishop` | `entity.piece.BishopEntity` | **1.0 × 2.0** | ambusher, 10 b/s dash |

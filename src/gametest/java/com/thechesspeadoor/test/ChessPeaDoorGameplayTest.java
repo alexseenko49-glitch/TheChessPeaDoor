@@ -48,6 +48,7 @@ public class ChessPeaDoorGameplayTest implements FabricClientGameTest {
             server.runCommand("difficulty normal");
             context.runOnClient(mc -> mc.options.hideGui = false);
 
+            reportedBugs(context, sp, server);
             bishopDash(context, sp, server);
             bishopArrowIntoRiver(context, sp, server);
             chessGame(context, sp, server);
@@ -67,6 +68,86 @@ public class ChessPeaDoorGameplayTest implements FabricClientGameTest {
     static void check(boolean ok, String what) {
         LOG.info("[RESULT] {} : {}", ok ? "PASS" : "FAIL", what);
         if (!ok) throw new AssertionError(what);
+    }
+
+    // ------------------------------------------------------------------------- reported bugs
+
+    private void reportedBugs(ClientGameTestContext context, TestSingleplayerContext sp, TestServerContext server) {
+        survival(server, true);
+        server.runCommand("effect give @p resistance 9999 4 true");
+        server.runCommand("effect give @p regeneration 9999 4 true");
+        server.runCommand("time set 14000");
+
+        // 1) sleeping at night must start tonight's event instead of skipping it
+        server.runCommand("chesspeadoor reset @p");
+        server.runCommand("tp @p 40.5 -60 40.5 0 0");
+        server.runCommand("setblock 41 -60 42 red_bed[facing=south,part=foot]");
+        server.runCommand("setblock 41 -60 43 red_bed[facing=south,part=head]");
+        context.waitTicks(20); // let the sky darken after the time change
+        String sleep = server.computeOnServer(s -> {
+            var r = player(s).startSleepInBed(new net.minecraft.core.BlockPos(41, -60, 43));
+            return r.left().map(pr -> "PROBLEM " + (pr.message() == null ? "" : pr.message().getString())).orElse("SLEPT");
+        });
+        context.waitTicks(40);
+        boolean monsterAfterBed = server.computeOnServer(s -> monster(s) != null);
+        LOG.info("[RESULT] bed at night: {} ; monster spawned: {}", sleep, monsterAfterBed);
+        check(sleep.startsWith("PROBLEM") && monsterAfterBed, "sleeping before tonight's event starts it (no skipping the story)");
+
+        // 2) night 1: the watcher must be visible in the dark
+        context.runOnClient(mc -> mc.options.hideGui = true);
+        for (int i = 0; i < 6; i++) {
+            server.runCommand("place feature minecraft:oak " + (-114 + i * 6) + " -60 " + (18 + (i % 2) * 4));
+        }
+        server.runCommand("kill @e[type=thechesspeadoor:chess_monster]");
+        server.runCommand("tp @p -99.5 -60 0.5 0 0");
+        server.runCommand("chesspeadoor night 1 @p");
+        server.runCommand("chesspeadoor trigger @p");
+        context.waitTicks(40);
+        Vec3 mpos = server.computeOnServer(s -> monster(s) == null ? null : monster(s).position());
+        if (mpos != null) {
+            float yaw = (float) Math.toDegrees(Math.atan2(-(mpos.x + 99.5), mpos.z - 0.5));
+            server.runCommand(String.format(java.util.Locale.ROOT, "tp @p -99.5 -60 0.5 %.1f 0", yaw));
+        }
+        context.waitTicks(20);
+        context.takeScreenshot("b01_night1_watcher_visible");
+        double dist = mpos == null ? -1 : Math.hypot(mpos.x + 99.5, mpos.z - 0.5);
+        LOG.info("[RESULT] night 1 watcher distance {}", String.format("%.1f", dist));
+        check(dist > 0 && dist < 30, "night 1 watcher spawns close enough to be seen");
+        context.runOnClient(mc -> mc.options.hideGui = false);
+        server.runCommand("kill @e[type=thechesspeadoor:chess_monster]");
+
+        // 3) the monster squeezes through a 1-wide, 2-high doorway
+        // room with a 2-high interior (floor -61, air -60..-59, roof -58)
+        server.runCommand("fill -40 -61 -44 -30 -58 -36 stone hollow");
+        server.runCommand("fill -35 -60 -44 -35 -59 -44 air"); // 1x2 doorway on the north wall
+        server.runCommand("setblock -33 -58 -38 glowstone");
+        server.runCommand("tp @p -34.5 -60 -37.5 0 0");
+        server.runCommand("tp @p -34.5 -60 -56.5 0 0");
+        server.runCommand("chesspeadoor night 2 @p");
+        server.runCommand("chesspeadoor trigger @p");
+        context.waitTicks(20);
+        server.runCommand("execute as @p run chesspeadoor decline");
+        context.waitTicks(80); // counting 1..2..3 -> HUNTING
+        server.runCommand("tp @p -34.5 -60 -37.5 0 0"); // hide inside the room
+        UUID mid = server.computeOnServer(s -> monster(s).getUUID());
+        LOG.info("[RESULT] door test monster phase {}", (Object) server.computeOnServer(s -> String.valueOf(monster(s).getPhase())));
+        boolean inside = false;
+        for (int t = 0; t < 400 && !inside; t++) {
+            context.waitTick();
+            inside = server.computeOnServer(s -> s.overworld().getEntity(mid) instanceof ChessMonsterEntity m
+                    && m.getZ() > -43.5 && m.getZ() < -36.5 && m.getX() > -39.5 && m.getX() < -30.5);
+        }
+        server.runCommand("tp @p -34.5 -60 -39.5 180 15");
+        context.waitTicks(10);
+        context.takeScreenshot("b02_monster_through_door");
+        LOG.info("[RESULT] monster got inside through the 1x2 door: {}", inside);
+        check(inside, "the monster squeezes through a 1-block doorway");
+        server.runCommand("kill @e[type=!player]");
+        server.runCommand("fill -40 -60 -44 -30 -58 -36 air");
+        server.runCommand("chesspeadoor reset @p");
+        server.runCommand("time set 1000");
+        survival(server, false);
+        context.waitTicks(5);
     }
 
     // ------------------------------------------------------------------------- bishop dash

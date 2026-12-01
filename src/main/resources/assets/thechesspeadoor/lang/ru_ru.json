@@ -85,5 +85,7 @@
   "subtitles.thechesspeadoor.piece.step": "Фигура прыгает",
   "subtitles.thechesspeadoor.piece.windup": "Фигура замахивается",
   "title.thechesspeadoor.survived": "Вы пережили TheChessPeaDoor",
-  "title.thechesspeadoor.survived.subtitle": "Он не вернётся... пока."
+  "title.thechesspeadoor.survived.subtitle": "Он не вернётся... пока.",
+  "sighting.thechesspeadoor.watched": "Кто-то смотрит на тебя из-за деревьев...",
+  "sleep.thechesspeadoor.watched": "Не уснуть. Кто-то смотрит на тебя."
 }

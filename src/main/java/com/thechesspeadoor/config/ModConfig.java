@@ -28,11 +28,13 @@ public final class ModConfig {
     /** Duration of the night-3 FRENZY chase (seconds). */
     public int kocmocChaseSeconds = 90;
     /** Minimum delay between dusk and the night event (seconds). */
-    public int eventDelayMinSeconds = 30;
+    public int eventDelayMinSeconds = 10;
     /** Maximum delay between dusk and the night event (seconds). */
-    public int eventDelayMaxSeconds = 90;
+    public int eventDelayMaxSeconds = 40;
     /** Master switch for automatic night events (commands still work). */
     public boolean nightEventsEnabled = true;
+    /** Config format version (2: shorter default event delay). */
+    public int configVersion = 0;
 
     public static ModConfig get() {
         return instance;
@@ -71,6 +73,12 @@ public final class ModConfig {
     }
 
     private void sanitize() {
+        if (configVersion < 2) {
+            // 1.0.0 defaults (30..90 s) made the events feel like they never happen: migrate to 10..40 s
+            if (eventDelayMinSeconds == 30) eventDelayMinSeconds = 10;
+            if (eventDelayMaxSeconds == 90) eventDelayMaxSeconds = 40;
+            configVersion = 2;
+        }
         engineMoveTimeMs = Math.max(50, Math.min(60_000, engineMoveTimeMs));
         if (!(kocmocDropSeconds >= 0.0) || kocmocDropSeconds > 3600.0) kocmocDropSeconds = 46.0;
         kocmocChaseSeconds = Math.max(5, Math.min(3600, kocmocChaseSeconds));

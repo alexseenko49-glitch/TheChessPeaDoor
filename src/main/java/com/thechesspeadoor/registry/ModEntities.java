@@ -20,10 +20,13 @@ import net.minecraft.world.entity.MobCategory;
  * Entity types. Hitbox sizes are part of the model/texture contract (see ARCHITECTURE.md).
  */
 public final class ModEntities {
-    /** The Chess Monster: thin humanoid, 3 blocks tall, very long arms. */
+    /**
+     * The Chess Monster: thin humanoid, 3 blocks tall (model), very long arms. Its collision box is only
+     * 0.6 x 1.9 so it can squeeze through 1-block-wide doorways (the renderer hunches it under low ceilings).
+     */
     public static final EntityType<ChessMonsterEntity> CHESS_MONSTER = register("chess_monster",
             EntityType.Builder.of(ChessMonsterEntity::new, MobCategory.MONSTER)
-                    .sized(0.8F, 3.0F).eyeHeight(2.75F).clientTrackingRange(16).fireImmune());
+                    .sized(0.6F, 1.9F).eyeHeight(1.75F).clientTrackingRange(16).fireImmune());
 
     public static final EntityType<PawnEntity> PAWN = register("pawn",
             EntityType.Builder.of(PawnEntity::new, MobCategory.MONSTER)

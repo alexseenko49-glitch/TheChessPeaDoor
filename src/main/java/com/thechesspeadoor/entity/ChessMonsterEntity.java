@@ -67,7 +67,7 @@ public class ChessMonsterEntity extends Monster {
     public static final int OFFER_TIMEOUT_TICKS = 60 * 20;
     public static final int WATCH_TIMEOUT_TICKS = 90 * 20;
     public static final int WATCH_STARE_TICKS = 60;
-    public static final double WATCH_FLEE_DISTANCE = 16.0;
+    public static final double WATCH_FLEE_DISTANCE = 9.0;
     public static final int HUNT_DURATION_TICKS = 3 * 60 * 20;
     public static final int BRILLIANT_DURATION_TICKS = 2 * 60 * 20;
 
@@ -719,9 +719,10 @@ public class ChessMonsterEntity extends Monster {
     @Override
     public void tick() {
         super.tick();
-        if (!level().isClientSide() && tickCount % 5 == 0 && getPhase() != MonsterPhase.IDLE && !vanishing
+        if (!level().isClientSide() && tickCount % 4 == 0 && getPhase() != MonsterPhase.IDLE && !vanishing
                 && level() instanceof ServerLevel sl) {
-            sl.sendParticles(ModParticles.VOID_MOTE, getX(), getY() + 1.5, getZ(), 1, 0.4, 0.9, 0.4, 0.01);
+            // glowing motes, forced so they are visible from far away in the dark (up to 512 blocks)
+            sl.sendParticles(ModParticles.VOID_MOTE, true, true, getX(), getY() + 1.6, getZ(), 2, 0.35, 1.0, 0.35, 0.01);
         }
     }
 

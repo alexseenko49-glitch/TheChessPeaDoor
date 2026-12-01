@@ -85,5 +85,7 @@
   "subtitles.thechesspeadoor.piece.step": "Chess piece hops",
   "subtitles.thechesspeadoor.piece.windup": "Chess piece tenses",
   "title.thechesspeadoor.survived": "You survived TheChessPeaDoor",
-  "title.thechesspeadoor.survived.subtitle": "It will not come back... for now."
+  "title.thechesspeadoor.survived.subtitle": "It will not come back... for now.",
+  "sighting.thechesspeadoor.watched": "Something is watching you from the trees...",
+  "sleep.thechesspeadoor.watched": "You can't sleep. Something is watching you."
 }
