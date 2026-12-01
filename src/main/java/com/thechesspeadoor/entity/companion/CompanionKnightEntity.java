@@ -74,4 +74,9 @@ public class CompanionKnightEntity extends PathfinderMob {
     public void setEnergy(float energy) {
         this.entityData.set(DATA_ENERGY, energy);
     }
+
+    /** The Chess Monster threw the knight off its back. */
+    public void onThrownOff() {
+        setMood(KnightMood.FREED);
+    }
 }

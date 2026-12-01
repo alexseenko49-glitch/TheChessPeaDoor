@@ -39,6 +39,17 @@ public final class NightEvent {
     public boolean checkmated;
     public int kingRespawns;
     public boolean finished;
+    // ---- v2
+    /** Night 7 with the secret ending unlocked (statue). */
+    public boolean secret;
+    /** Night 7 normal ending: the scout bishop. */
+    @Nullable
+    public com.thechesspeadoor.entity.piece.BishopEntity scout;
+    public int scoutSpawns;
+    public long scoutRespawnAt = -1L;
+    public long nextSampleTime = -1L;
+    /** Night 7 secret: the monster turned into the statue. */
+    public boolean petrified;
 
     NightEvent(UUID playerId, int stage, ServerLevel level, boolean nightBound, boolean story) {
         this.playerId = playerId;

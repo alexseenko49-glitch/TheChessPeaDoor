@@ -5,7 +5,14 @@ import com.thechesspeadoor.config.ModConfig;
 import com.thechesspeadoor.entity.ChessMonsterEntity;
 import com.thechesspeadoor.entity.MonsterPhase;
 import com.thechesspeadoor.entity.piece.AbstractChessPieceEntity;
+import com.thechesspeadoor.entity.piece.BishopEntity;
 import com.thechesspeadoor.entity.piece.KingEntity;
+import com.thechesspeadoor.entity.piece.QueenEntity;
+import com.thechesspeadoor.block.ChessStatueBlock;
+import com.thechesspeadoor.block.entity.ChessStatueBlockEntity;
+import com.thechesspeadoor.registry.ModBlocks;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import com.thechesspeadoor.game.ChessGameManager;
 import com.thechesspeadoor.network.ModPayloads;
 import com.thechesspeadoor.registry.ModEntities;
@@ -153,7 +160,9 @@ public final class NightDirector {
     private static void updatePlayer(ServerPlayer p, ServerLevel overworld, boolean night) {
         NightProgress prog = NightProgress.get(p);
         if (prog.pendingNight() >= 0 && !night) {
-            NightProgress next = prog.resolveDawn();
+            // the secret ending night only ends with the statue: surviving it repeats it
+            boolean secretNight = prog.stage() == NightProgress.ENDING && StoryMemory.get(p).secretEnding();
+            NightProgress next = secretNight ? prog.markFailed().resolveDawn() : prog.resolveDawn();
             NightProgress.set(p, next);
             if (next.stage() > prog.stage()) {
                 if (next.isCompleted()) {
@@ -258,10 +267,92 @@ public final class NightDirector {
                     finishEvent(ev, false);
                 }
             }
+            case 7 -> {
+                if (ev.secret) {
+                    if (ev.monster == null) finishEvent(ev, false);
+                } else {
+                    tickScoutNight(ev, p, now);
+                }
+            }
             default -> {
                 if (ev.monster == null) finishEvent(ev, false);
             }
         }
+    }
+
+    // ------------------------------------------------------------------ night 7: the scout
+
+    private static void tickScoutNight(NightEvent ev, ServerPlayer p, long now) {
+        if (ev.nextSampleTime < 0 || now >= ev.nextSampleTime) {
+            ev.nextSampleTime = now + 100; // every 5 s
+            int flags = (p.isSleeping() ? 1 : 0) | (WorldHelper.isIndoors(ev.level, p) ? 2 : 0) | (p.onGround() ? 4 : 0);
+            StoryMemory.update(p, m -> m.withSample(new StoryMemory.ScoutSample(p.blockPosition(), flags)));
+        }
+        if (ev.scout != null && ev.scout.isRemoved()) {
+            ev.pieces.remove(ev.scout);
+            ev.scout = null;
+        }
+        if (ev.scout == null) {
+            if (ev.scoutRespawnAt < 0) {
+                ev.scoutRespawnAt = now + 600; // the monster sends another one after 30 s
+            } else if (now >= ev.scoutRespawnAt && ev.scoutSpawns < 6) {
+                ev.scoutRespawnAt = -1;
+                spawnScout(ev, p);
+            }
+        }
+        if (!ev.nightBound && now - ev.startTime > 20 * 60 * 3) {
+            // command-triggered daytime test: report after 3 minutes
+            reportScout(ev, p);
+            finishEvent(ev, true);
+        }
+    }
+
+    private static boolean spawnScout(NightEvent ev, ServerPlayer p) {
+        ServerLevel level = ev.level;
+        Vec3 pos = WorldHelper.findSpawn(level, ModEntities.BISHOP, p.position(), 26, 36, false, RANDOM, 40);
+        if (pos == null) pos = WorldHelper.findSpawn(level, ModEntities.BISHOP, p.position(), 20, 40, true, RANDOM, 40);
+        if (pos == null) return false;
+        BishopEntity scout = ModEntities.BISHOP.create(level, EntitySpawnReason.EVENT);
+        if (scout == null) return false;
+        scout.snapTo(pos.x, pos.y, pos.z, yawTowards(pos, p.position()), 0.0F);
+        scout.setScout(true);
+        scout.setupEvent(ev, p);
+        scout.setTarget(null);
+        if (!level.addFreshEntity(scout)) return false;
+        ev.scout = scout;
+        ev.scoutSpawns++;
+        ev.pieces.add(scout);
+        level.sendParticles(ModParticles.VOID_MOTE, pos.x, pos.y + 1.0, pos.z, 16, 0.4, 0.8, 0.4, 0.02);
+        return true;
+    }
+
+    /** Dawn of the scout night: the bishop reports what it learned (stored on the player). */
+    private static void reportScout(NightEvent ev, ServerPlayer p) {
+        StoryMemory mem = StoryMemory.get(p);
+        java.util.List<StoryMemory.ScoutSample> samples = new ArrayList<>(mem.scoutSamples());
+        ServerPlayer.RespawnConfig bed = p.getRespawnConfig();
+        if (bed != null && bed.respawnData().globalPos().dimension() == ev.level.dimension()) {
+            // where the player sleeps counts a lot
+            BlockPos bp = bed.respawnData().globalPos().pos();
+            if (bp.distSqr(p.blockPosition()) < 160 * 160) {
+                for (int i = 0; i < 4; i++) samples.add(new StoryMemory.ScoutSample(bp, 1 | 2));
+            }
+        }
+        BaseLearning.Result r = BaseLearning.compute(ev.level, samples, p.blockPosition());
+        StoryMemory.set(p, mem.withBase(r.center(), r.height(), r.paths()));
+        TheChessPeaDoor.LOGGER.info("Scout learned the base of {}: {} height {} ({} samples)", p.getName().getString(),
+                r.center().toShortString(), r.height(), samples.size());
+        BishopEntity scout = ev.scout;
+        if (scout != null && !scout.isRemoved()) {
+            ev.level.sendParticles(ModParticles.VOID_MOTE, scout.getX(), scout.getY() + 1.0, scout.getZ(), 40, 0.4, 1.0, 0.4, 0.05);
+            ev.level.sendParticles(ParticleTypes.SMOKE, scout.getX(), scout.getY() + 1.0, scout.getZ(), 20, 0.3, 0.8, 0.3, 0.02);
+            ev.level.playSound(null, scout.getX(), scout.getY(), scout.getZ(), ModSounds.MONSTER_FLEE, SoundSource.HOSTILE, 1.2F, 1.4F);
+            ev.pieces.remove(scout);
+            scout.discard();
+        }
+        ev.scout = null;
+        p.displayClientMessage(Component.translatable("dawn.thechesspeadoor.scout_report").withStyle(ChatFormatting.DARK_GRAY,
+                ChatFormatting.ITALIC), false);
     }
 
     // ------------------------------------------------------------------ events
@@ -282,6 +373,7 @@ public final class NightDirector {
                     : new NightProgress(prog.stage(), dayIndex(level), prog.pendingNight(), prog.failed()));
         }
         if (stage == 1) ev.sightingsLeft = 2 + RANDOM.nextInt(2);
+        ev.secret = stage == NightProgress.ENDING && StoryMemory.get(p).secretEnding();
         EVENTS.put(p.getUUID(), ev);
         if (!trySpawn(ev, p)) {
             ev.spawnAttempts = 1;
@@ -356,9 +448,12 @@ public final class NightDirector {
 
     /** Dawn: every event entity vanishes (a chess game in progress may still be finished). */
     private static void dawn(NightEvent ev) {
+        ServerPlayer player = server == null ? null : server.getPlayerList().getPlayer(ev.playerId);
+        if (ev.stage == NightProgress.ENDING && !ev.secret && player != null) reportScout(ev, player);
         ChessMonsterEntity m = ev.monster;
         ev.monster = null;
-        if (m != null && !m.isRemoved() && m.getPhase() != MonsterPhase.PLAYING) {
+        // a knocked-out monster keeps lying there until the player comes close or noon
+        if (m != null && !m.isRemoved() && m.getPhase() != MonsterPhase.PLAYING && m.getPhase() != MonsterPhase.UNCONSCIOUS) {
             m.vanish();
         }
         crumblePieces(ev);
@@ -427,6 +522,14 @@ public final class NightDirector {
 
     private static boolean trySpawn(NightEvent ev, ServerPlayer p) {
         ServerLevel level = ev.level;
+        if (ev.stage == NightProgress.ENDING && !ev.secret) {
+            // normal ending: the monster only sends its scout tonight
+            if (!spawnScout(ev, p)) return false;
+            ev.monsterSpawnedOnce = true;
+            p.displayClientMessage(Component.translatable("sighting.thechesspeadoor.scout")
+                    .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC), true);
+            return true;
+        }
         EntityType<ChessMonsterEntity> type = ModEntities.CHESS_MONSTER;
         Vec3 pos = null;
         switch (ev.stage) {
@@ -447,13 +550,22 @@ public final class NightDirector {
                 pos = WorldHelper.findSpawn(level, type, p.position(), 22, 28, false, RANDOM, 40);
                 if (pos == null) pos = WorldHelper.findSpawn(level, type, p.position(), 18, 30, true, RANDOM, 40);
             }
-            case 5 -> {
+            case 5, 7 -> {
                 if (WorldHelper.isIndoors(level, p)) {
                     pos = WorldHelper.findSpawn(level, type, p.position(), 3, 4.5, true, RANDOM, 60);
                     if (pos == null) pos = findLowCeilingSpot(level, p);
                 }
                 if (pos == null) pos = WorldHelper.findSpawn(level, type, p.position(), 5, 9, false, RANDOM, 40);
                 if (pos == null) pos = WorldHelper.findSpawn(level, type, p.position(), 3, 9, true, RANDOM, 40);
+            }
+            case 8 -> {
+                StoryMemory mem = StoryMemory.get(p);
+                BlockPos base = mem.baseCenter().orElse(p.blockPosition());
+                if (base.distSqr(p.blockPosition()) > 64 * 64) base = p.blockPosition();
+                Vec3 c = Vec3.atBottomCenterOf(base);
+                pos = WorldHelper.findSpawn(level, type, c, 16, 26, false, RANDOM, 40);
+                if (pos == null) pos = WorldHelper.findSpawn(level, type, p.position(), 10, 26, false, RANDOM, 40);
+                if (pos == null) pos = WorldHelper.findSpawn(level, type, p.position(), 6, 20, true, RANDOM, 40);
             }
             default -> {
                 return false;
@@ -479,6 +591,13 @@ public final class NightDirector {
             case 3 -> m.beginStalking();
             case 4 -> m.beginScreaming();
             case 5 -> m.beginEmerging();
+            case 7 -> m.beginSecretLunge();
+            case 8 -> {
+                StoryMemory mem = StoryMemory.get(p);
+                m.beginSiege(mem.hasBase() ? mem.baseHeight() : -1);
+                if (ev.story) StoryMemory.update(p, StoryMemory::siegeStarted);
+                level.playSound(null, m.getX(), m.getY() + 1.5, m.getZ(), ModSounds.MONSTER_AMBIENT, SoundSource.HOSTILE, 2.0F, 0.6F);
+            }
             default -> { }
         }
         return true;
@@ -557,6 +676,77 @@ public final class NightDirector {
                     0.9F + sl.getRandom().nextFloat() * 0.2F);
         }
         piece.discard();
+    }
+
+    /** Night 7 secret ending: the monster finished turning to stone - it becomes the statue block. */
+    public static void onPetrified(ChessMonsterEntity monster, @Nullable ServerPlayer p) {
+        if (!(monster.level() instanceof ServerLevel level)) return;
+        BlockPos pos = statuePos(level, monster.blockPosition());
+        Direction facing = Direction.fromYRot(monster.getYRot());
+        if (pos != null) {
+            level.setBlock(pos, ModBlocks.CHESS_STATUE.defaultBlockState().setValue(ChessStatueBlock.FACING, facing), 3);
+            if (level.getBlockEntity(pos) instanceof ChessStatueBlockEntity be) {
+                be.setPose(MonsterPhase.PETRIFYING, ChessMonsterEntity.PETRIFY_DURATION_TICKS, monster.computeHunch(),
+                        monster.getYRot(), monster.getXRot());
+            }
+            level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK,
+                    net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()), pos.getX() + 0.5, pos.getY() + 1.5,
+                    pos.getZ() + 0.5, 60, 0.5, 1.2, 0.5, 0.1);
+            level.playSound(null, pos, net.minecraft.sounds.SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 2.0F, 0.5F);
+        }
+        NightEvent ev = monster.getEvent();
+        monster.discard();
+        if (p != null) {
+            NightProgress.set(p, NightProgress.get(p).advancedTo(NightProgress.COMPLETED));
+            showCompletion(p);
+            HorrorSync.sync(p, false);
+        }
+        if (ev != null && !ev.finished) {
+            ev.petrified = true;
+            finishEvent(ev, false);
+        }
+    }
+
+    @Nullable
+    private static BlockPos statuePos(ServerLevel level, BlockPos feet) {
+        for (int dy = 0; dy <= 2; dy++) {
+            for (int[] o : new int[][]{{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, -1}, {1, -1}, {-1, 1}}) {
+                BlockPos c = feet.offset(o[0], dy, o[1]);
+                if (level.getBlockState(c).canBeReplaced() && level.getFluidState(c).isEmpty()) return c;
+            }
+        }
+        return null;
+    }
+
+    /** Night 8: the monster was hit with a sword - queens rise from the shadows around the player. */
+    public static void summonShadowQueens(ChessMonsterEntity monster, ServerPlayer p, int count) {
+        if (!(p.level() instanceof ServerLevel level)) return;
+        NightEvent ev = monster.getEvent();
+        int alive = 0;
+        if (ev != null) {
+            for (AbstractChessPieceEntity piece : ev.pieces) {
+                if (piece instanceof QueenEntity q && q.isShadow() && q.isAlive()) alive++;
+            }
+        }
+        count = Math.min(count, 3 - alive);
+        if (count <= 0) return;
+        boolean indoors = WorldHelper.isIndoors(level, p);
+        level.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.QUEEN_SHADOW_SUMMON, SoundSource.HOSTILE, 2.0F, 1.0F);
+        for (int i = 0; i < count; i++) {
+            Vec3 pos = WorldHelper.findSpawn(level, ModEntities.QUEEN, p.position(), 4, 10, indoors, RANDOM, 40);
+            if (pos == null) pos = WorldHelper.findSpawn(level, ModEntities.QUEEN, p.position(), 3, 12, !indoors, RANDOM, 40);
+            if (pos == null) continue;
+            QueenEntity q = ModEntities.QUEEN.create(level, EntitySpawnReason.EVENT);
+            if (q == null) continue;
+            q.snapTo(pos.x, pos.y, pos.z, yawTowards(pos, p.position()), 0.0F);
+            q.setShadow(true);
+            q.setupEvent(ev, p);
+            if (!level.addFreshEntity(q)) continue;
+            if (ev != null) ev.pieces.add(q);
+            level.sendParticles(ParticleTypes.LARGE_SMOKE, pos.x, pos.y + 1.2, pos.z, 40, 0.5, 1.0, 0.5, 0.02);
+            level.sendParticles(ModParticles.VOID_MOTE, pos.x, pos.y + 0.2, pos.z, 20, 0.6, 0.1, 0.6, 0.02);
+        }
+        HorrorSync.sync(p, true);
     }
 
     /** The King died: checkmate. */
@@ -640,6 +830,10 @@ public final class NightDirector {
         }
         out.add(Component.translatable("commands.thechesspeadoor.status.chess",
                 String.valueOf(ChessGameManager.isInGame(p))));
+        StoryMemory mem = StoryMemory.get(p);
+        out.add(Component.translatable("commands.thechesspeadoor.status.memory", String.valueOf(mem.secretEnding()),
+                Integer.toBinaryString(mem.bestGameGrades()), mem.baseCenter().map(BlockPos::toShortString).orElse("-"),
+                mem.baseHeight(), mem.scoutSamples().size(), mem.sieges()));
         return out;
     }
 }

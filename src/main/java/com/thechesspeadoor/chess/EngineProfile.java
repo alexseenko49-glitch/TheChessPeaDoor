@@ -17,7 +17,7 @@ import java.util.Random;
  */
 public record EngineProfile(long timeMs, int maxDepth, int secondBestPercent, int secondBestMarginCp) {
     public static final EngineProfile FULL = new EngineProfile(0, Engine.MAX_DEPTH, 0, 0);
-    public static final EngineProfile REMATCH = new EngineProfile(400, 6, 30, 60);
+    public static final EngineProfile REMATCH = new EngineProfile(700, 8, 15, 35);
 
     /** Picks a move for the side to move of {@code pos}. */
     public SearchResult choose(Engine engine, Position pos, long defaultTimeMs, Random random) {

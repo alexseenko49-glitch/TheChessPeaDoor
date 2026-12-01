@@ -94,6 +94,12 @@ public final class ModCommands {
                         .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(admin("play", (ctx, p) -> music(ctx, p, true)))
                         .then(admin("stop", (ctx, p) -> music(ctx, p, false))))
+                .then(Commands.literal("secret")
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        .then(Commands.argument("unlocked", com.mojang.brigadier.arguments.BoolArgumentType.bool())
+                                .executes(ctx -> setSecret(ctx, ctx.getSource().getPlayerOrException()))
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> setSecret(ctx, EntityArgument.getPlayer(ctx, "player"))))))
                 .then(Commands.literal("accept").executes(ctx -> respond(ctx, true)))
                 .then(Commands.literal("decline").executes(ctx -> respond(ctx, false))));
     }
@@ -104,6 +110,14 @@ public final class ModCommands {
         NightProgress.set(p, new NightProgress(stage, -1L, -1L, false));
         HorrorSync.sync(p, false);
         ctx.getSource().sendSuccess(() -> Component.translatable("commands.thechesspeadoor.night.success", p.getDisplayName(), stage), true);
+        return 1;
+    }
+
+    private static int setSecret(CommandContext<CommandSourceStack> ctx, ServerPlayer p) {
+        boolean unlocked = com.mojang.brigadier.arguments.BoolArgumentType.getBool(ctx, "unlocked");
+        com.thechesspeadoor.story.StoryMemory.update(p, m -> m.withSecretEnding(unlocked));
+        ctx.getSource().sendSuccess(() -> Component.translatable("commands.thechesspeadoor.secret.success", p.getDisplayName(),
+                String.valueOf(unlocked)), true);
         return 1;
     }
 
