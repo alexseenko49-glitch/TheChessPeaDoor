@@ -155,5 +155,146 @@
     "sounds": [
       "thechesspeadoor:piece/promote"
     ]
+  },
+  "knight.whimper": {
+    "subtitle": "subtitles.thechesspeadoor.knight.whimper",
+    "sounds": [
+      "thechesspeadoor:knight/whimper"
+    ]
+  },
+  "knight.happy": {
+    "subtitle": "subtitles.thechesspeadoor.knight.happy",
+    "sounds": [
+      "thechesspeadoor:knight/happy"
+    ]
+  },
+  "knight.eat": {
+    "subtitle": "subtitles.thechesspeadoor.knight.eat",
+    "sounds": [
+      "thechesspeadoor:knight/eat"
+    ]
+  },
+  "knight.bump": {
+    "subtitle": "subtitles.thechesspeadoor.knight.bump",
+    "sounds": [
+      "thechesspeadoor:knight/bump"
+    ]
+  },
+  "knight.startle": {
+    "subtitle": "subtitles.thechesspeadoor.knight.startle",
+    "sounds": [
+      "thechesspeadoor:knight/startle"
+    ]
+  },
+  "generator.hum": {
+    "subtitle": "subtitles.thechesspeadoor.generator.hum",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:generator/hum",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "generator.shutdown": {
+    "subtitle": "subtitles.thechesspeadoor.generator.shutdown",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:generator/shutdown",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "keypad.beep": {
+    "subtitle": "subtitles.thechesspeadoor.keypad.beep",
+    "sounds": [
+      "thechesspeadoor:keypad/beep"
+    ]
+  },
+  "keypad.error": {
+    "subtitle": "subtitles.thechesspeadoor.keypad.error",
+    "sounds": [
+      "thechesspeadoor:keypad/error"
+    ]
+  },
+  "keypad.success": {
+    "subtitle": "subtitles.thechesspeadoor.keypad.success",
+    "sounds": [
+      "thechesspeadoor:keypad/success"
+    ]
+  },
+  "lab.alarm": {
+    "subtitle": "subtitles.thechesspeadoor.lab.alarm",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:lab/alarm",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "monster.petrify": {
+    "subtitle": "subtitles.thechesspeadoor.monster.petrify",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:monster/petrify",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "monster.climb": {
+    "subtitle": "subtitles.thechesspeadoor.monster.climb",
+    "sounds": [
+      "thechesspeadoor:monster/climb"
+    ]
+  },
+  "monster.grab": {
+    "subtitle": "subtitles.thechesspeadoor.monster.grab",
+    "sounds": [
+      "thechesspeadoor:monster/grab"
+    ]
+  },
+  "monster.fall": {
+    "subtitle": "subtitles.thechesspeadoor.monster.fall",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:monster/fall",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "monster.traitor": {
+    "subtitle": "subtitles.thechesspeadoor.monster.traitor",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:monster/traitor",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "queen.shadow_summon": {
+    "subtitle": "subtitles.thechesspeadoor.queen.shadow_summon",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:queen/shadow_summon",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "chess.grade_good": {
+    "subtitle": "subtitles.thechesspeadoor.chess.grade_good",
+    "sounds": [
+      "thechesspeadoor:chess/grade_good"
+    ]
+  },
+  "chess.grade_bad": {
+    "subtitle": "subtitles.thechesspeadoor.chess.grade_bad",
+    "sounds": [
+      "thechesspeadoor:chess/grade_bad"
+    ]
+  },
+  "chess.grade_secret": {
+    "subtitle": "subtitles.thechesspeadoor.chess.grade_secret",
+    "sounds": [
+      "thechesspeadoor:chess/grade_secret"
+    ]
   }
 }

@@ -772,6 +772,225 @@ def music_placeholder():
     return mix
 
 
+
+# ----------------------------------------------------------------------------------- v2 sounds
+
+def knight_whimper():
+    """Weak, broken attempt at a whinny from an exhausted plastic knight."""
+    dur = 1.1
+    n = int(dur * SR)
+    t = tt(dur)
+    f0 = 420 + 120 * np.sin(2 * np.pi * 1.2 * t) - 160 * t
+    f0 *= 1 + 0.03 * np.sin(2 * np.pi * 23 * t)
+    src = saw(f0, n) * 0.6 + 0.5 * noise(n)
+    y = varying_bandpass(src, 900 + 400 * np.sin(2 * np.pi * 2 * t), 5.0)
+    env = adsr(n, 0.05, 0.2, 0.5, 0.4) * (0.6 + 0.4 * (np.sin(2 * np.pi * 7 * t) > 0))
+    return reverb(fade(y * env), 0.4, 0.2)
+
+
+def knight_happy():
+    dur = 0.9
+    x = np.zeros(int(dur * SR))
+    for i, m in enumerate([72, 76, 79, 84]):
+        n = int(0.35 * SR)
+        f = mtof(m)
+        note = (square(f, n, 0.3) * 0.4 + sine(f, n)) * exp_env(n, 0.12, 0.004)
+        place(x, lp(note, 3000), i * 0.11, 0.5)
+    for k in range(3):
+        place(x, piece_step(1 + k % 3) * 0.5, 0.05 + k * 0.25)
+    return reverb(x, 0.4, 0.2)
+
+
+def knight_eat():
+    x = np.zeros(int(1.2 * SR))
+    for k in range(5):
+        ln = int(0.07 * SR)
+        c = bp(noise(ln), 600, 3500) * exp_env(ln, 0.025)
+        place(x, c, 0.05 + k * 0.2 + RNG.uniform(-0.02, 0.02), RNG.uniform(0.6, 1.0))
+    return x
+
+
+def knight_bump():
+    n = int(0.6 * SR)
+    thud = lp(noise(n), 300) * exp_env(n, 0.06) * 2
+    ring = (sine(1850, n) + 0.6 * sine(2730, n) + 0.4 * sine(4100, n)) * exp_env(n, 0.18, 0.001) * 0.25
+    return reverb(thud + ring, 0.5, 0.25)
+
+
+def knight_startle():
+    x = knight_whimper()[: int(0.5 * SR)]
+    jolt = piece_hit(1)[: int(0.4 * SR)]
+    out = np.zeros(int(0.9 * SR))
+    place(out, jolt, 0.0, 0.8)
+    place(out, x * 1.2, 0.08)
+    return out
+
+
+def generator_hum():
+    """Seamless 6 s loop: mains hum + harmonics + slow electrical crackle."""
+    dur = 6.0
+    n = int(dur * SR)
+    t = tt(dur)
+    hum = sine(50, n) + 0.6 * sine(100, n) + 0.35 * sine(150, n) + 0.2 * sine(250, n)
+    hum *= 1 + 0.08 * np.sin(2 * np.pi * (1 / dur) * 3 * t)
+    buzz = lp(square(100, n, 0.1), 1800, 2) * 0.12
+    crackle = np.zeros(n)
+    for k in range(40):
+        pos = int(RNG.uniform(0, dur - 0.05) * SR)
+        ln = int(RNG.uniform(0.002, 0.01) * SR)
+        crackle[pos:pos + ln] += hp(noise(ln), 3000) * RNG.uniform(0.1, 0.4)
+    return hum * 0.5 + buzz + crackle   # loop-safe: all tones have integer cycles in 6 s
+
+
+def generator_shutdown():
+    dur = 4.5
+    n = int(dur * SR)
+    t = tt(dur)
+    f = 50 * np.exp(-t / 1.3)
+    wind = (sine(f, n) + 0.6 * sine(2 * f, n) + 0.3 * sine(3 * f, n)) * np.exp(-t / 1.8)
+    clunk = lp(noise(int(0.3 * SR)), 400) * exp_env(int(0.3 * SR), 0.08) * 3
+    relay = wood_knock(1200, 0.1, 8000)
+    x = wind * 0.8
+    place(x, clunk, 0.0)
+    place(x, relay, 0.02, 1.2)
+    hiss = hp(noise(n), 2000, 2) * np.exp(-t / 0.8) * 0.3
+    return reverb(x + hiss, 0.7, 0.3)
+
+
+def keypad_beep():
+    n = int(0.09 * SR)
+    return square(1760, n, 0.5) * adsr(n, 0.002, 0.01, 0.8, 0.02) * 0.4
+
+
+def keypad_error():
+    x = np.zeros(int(0.7 * SR))
+    for i in range(2):
+        n = int(0.22 * SR)
+        place(x, square(220, n, 0.5) * adsr(n, 0.004, 0.02, 0.8, 0.03) * 0.5, i * 0.28)
+    return x
+
+
+def keypad_success():
+    x = np.zeros(int(1.4 * SR))
+    for i, f in enumerate([1320, 1760, 2640]):
+        n = int(0.12 * SR)
+        place(x, square(f, n, 0.5) * adsr(n, 0.002, 0.02, 0.8, 0.03) * 0.35, i * 0.13)
+    lock = wood_knock(300, 0.4, 2000) * 1.2
+    place(x, lock, 0.5)
+    place(x, lp(noise(int(0.5 * SR)), 600) * exp_env(int(0.5 * SR), 0.2) * 0.6, 0.55)
+    return reverb(x, 0.5, 0.2)
+
+
+def lab_alarm():
+    dur = 3.0
+    n = int(dur * SR)
+    t = tt(dur)
+    f = 700 + 300 * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 2.0 * t)))
+    x = lp(saw(f, n), 3000, 2) * 0.6 + square(f, n, 0.5) * 0.2
+    return reverb(fade(x, 0.01, 0.2), 0.7, 0.35)
+
+
+def monster_petrify():
+    dur = 4.0
+    n = int(dur * SR)
+    t = tt(dur)
+    g = growl(dur, 300, 80, 4.0, (1000, 300)) * np.clip(1 - t / 3.2, 0, 1) * 0.7
+    grind = bp(noise(n), 150, 2500, 2) * np.clip(t / 1.0, 0, 1) * (1 + 0.5 * np.sin(2 * np.pi * 11 * t))
+    cracks = np.zeros(n)
+    for k in range(80):
+        pos = int(RNG.uniform(0.3, 3.8) * SR)
+        ln = int(RNG.uniform(0.005, 0.03) * SR)
+        cracks[pos:pos + ln] += bp(noise(ln), 1500, 8000) * exp_env(ln, ln / SR / 3) * RNG.uniform(0.2, 0.8)
+    final = lp(noise(int(0.6 * SR)), 500) * exp_env(int(0.6 * SR), 0.15) * 2.5
+    x = g + 0.6 * grind + 0.7 * cracks
+    place(x, final, 3.4)
+    return reverb(fade(x), 0.8, 0.35)
+
+
+def monster_climb():
+    x = np.zeros(int(1.6 * SR))
+    for k in range(4):
+        ln = int(0.12 * SR)
+        scrape = bp(noise(ln), 1500, 6000) * np.linspace(1, 0, ln) * 0.7
+        grip = lp(noise(int(0.05 * SR)), 500) * exp_env(int(0.05 * SR), 0.015)
+        place(x, scrape, k * 0.38)
+        place(x, grip, k * 0.38 + 0.1, 1.2)
+    return reverb(x, 0.4, 0.2)
+
+
+def monster_grab():
+    n = int(0.8 * SR)
+    sw = whoosh(0.35, 400, 3000, 1.2)
+    snap = hp(noise(int(0.03 * SR)), 1500) * exp_env(int(0.03 * SR), 0.008) * 2
+    x = np.zeros(n)
+    place(x, sw, 0.0)
+    place(x, snap, 0.3)
+    place(x, growl(0.4, 200, 140, 4.0) * adsr(int(0.4 * SR), 0.01, 0.1, 0.6, 0.15) * 0.6, 0.32)
+    return reverb(x, 0.4, 0.2)
+
+
+def monster_fall():
+    dur = 3.0
+    x = growl(1.6, 380, 120, 5.0, (900, 400)) * adsr(int(1.6 * SR), 0.02, 0.2, 0.8, 0.4)
+    out = np.zeros(int(dur * SR))
+    place(out, whoosh(1.5, 2000, 300, 1.0) * 0.7, 0.0)
+    place(out, x, 0.0, 0.8)
+    impact = lp(noise(int(0.8 * SR)), 250) * exp_env(int(0.8 * SR), 0.2) * 3
+    place(out, impact, 1.6)
+    place(out, piece_break()[: int(1.0 * SR)] * 0.6, 1.62)
+    return reverb(out, 0.6, 0.3)
+
+
+def monster_traitor():
+    """Angry low snarl with a hissed tail (the monster recognises the traitor knight)."""
+    dur = 2.2
+    g = growl(1.5, 140, 90, 6.0, (500, 800)) * adsr(int(1.5 * SR), 0.05, 0.2, 0.8, 0.4)
+    out = np.zeros(int(dur * SR))
+    place(out, g, 0.0)
+    hiss = bp(noise(int(0.7 * SR)), 2500, 8000) * adsr(int(0.7 * SR), 0.05, 0.1, 0.6, 0.4) * 0.5
+    place(out, hiss, 1.4)
+    return reverb(out, 0.6, 0.3)
+
+
+def queen_shadow_summon():
+    dur = 3.0
+    n = int(dur * SR)
+    t = tt(dur)
+    rev = whoosh(1.4, 200, 4000, 0.8)[::-1]
+    choir = np.zeros(n)
+    for m in [45, 52, 57, 60, 63]:
+        choir += sine(mtof(m) * (1 + 0.003 * np.sin(2 * np.pi * RNG.uniform(3, 6) * t)), n)
+    choir = lp(choir, 1500, 2) * np.clip(t / 1.4, 0, 1) * np.exp(-np.maximum(t - 1.6, 0) / 0.6) * 0.3
+    boom = sine(np.geomspace(90, 30, int(1.2 * SR)), int(1.2 * SR)) * exp_env(int(1.2 * SR), 0.4)
+    x = choir
+    place(x, rev, 0.0, 0.8)
+    place(x, boom, 1.4, 1.5)
+    return reverb(x, 0.8, 0.35)
+
+
+def chess_grade_good():
+    x = np.zeros(int(0.9 * SR))
+    for i, m in enumerate([76, 83]):
+        place(x, pluck(m + 12, 0.8, 0.5), i * 0.08)
+    return reverb(x, 0.5, 0.25)
+
+
+def chess_grade_bad():
+    x = np.zeros(int(0.9 * SR))
+    for i, m in enumerate([60, 54]):
+        n = int(0.5 * SR)
+        place(x, lp(saw(mtof(m), n), 1200, 2) * adsr(n, 0.005, 0.1, 0.6, 0.2) * 0.4, i * 0.15)
+    return x
+
+
+def chess_grade_secret():
+    x = np.zeros(int(2.6 * SR))
+    for i, m in enumerate([72, 76, 79, 83, 86, 91]):
+        place(x, pluck(m + 12, 1.5, 0.45), i * 0.06)
+    shimmer = hp(noise(len(x)), 7000) * exp_env(len(x), 0.6, 0.1) * 0.1
+    place(x, bell(392.0, 2.0, 1.5) * 0.25, 0.0)
+    return reverb(x + shimmer, 0.9, 0.4)
+
 # ----------------------------------------------------------------------------------- main
 
 SOUND_EVENTS = {
@@ -797,6 +1016,27 @@ SOUND_EVENTS = {
     "piece.leap": ["piece/leap"],
     "piece.charge": [("piece/charge", {"attenuation_distance": 32})],
     "piece.promote": ["piece/promote"],
+    # v2
+    "knight.whimper": ["knight/whimper"],
+    "knight.happy": ["knight/happy"],
+    "knight.eat": ["knight/eat"],
+    "knight.bump": ["knight/bump"],
+    "knight.startle": ["knight/startle"],
+    "generator.hum": [("generator/hum", {"attenuation_distance": 24})],
+    "generator.shutdown": [("generator/shutdown", {"attenuation_distance": 48})],
+    "keypad.beep": ["keypad/beep"],
+    "keypad.error": ["keypad/error"],
+    "keypad.success": ["keypad/success"],
+    "lab.alarm": [("lab/alarm", {"attenuation_distance": 48})],
+    "monster.petrify": [("monster/petrify", {"attenuation_distance": 64})],
+    "monster.climb": ["monster/climb"],
+    "monster.grab": ["monster/grab"],
+    "monster.fall": [("monster/fall", {"attenuation_distance": 64})],
+    "monster.traitor": [("monster/traitor", {"attenuation_distance": 48})],
+    "queen.shadow_summon": [("queen/shadow_summon", {"attenuation_distance": 48})],
+    "chess.grade_good": ["chess/grade_good"],
+    "chess.grade_bad": ["chess/grade_bad"],
+    "chess.grade_secret": ["chess/grade_secret"],
 }
 
 
@@ -855,6 +1095,18 @@ def main():
         write_ogg("piece/leap", piece_leap())
         write_ogg("piece/charge", piece_charge())
         write_ogg("piece/promote", piece_promote(), peak=0.7)
+    if want("v2"):
+        for name, fn, pk in [("knight/whimper", knight_whimper, 0.8), ("knight/happy", knight_happy, 0.8),
+                             ("knight/eat", knight_eat, 0.7), ("knight/bump", knight_bump, 0.85),
+                             ("knight/startle", knight_startle, 0.85), ("generator/hum", generator_hum, 0.6),
+                             ("generator/shutdown", generator_shutdown, 0.9), ("keypad/beep", keypad_beep, 0.5),
+                             ("keypad/error", keypad_error, 0.6), ("keypad/success", keypad_success, 0.7),
+                             ("lab/alarm", lab_alarm, 0.8), ("monster/petrify", monster_petrify, 0.92),
+                             ("monster/climb", monster_climb, 0.85), ("monster/grab", monster_grab, 0.9),
+                             ("monster/fall", monster_fall, 0.92), ("monster/traitor", monster_traitor, 0.9),
+                             ("queen/shadow_summon", queen_shadow_summon, 0.9), ("chess/grade_good", chess_grade_good, 0.7),
+                             ("chess/grade_bad", chess_grade_bad, 0.7), ("chess/grade_secret", chess_grade_secret, 0.8)]:
+            write_ogg(name, fn(), peak=pk)
     if want("music"):
         write_ogg("music/kocmoc", music_placeholder(), quality=4, peak=0.9)
     write_sounds_json()
