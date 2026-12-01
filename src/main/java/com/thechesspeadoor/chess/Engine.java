@@ -127,7 +127,10 @@ public final class Engine {
                 if (!contains(rootExclude, m)) kept[n++] = m;
             }
             legal = java.util.Arrays.copyOf(kept, n);
-            if (n == 0) return new SearchResult(Move.NONE, -INF, 0, 0, 0, false, "");
+            if (n == 0) {
+                rootExclude = NO_MOVES;
+                return new SearchResult(Move.NONE, -INF, 0, 0, 0, false, "");
+            }
         }
         if (useBook && rootExclude.length == 0) {
             int bm = book.probe(pos, random);

@@ -2,7 +2,14 @@ package com.thechesspeadoor.registry;
 
 import com.thechesspeadoor.TheChessPeaDoor;
 import com.thechesspeadoor.block.ChessStatueBlock;
+import com.thechesspeadoor.block.GeneratorCoreBlock;
+import com.thechesspeadoor.block.GeneratorHatchBlock;
+import com.thechesspeadoor.block.GeneratorSwitchBlock;
+import com.thechesspeadoor.block.LabConsoleBlock;
+import com.thechesspeadoor.block.LabKeypadBlock;
+import com.thechesspeadoor.block.LabLampBlock;
 import com.thechesspeadoor.block.entity.ChessStatueBlockEntity;
+import com.thechesspeadoor.block.entity.LabKeypadBlockEntity;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -12,25 +19,88 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Function;
 
 /**
- * Blocks (v2). The Code side registers the remaining lab blocks here with the ids from ARCHITECTURE.md §11.
+ * Blocks (v2, ids are CONTRACT - ARCHITECTURE.md section 15). Lab fixtures that protect the puzzles (containment
+ * glass, keypad, generator switch) are unbreakable in survival; walls and generator casing need a diamond pickaxe.
  */
 public final class ModBlocks {
+    /** Every block with its block item, in creative-tab order. */
+    public static final List<Block> ALL = new ArrayList<>();
+
     public static final Block CHESS_STATUE = register("chess_monster_statue", ChessStatueBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(30.0F, 1200.0F)
-                    .requiresCorrectToolForDrops().sound(SoundType.STONE).noOcclusion());
+                    .requiresCorrectToolForDrops().sound(SoundType.STONE).noOcclusion().pushReaction(PushReaction.BLOCK));
 
     public static final BlockEntityType<ChessStatueBlockEntity> CHESS_STATUE_BLOCK_ENTITY = Registry.register(
             BuiltInRegistries.BLOCK_ENTITY_TYPE, TheChessPeaDoor.id("chess_monster_statue"),
             FabricBlockEntityTypeBuilder.create(ChessStatueBlockEntity::new, CHESS_STATUE).build());
 
+    public static final Block LAB_WALL = register("lab_wall", Block::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).instrument(NoteBlockInstrument.BASEDRUM)
+                    .strength(50.0F, 1200.0F).requiresCorrectToolForDrops().sound(SoundType.STONE));
+
+    public static final Block LAB_FLOOR = register("lab_floor", Block::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).instrument(NoteBlockInstrument.BASEDRUM)
+                    .strength(50.0F, 1200.0F).requiresCorrectToolForDrops().sound(SoundType.STONE));
+
+    public static final Block LAB_LAMP = register("lab_lamp", LabLampBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(1.5F).sound(SoundType.GLASS).randomTicks()
+                    .lightLevel(s -> s.getValue(LabLampBlock.LIT) ? 14 : 0));
+
+    public static final Block LAB_CONSOLE = register("lab_console", LabConsoleBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(3.5F, 6.0F).requiresCorrectToolForDrops()
+                    .sound(SoundType.METAL).noOcclusion().lightLevel(s -> 4));
+
+    public static final Block LAB_GLASS = register("lab_glass", TransparentBlock::new,
+            glass().strength(-1.0F, 3600000.0F).noLootTable());
+
+    public static final Block CRACKED_LAB_GLASS = register("cracked_lab_glass", TransparentBlock::new,
+            glass().strength(0.6F, 2.0F));
+
+    public static final Block LAB_KEYPAD = register("lab_keypad", LabKeypadBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(-1.0F, 3600000.0F).noLootTable()
+                    .sound(SoundType.METAL).noOcclusion().noCollision().pushReaction(PushReaction.BLOCK).lightLevel(s -> 3));
+
+    public static final BlockEntityType<LabKeypadBlockEntity> LAB_KEYPAD_BLOCK_ENTITY = Registry.register(
+            BuiltInRegistries.BLOCK_ENTITY_TYPE, TheChessPeaDoor.id("lab_keypad"),
+            FabricBlockEntityTypeBuilder.create(LabKeypadBlockEntity::new, LAB_KEYPAD).build());
+
+    public static final Block GENERATOR_CASING = register("generator_casing", Block::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).instrument(NoteBlockInstrument.IRON_XYLOPHONE)
+                    .strength(50.0F, 1200.0F).requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK));
+
+    public static final Block GENERATOR_CORE = register("generator_core", GeneratorCoreBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).strength(50.0F, 1200.0F)
+                    .requiresCorrectToolForDrops().sound(SoundType.METAL)
+                    .lightLevel(s -> s.getValue(GeneratorCoreBlock.ACTIVE) ? 15 : 2)
+                    .emissiveRendering((s, l, p) -> s.getValue(GeneratorCoreBlock.ACTIVE)));
+
+    public static final Block GENERATOR_HATCH = register("generator_hatch", GeneratorHatchBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(5.0F, 6.0F).requiresCorrectToolForDrops()
+                    .sound(SoundType.METAL).noOcclusion().isValidSpawn((s, l, p, t) -> false));
+
+    public static final Block GENERATOR_SWITCH = register("generator_switch", GeneratorSwitchBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(-1.0F, 3600000.0F).noLootTable()
+                    .sound(SoundType.METAL).noOcclusion().pushReaction(PushReaction.BLOCK));
+
     private ModBlocks() {}
+
+    private static BlockBehaviour.Properties glass() {
+        return BlockBehaviour.Properties.of().instrument(NoteBlockInstrument.HAT).sound(SoundType.GLASS).noOcclusion()
+                .isValidSpawn((s, l, p, t) -> false).isRedstoneConductor((s, l, p) -> false)
+                .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false);
+    }
 
     public static Block register(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties props) {
         ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, TheChessPeaDoor.id(name));
@@ -38,6 +108,7 @@ public final class ModBlocks {
         ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, TheChessPeaDoor.id(name));
         Registry.register(BuiltInRegistries.ITEM, itemKey,
                 new BlockItem(block, new Item.Properties().setId(itemKey).useBlockDescriptionPrefix()));
+        ALL.add(block);
         return block;
     }
 
