@@ -430,3 +430,40 @@ def generate():
                 eyes.putpixel((t.tx, t.ty), e)
     return {"textures/entity/chess_monster/chess_monster.png": body,
             "textures/entity/chess_monster/chess_monster_eyes.png": eyes}, cubes
+
+
+# ---------------------------------------------------------------- rest pose (previews, statue spread)
+
+def rest_offset(name):
+    """Rest-pose origin of the part owning each cube (sum of PartPose offsets, rotations ignored),
+    relative to the model root at the feet (world up is -y). Keep in sync with createBodyLayer()."""
+    side = -1.0 if name.startswith("r_") else 1.0
+    table = {
+        "pelvis": (0, 3, 0), "spine": (0, 2, 0), "lower_ribs": (0, -3, 0), "ribcage": (0, -3, 0),
+        "shoulder_blades": (0, -3, 0), "neck": (0, -12, -0.5), "skull": (0, -14, -0.5),
+        "jaw": (0, -16, 1.0), "chin": (0, -16, 1.0),
+    }
+    if name in table:
+        return table[name]
+    if name == "crown_band" or name.startswith("spike"):
+        return (0, -22, -0.5)
+    base = name[2:]
+    if base == "thigh":
+        return (1.5 * side, 3, 0)
+    if base == "shin":
+        return (1.5 * side, 13, 0)
+    if base == "foot":
+        return (1.5 * side, 23, 0)
+    if base in ("upper_arm", "shoulder"):
+        return (5 * side, -11, 0)
+    if base == "forearm":
+        return (5 * side, 2, 0)
+    if base == "palm":
+        return (5 * side, 14, 0)
+    if base.startswith("finger_"):
+        f = int(base[-1])
+        s = -side  # +1 = right
+        return (5 * side + (f - 1) * s, 16, 0)
+    if base == "thumb":
+        return (5 * side - 1.5 * side, 14.5, -0.5)
+    raise KeyError(name)

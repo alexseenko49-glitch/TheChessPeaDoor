@@ -17,7 +17,10 @@ import com.thechesspeadoor.client.render.model.QueenModel;
 import com.thechesspeadoor.client.render.model.RookModel;
 import com.thechesspeadoor.client.render.particle.ChessShardParticle;
 import com.thechesspeadoor.client.render.particle.VoidMoteParticle;
+import com.thechesspeadoor.client.render.block.ChessStatueRenderer;
+import com.thechesspeadoor.registry.ModBlocks;
 import com.thechesspeadoor.registry.ModEntities;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import com.thechesspeadoor.registry.ModParticles;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
@@ -48,6 +51,9 @@ public final class ModRendering {
         EntityRenderers.register(ModEntities.ROOK, RookRenderer::new);
         EntityRenderers.register(ModEntities.QUEEN, QueenRenderer::new);
         EntityRenderers.register(ModEntities.KING, KingRenderer::new);
+
+        // block entity renderers
+        BlockEntityRenderers.register(ModBlocks.CHESS_STATUE_BLOCK_ENTITY, ChessStatueRenderer::new);
 
         // particles (sprite lists in assets/thechesspeadoor/particles/*.json)
         ParticleFactoryRegistry particles = ParticleFactoryRegistry.getInstance();

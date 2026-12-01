@@ -33,4 +33,10 @@ public class ChessMonsterRenderState extends LivingEntityRenderState {
     public float alpha = 1.0F;
     /** 0..1: hunched forward under a low ceiling (squeezing through a doorway). */
     public float hunch;
+    /** 0..1 while PETRIFYING (60 ticks): how far the stone has spread; 0 otherwise. */
+    public float petrify;
+    /** 0..1: lying flat on its back (UNCONSCIOUS). */
+    public float lying;
+    /** Degrees the whole body is tipped backwards (FALLING). */
+    public float fallTilt;
 }

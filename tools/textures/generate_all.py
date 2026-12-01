@@ -12,7 +12,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from texlib import gui, icon, items, monster, overlay, particles, pieces  # noqa: E402
+from texlib import gui, icon, items, monster, overlay, particles, pieces, statue  # noqa: E402
 from texlib.javamodel import REPO  # noqa: E402
 
 ASSETS = os.path.join(REPO, "src", "main", "resources", "assets", "thechesspeadoor")
@@ -27,8 +27,9 @@ def save(rel_path, img):
 
 def main():
     outputs = {}
-    textures, _ = monster.generate()
+    textures, monster_cubes = monster.generate()
     outputs.update(textures)
+    outputs.update(statue.generate(textures["textures/entity/chess_monster/chess_monster.png"], monster_cubes))
     for kind in pieces.KINDS:
         textures, _ = pieces.generate(kind)
         outputs.update(textures)

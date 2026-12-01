@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from PIL import Image, ImageDraw  # noqa: E402
 
-from texlib import javamodel, monster, pieces  # noqa: E402
+from texlib import javamodel, monster, pieces, statue  # noqa: E402
 
 OUT = os.path.join(javamodel.REPO, "build", "texture-previews")
 
@@ -25,39 +25,8 @@ FACE_COLORS = {
     "front": (255, 60, 60, 255), "left": (80, 255, 120, 255), "back": (220, 90, 255, 255),
 }
 
-# Rest-pose origin of the part owning each cube (sum of PartPose offsets, rotations ignored).
-# Preview only: keep in sync with the createBodyLayer() part offsets by hand.
-def _monster_offsets(name):
-    side = -1.0 if name.startswith("r_") else 1.0
-    table = {
-        "pelvis": (0, 3, 0), "spine": (0, 2, 0), "lower_ribs": (0, -3, 0), "ribcage": (0, -3, 0),
-        "shoulder_blades": (0, -3, 0), "neck": (0, -12, -0.5), "skull": (0, -14, -0.5),
-        "jaw": (0, -16, 1.0), "chin": (0, -16, 1.0),
-    }
-    if name in table:
-        return table[name]
-    if name == "crown_band" or name.startswith("spike"):
-        return (0, -22, -0.5)
-    base = name[2:]
-    if base == "thigh":
-        return (1.5 * side, 3, 0)
-    if base == "shin":
-        return (1.5 * side, 13, 0)
-    if base == "foot":
-        return (1.5 * side, 23, 0)
-    if base in ("upper_arm", "shoulder"):
-        return (5 * side, -11, 0)
-    if base == "forearm":
-        return (5 * side, 2, 0)
-    if base == "palm":
-        return (5 * side, 14, 0)
-    if base.startswith("finger_"):
-        f = int(base[-1])
-        s = -side  # +1 = right
-        return (5 * side + (f - 1) * s, 16, 0)
-    if base == "thumb":
-        return (5 * side - 1.5 * side, 14.5, -0.5)
-    raise KeyError(name)
+# Rest-pose origin of the part owning each cube (rotations ignored).
+_monster_offsets = monster.rest_offset
 
 
 def _piece_offsets(kind):
@@ -177,6 +146,12 @@ def main(argv):
         textures, cubes = monster.generate()
         jobs.append(("chess_monster", textures["textures/entity/chess_monster/chess_monster.png"],
                      textures["textures/entity/chess_monster/chess_monster_eyes.png"], None, cubes, _monster_offsets, 8))
+        stone = statue.generate(textures["textures/entity/chess_monster/chess_monster.png"], cubes)
+        jobs.append(("chess_monster_statue", stone["textures/entity/chess_monster/chess_monster_statue.png"],
+                     None, None, cubes, _monster_offsets, 8))
+        half = textures["textures/entity/chess_monster/chess_monster.png"].copy()
+        half.alpha_composite(stone["textures/entity/chess_monster/chess_monster_petrify_4.png"])
+        jobs.append(("chess_monster_petrify_4", half, None, None, cubes, _monster_offsets, 8))
     for kind in pieces.KINDS:
         if flt and flt not in kind:
             continue
