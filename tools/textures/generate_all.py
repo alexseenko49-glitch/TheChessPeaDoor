@@ -12,7 +12,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from texlib import arm, companion, gui, icon, items, monster, overlay, particles, pieces, statue, variants  # noqa: E402
+from texlib import arm, companion, gear, gui, icon, items, monster, overlay, particles, pieces, statue, variants  # noqa: E402
 from texlib.javamodel import REPO  # noqa: E402
 
 ASSETS = os.path.join(REPO, "src", "main", "resources", "assets", "thechesspeadoor")
@@ -33,6 +33,7 @@ def main():
     outputs.update(arm.generate()[0])
     outputs.update(companion.generate()[0])
     outputs.update(variants.generate())
+    outputs.update(gear.generate())
     for kind in pieces.KINDS:
         textures, _ = pieces.generate(kind)
         outputs.update(textures)
@@ -45,6 +46,7 @@ def main():
         save(rel, img)
         print(f"{img.width:4d}x{img.height:<4d} {rel}")
     json_files = dict(particles.particle_json())
+    json_files.update(gear.json_files())
     for egg in items.EGGS:
         json_files[f"models/item/{egg}_spawn_egg.json"] = {
             "parent": "minecraft:item/generated",
