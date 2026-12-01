@@ -22,11 +22,13 @@ public class TheChessPeaDoor implements ModInitializer {
     public void onInitialize() {
         ModSounds.init();
         ModParticles.init();
+        com.thechesspeadoor.registry.ModComponents.init();
         ModBlocks.init();
         ModEntities.init();
         ModItems.init();
         com.thechesspeadoor.config.ModConfig.load();
         com.thechesspeadoor.story.NightProgress.init();
+        com.thechesspeadoor.story.StoryMemory.init();
         com.thechesspeadoor.network.ModPayloads.register();
         com.thechesspeadoor.game.ChessGameManager.init();
         com.thechesspeadoor.story.NightDirector.init();

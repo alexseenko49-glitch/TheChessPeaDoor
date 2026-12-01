@@ -26,6 +26,7 @@ public final class ClientNetworking {
             ClientHorrorState.inChessGame = false;
             ChessScreen.onClose(payload);
         });
+        ClientPlayNetworking.registerGlobalReceiver(ModPayloads.ChessGrade.TYPE, (payload, ctx) -> ChessScreen.onGrade(payload));
         ClientPlayNetworking.registerGlobalReceiver(ModPayloads.HorrorState.TYPE, (payload, ctx) -> {
             ClientHorrorState.night = payload.night();
             ClientHorrorState.beingHunted = payload.beingHunted();

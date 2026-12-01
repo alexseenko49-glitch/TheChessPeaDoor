@@ -4,6 +4,7 @@ import com.thechesspeadoor.TheChessPeaDoor;
 import com.thechesspeadoor.chess.ChessGame;
 import com.thechesspeadoor.chess.GameStatus;
 import com.thechesspeadoor.chess.Move;
+import com.thechesspeadoor.chess.MoveGrade;
 import com.thechesspeadoor.chess.Position;
 import com.thechesspeadoor.network.ModPayloads;
 import com.thechesspeadoor.registry.ModSounds;
@@ -30,6 +31,8 @@ import java.util.List;
 public class ChessScreen extends Screen {
     private static final Identifier BOARD = TheChessPeaDoor.id("textures/gui/chess/board.png");
     private static final Identifier PIECES = TheChessPeaDoor.id("textures/gui/chess/pieces.png");
+    /** 176x16: 11 circles of 16x16 in {@link MoveGrade} order. */
+    private static final Identifier GRADES = TheChessPeaDoor.id("textures/gui/chess/grades.png");
     private static final int PANEL_WIDTH = 150;
     private static final int[] PROMO_TYPES = {Position.QUEEN, Position.ROOK, Position.BISHOP, Position.KNIGHT};
 
@@ -45,6 +48,7 @@ public class ChessScreen extends Screen {
         ChessGame game;
         @Nullable
         Component result;
+        final java.util.Map<Integer, MoveGrade> grades = new java.util.HashMap<>();
 
         State(int gameId, String startFen, List<String> moves, boolean thinking) {
             this.gameId = gameId;
@@ -106,6 +110,19 @@ public class ChessScreen extends Screen {
         s.thinking = false;
         Minecraft mc = Minecraft.getInstance();
         if (!(mc.screen instanceof ChessScreen)) state = null;
+    }
+
+    public static void onGrade(ModPayloads.ChessGrade msg) {
+        State s = state;
+        if (s == null || s.gameId != msg.gameId()) return;
+        MoveGrade grade = MoveGrade.byId(msg.grade());
+        boolean isNew = s.grades.put(msg.ply(), grade) == null;
+        if (!isNew) return;
+        var sound = grade.isSecret() ? ModSounds.CHESS_GRADE_SECRET
+                : grade == MoveGrade.GREAT ? ModSounds.CHESS_GRADE_GOOD
+                : grade == MoveGrade.BLUNDER || grade == MoveGrade.WORST || grade == MoveGrade.MISSED_WIN ? ModSounds.CHESS_GRADE_BAD
+                : null;
+        if (sound != null) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, 1.0F));
     }
 
     public static boolean hasActiveGame() {
@@ -222,9 +239,28 @@ public class ChessScreen extends Screen {
             int color = Move.isCapture(t) ? 0xC0D04040 : 0xA0202020;
             g.fill(cx - d / 2, cy - d / 2, cx + d / 2 + 1, cy + d / 2 + 1, color);
         }
+        if (last != Move.NONE) {
+            MoveGrade lastGrade = s.grades.get(s.game.uciMoves().size() - 1);
+            if (lastGrade != null) drawBadge(g, lastGrade, squareX(Move.to(last)) + square, squareY(Move.to(last)));
+        }
         if (promoTo >= 0) renderPromotionPicker(g, mouseX, mouseY);
         renderPanel(g, s, mouseX, mouseY);
         super.render(g, mouseX, mouseY, partial);
+    }
+
+    /** Grade badge whose top-right corner is at (right, top): coloured circle + symbol. */
+    private void drawBadge(GuiGraphics g, MoveGrade grade, int right, int top) {
+        int size = Math.max(10, Math.min(16, square * 2 / 3));
+        int x = right - size + size / 4, y = top - size / 4;
+        g.blit(RenderPipelines.GUI_TEXTURED, GRADES, x, y, grade.ordinal() * 16.0F, 0.0F, size, size, 16, 16, 176, 16);
+        String sym = grade.symbol();
+        float scale = Math.min(1.0F, (size - 2) / (float) Math.max(1, this.font.width(sym)));
+        scale = Math.max(0.45F, scale);
+        g.pose().pushMatrix();
+        g.pose().translate(x + size / 2.0F, y + size / 2.0F - 4.0F * scale);
+        g.pose().scale(scale, scale);
+        g.drawString(this.font, sym, -this.font.width(sym) / 2, 0, 0xFFFFFFFF, true);
+        g.pose().popMatrix();
     }
 
     private void highlight(GuiGraphics g, int sq, int color) {
@@ -279,11 +315,17 @@ public class ChessScreen extends Screen {
                     .withStyle(ChatFormatting.GRAY);
         }
         g.drawWordWrap(this.font, status, px, py + 18, PANEL_WIDTH, 0xFFFFFFFF);
+        int lastPly = s.game.uciMoves().size() - 1;
+        MoveGrade lastGrade = s.grades.get(lastPly);
+        if (lastGrade != null) {
+            Component gradeLine = Component.literal(lastGrade.symbol() + " ").append(Component.translatable(lastGrade.translationKey()));
+            g.drawString(this.font, gradeLine, px, py + 38, 0xFF000000 | gradeTextColor(lastGrade), true);
+        }
         g.drawString(this.font, Component.translatable("gui.thechesspeadoor.chess.moves").withStyle(ChatFormatting.DARK_GRAY),
-                px, py + 44, 0xFFFFFFFF);
+                px, py + 50, 0xFFFFFFFF);
         List<String> san = s.game.sanMoves();
-        int lineTop = py + 56;
-        int maxLines = Math.max(1, (total - 56 - 52) / 10);
+        int lineTop = py + 62;
+        int maxLines = Math.max(1, (total - 62 - 52) / 10);
         int pairs = (san.size() + 1) / 2;
         int first = Math.max(0, pairs - maxLines);
         for (int i = first; i < pairs; i++) {
@@ -292,8 +334,27 @@ public class ChessScreen extends Screen {
             int y = lineTop + (i - first) * 10;
             g.drawString(this.font, (i + 1) + ".", px, y, 0xFF808080);
             g.drawString(this.font, w, px + 24, y, 0xFFE8E0D0);
-            g.drawString(this.font, b, px + 80, y, 0xFFC04040);
+            drawGradeSuffix(g, s.grades.get(i * 2), px + 24 + this.font.width(w) + 1, y);
+            g.drawString(this.font, b, px + 86, y, 0xFFC04040);
+            if (!b.isEmpty()) drawGradeSuffix(g, s.grades.get(i * 2 + 1), px + 86 + this.font.width(b) + 1, y);
         }
+    }
+
+    private void drawGradeSuffix(GuiGraphics g, @Nullable MoveGrade grade, int x, int y) {
+        if (grade == null || grade == MoveGrade.INTERESTING) return;
+        g.drawString(this.font, grade.symbol(), x, y, 0xFF000000 | gradeTextColor(grade), false);
+    }
+
+    /** Badge colours are dark for some grades: lighten them for text on the dark panel. */
+    private static int gradeTextColor(MoveGrade grade) {
+        return switch (grade) {
+            case ALIEN -> 0x2EDB6A;
+            case NETHERITE -> 0xB07CD8;
+            case GREAT -> 0x6E9BFF;
+            case UNCERTAIN -> 0xFF8FA0;
+            case WEAK -> 0xC8955A;
+            default -> grade.color();
+        };
     }
 
     // ------------------------------------------------------------------ input

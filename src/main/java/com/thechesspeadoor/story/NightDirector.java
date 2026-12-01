@@ -268,7 +268,7 @@ public final class NightDirector {
 
     /** Starts the stage event for {@code p} now (automatic or {@code /chesspeadoor trigger}). */
     public static NightEvent startEvent(ServerPlayer p, int stage) {
-        stage = Mth.clamp(stage, 1, 5);
+        stage = Mth.clamp(stage, 1, NightProgress.FINAL_STAGE);
         NightEvent old = EVENTS.get(p.getUUID());
         if (old != null) finishEvent(old, true);
         SCHEDULE.remove(p.getUUID());
@@ -299,8 +299,9 @@ public final class NightDirector {
         ServerLevel level = p.level();
         boolean night = isNight(level) && level.dimension() == Level.OVERWORLD;
         NightProgress prog = NightProgress.get(p);
-        boolean story = night && prog.stage() == 2;
-        NightEvent ev = new NightEvent(p.getUUID(), 2, level, night, story);
+        int chessStage = prog.stage() == NightProgress.REMATCH ? NightProgress.REMATCH : 2;
+        boolean story = night && prog.stage() == chessStage;
+        NightEvent ev = new NightEvent(p.getUUID(), chessStage, level, night, story);
         if (story) NightProgress.set(p, prog.eventStarted(dayIndex(level)));
         Vec3 look = p.getViewVector(1.0F);
         Vec3 front = p.position().add(look.x * 3.5, 0, look.z * 3.5);
@@ -309,7 +310,7 @@ public final class NightDirector {
         if (pos == null) pos = front;
         ChessMonsterEntity m = createMonster(level, pos, p);
         if (m == null) return null;
-        m.setupEvent(ev, p, 2);
+        m.setupEvent(ev, p, chessStage);
         level.addFreshEntity(m);
         ev.monster = m;
         ev.monsterSpawnedOnce = true;
@@ -434,7 +435,7 @@ public final class NightDirector {
                 if (trunk != null) pos = WorldHelper.behindTrunk(level, type, trunk, p.getEyePosition(), 1.0, 0.8);
                 if (pos == null) pos = WorldHelper.findSpawn(level, type, p.position(), 14, 26, false, RANDOM, 40);
             }
-            case 2 -> {
+            case 2, 6 -> {
                 pos = WorldHelper.findSpawnBehind(level, type, p, 6, 10, RANDOM, 40);
                 if (pos == null) pos = WorldHelper.findSpawn(level, type, p.position(), 6, 10, true, RANDOM, 40);
             }
@@ -474,7 +475,7 @@ public final class NightDirector {
                 p.displayClientMessage(Component.translatable("sighting.thechesspeadoor.watched")
                         .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC), true);
             }
-            case 2 -> m.beginOffering();
+            case 2, 6 -> m.beginOffering();
             case 3 -> m.beginStalking();
             case 4 -> m.beginScreaming();
             case 5 -> m.beginEmerging();
@@ -588,8 +589,10 @@ public final class NightDirector {
         level.playSound(null, p.getX(), p.getY(), p.getZ(), ModSounds.MONSTER_DEATH, SoundSource.HOSTILE, 1.5F, 0.8F);
         NightProgress prog = NightProgress.get(p);
         if (ev.story || prog.stage() == NightProgress.LAST_STAGE) {
-            NightProgress.set(p, prog.completed());
-            showCompletion(p);
+            // v2: checkmating the King wins night 5; the story continues with the rematch
+            NightProgress.set(p, prog.advancedTo(NightProgress.REMATCH));
+            p.displayClientMessage(Component.translatable("dawn.thechesspeadoor.survived", NightProgress.LAST_STAGE)
+                    .withStyle(ChatFormatting.GRAY), true);
         }
         HorrorSync.sync(p, true);
     }

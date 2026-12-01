@@ -52,7 +52,7 @@ public final class ModCommands {
                 }))
                 .then(Commands.literal("night")
                         .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        .then(Commands.argument("stage", IntegerArgumentType.integer(1, 6))
+                        .then(Commands.argument("stage", IntegerArgumentType.integer(1, com.thechesspeadoor.story.NightProgress.COMPLETED))
                                 .executes(ctx -> setNight(ctx, ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> setNight(ctx, EntityArgument.getPlayer(ctx, "player"))))))
