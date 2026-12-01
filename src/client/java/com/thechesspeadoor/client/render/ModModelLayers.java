@@ -12,6 +12,8 @@ public final class ModModelLayers {
     public static final ModelLayerLocation ROOK = create("rook");
     public static final ModelLayerLocation QUEEN = create("queen");
     public static final ModelLayerLocation KING = create("king");
+    public static final ModelLayerLocation MONSTER_ARM = create("monster_arm");
+    public static final ModelLayerLocation COMPANION_KNIGHT = create("companion_knight");
 
     private ModModelLayers() {}
 
