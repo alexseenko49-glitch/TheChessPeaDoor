@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from PIL import Image, ImageDraw  # noqa: E402
 
-from texlib import arm, javamodel, monster, pieces, statue  # noqa: E402
+from texlib import arm, companion, javamodel, monster, pieces, statue  # noqa: E402
 
 OUT = os.path.join(javamodel.REPO, "build", "texture-previews")
 
@@ -157,6 +157,11 @@ def main(argv):
         for name, tex in textures.items():
             short = os.path.basename(name)[:-4]
             jobs.append((short, tex, None, None, cubes, arm.rest_offset, 8))
+    if flt in "companion_knight":
+        textures, cubes = companion.generate()
+        base = "textures/entity/companion_knight/companion_knight"
+        jobs.append(("companion_knight", textures[base + ".png"], textures[base + "_eyes.png"], None, cubes,
+                     companion.rest_offset, 10))
     for kind in pieces.KINDS:
         if flt and flt not in kind:
             continue

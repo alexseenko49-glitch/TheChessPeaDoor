@@ -4,7 +4,9 @@ import com.thechesspeadoor.client.render.entity.BishopRenderer;
 import com.thechesspeadoor.client.render.entity.ChessMonsterRenderer;
 import com.thechesspeadoor.client.render.entity.KingRenderer;
 import com.thechesspeadoor.client.render.entity.KnightRenderer;
+import com.thechesspeadoor.client.render.entity.CompanionKnightRenderer;
 import com.thechesspeadoor.client.render.entity.MonsterArmRenderer;
+import com.thechesspeadoor.client.render.model.CompanionKnightModel;
 import com.thechesspeadoor.client.render.model.MonsterArmModel;
 import com.thechesspeadoor.client.render.entity.PawnRenderer;
 import com.thechesspeadoor.client.render.entity.QueenRenderer;
@@ -45,6 +47,7 @@ public final class ModRendering {
         EntityModelLayerRegistry.registerModelLayer(ModModelLayers.QUEEN, QueenModel::createBodyLayer);
         EntityModelLayerRegistry.registerModelLayer(ModModelLayers.KING, KingModel::createBodyLayer);
         EntityModelLayerRegistry.registerModelLayer(ModModelLayers.MONSTER_ARM, MonsterArmModel::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(ModModelLayers.COMPANION_KNIGHT, CompanionKnightModel::createBodyLayer);
 
         // entity renderers
         EntityRenderers.register(ModEntities.CHESS_MONSTER, ChessMonsterRenderer::new);
@@ -55,6 +58,7 @@ public final class ModRendering {
         EntityRenderers.register(ModEntities.QUEEN, QueenRenderer::new);
         EntityRenderers.register(ModEntities.KING, KingRenderer::new);
         EntityRenderers.register(ModEntities.MONSTER_ARM, MonsterArmRenderer::new);
+        EntityRenderers.register(ModEntities.COMPANION_KNIGHT, CompanionKnightRenderer::new);
 
         // block entity renderers
         BlockEntityRenderers.register(ModBlocks.CHESS_STATUE_BLOCK_ENTITY, ChessStatueRenderer::new);
