@@ -429,8 +429,10 @@ def _paint_leg(t, leggings):
         if t.face == "front" and j in (5, 6):
             return _brass(t, 0.1 if j == 5 else -0.1)     # knee cop
         return _ebony(t)
-    # boots: lower part of the leg box
-    if j < 7:
+    # boots: lower part of the leg box (and the sole)
+    if t.face == "bottom":
+        return _ebony(t, -0.3)
+    if j < 7 or t.face == "top":
         return None
     if t.is_side and j == 7:
         return _brass(t, 0.1)
@@ -444,7 +446,7 @@ def _armor(leggings):
     if leggings:
         for t in BODY.texels():
             # only the waist part of the body box is covered by leggings
-            if t.is_side and t.j < 8:
+            if (t.is_side and t.j < 8) or t.face == "top":
                 continue
             c = _brass(t) if (t.is_side and t.j == 8) else _ebony(t, -0.05)
             img.putpixel((t.tx, t.ty), c)

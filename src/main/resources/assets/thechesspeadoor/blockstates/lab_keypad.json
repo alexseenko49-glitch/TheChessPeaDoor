@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "thechesspeadoor:block/lab_keypad"
+    },
+    "facing=east": {
+      "model": "thechesspeadoor:block/lab_keypad",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "thechesspeadoor:block/lab_keypad",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "thechesspeadoor:block/lab_keypad",
+      "y": 270
+    }
+  }
+}

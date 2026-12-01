@@ -24,7 +24,13 @@ import com.thechesspeadoor.client.render.particle.VoidMoteParticle;
 import com.thechesspeadoor.client.render.block.ChessStatueRenderer;
 import com.thechesspeadoor.registry.ModBlocks;
 import com.thechesspeadoor.registry.ModEntities;
+import com.thechesspeadoor.TheChessPeaDoor;
+import java.util.Optional;
+import net.fabricmc.fabric.api.client.rendering.v1.BlockRenderLayerMap;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.Block;
 import com.thechesspeadoor.registry.ModParticles;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
@@ -63,6 +69,13 @@ public final class ModRendering {
         // block entity renderers
         BlockEntityRenderers.register(ModBlocks.CHESS_STATUE_BLOCK_ENTITY, ChessStatueRenderer::new);
 
+        // chunk render layers (looked up by id: the lab blocks are registered by the gameplay side)
+        blockLayer("lab_glass", ChunkSectionLayer.TRANSLUCENT);
+        blockLayer("cracked_lab_glass", ChunkSectionLayer.TRANSLUCENT);
+        blockLayer("generator_hatch", ChunkSectionLayer.CUTOUT);
+        blockLayer("lab_keypad", ChunkSectionLayer.CUTOUT);
+        blockLayer("generator_switch", ChunkSectionLayer.CUTOUT);
+
         // particles (sprite lists in assets/thechesspeadoor/particles/*.json)
         ParticleFactoryRegistry particles = ParticleFactoryRegistry.getInstance();
         particles.register(ModParticles.CHESS_SHARD, ChessShardParticle.Provider::new);
@@ -70,5 +83,14 @@ public final class ModRendering {
 
         // HUD
         HorrorOverlay.register();
+    }
+
+    private static void blockLayer(String id, ChunkSectionLayer layer) {
+        Optional<Block> block = BuiltInRegistries.BLOCK.getOptional(TheChessPeaDoor.id(id));
+        if (block.isPresent()) {
+            BlockRenderLayerMap.putBlock(block.get(), layer);
+        } else {
+            TheChessPeaDoor.LOGGER.warn("Render layer: block {} is not registered", id);
+        }
     }
 }

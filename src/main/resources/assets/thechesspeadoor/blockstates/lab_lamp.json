@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "thechesspeadoor:block/lab_lamp"
+    },
+    "lit=true": {
+      "model": "thechesspeadoor:block/lab_lamp_on"
+    }
+  }
+}

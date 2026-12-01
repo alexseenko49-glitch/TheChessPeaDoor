@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "thechesspeadoor:block/generator_casing"
+    }
+  }
+}

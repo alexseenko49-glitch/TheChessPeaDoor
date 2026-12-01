@@ -1,0 +1,72 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "face": "thechesspeadoor:block/lab_keypad",
+    "particle": "thechesspeadoor:block/lab_keypad"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        2,
+        15
+      ],
+      "to": [
+        13,
+        14,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#face"
+        },
+        "south": {
+          "texture": "#face",
+          "uv": [
+            0,
+            0,
+            10,
+            12
+          ],
+          "cullface": "south"
+        },
+        "east": {
+          "texture": "#face",
+          "uv": [
+            0,
+            2,
+            1,
+            14
+          ]
+        },
+        "west": {
+          "texture": "#face",
+          "uv": [
+            15,
+            2,
+            16,
+            14
+          ]
+        },
+        "up": {
+          "texture": "#face",
+          "uv": [
+            3,
+            0,
+            13,
+            1
+          ]
+        },
+        "down": {
+          "texture": "#face",
+          "uv": [
+            3,
+            15,
+            13,
+            16
+          ]
+        }
+      }
+    }
+  ]
+}

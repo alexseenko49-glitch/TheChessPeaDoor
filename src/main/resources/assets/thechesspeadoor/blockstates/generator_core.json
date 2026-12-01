@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "thechesspeadoor:block/generator_core"
+    },
+    "active=true": {
+      "model": "thechesspeadoor:block/generator_core_active"
+    }
+  }
+}
