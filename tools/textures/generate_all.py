@@ -12,7 +12,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from texlib import gui, icon, items, monster, overlay, particles, pieces  # noqa: E402
+from texlib import arm, blocks, companion, gear, gui, gui_v2, icon, items, monster, overlay, particles, pieces, statue, variants  # noqa: E402
 from texlib.javamodel import REPO  # noqa: E402
 
 ASSETS = os.path.join(REPO, "src", "main", "resources", "assets", "thechesspeadoor")
@@ -27,8 +27,14 @@ def save(rel_path, img):
 
 def main():
     outputs = {}
-    textures, _ = monster.generate()
+    textures, monster_cubes = monster.generate()
     outputs.update(textures)
+    outputs.update(statue.generate(textures["textures/entity/chess_monster/chess_monster.png"], monster_cubes))
+    outputs.update(arm.generate()[0])
+    outputs.update(companion.generate()[0])
+    outputs.update(variants.generate())
+    outputs.update(gear.generate())
+    outputs.update(gui_v2.generate())
     for kind in pieces.KINDS:
         textures, _ = pieces.generate(kind)
         outputs.update(textures)
@@ -41,6 +47,13 @@ def main():
         save(rel, img)
         print(f"{img.width:4d}x{img.height:<4d} {rel}")
     json_files = dict(particles.particle_json())
+    json_files.update(gear.json_files())
+    json_files.update(blocks.generate_json())
+    block_textures, mcmeta = blocks.generate_textures()
+    for rel, img in sorted(block_textures.items()):
+        save(rel, img)
+        print(f"{img.width:4d}x{img.height:<4d} {rel}")
+    json_files.update(mcmeta)
     for egg in items.EGGS:
         json_files[f"models/item/{egg}_spawn_egg.json"] = {
             "parent": "minecraft:item/generated",

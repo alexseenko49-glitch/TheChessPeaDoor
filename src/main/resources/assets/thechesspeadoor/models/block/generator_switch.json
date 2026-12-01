@@ -1,0 +1,214 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "housing": "thechesspeadoor:block/generator_switch_base",
+    "top": "thechesspeadoor:block/generator_switch_top",
+    "handle": "thechesspeadoor:block/generator_switch_handle",
+    "grip": "thechesspeadoor:block/generator_switch_grip",
+    "lamp": "thechesspeadoor:block/generator_switch_lamp_off",
+    "particle": "thechesspeadoor:block/generator_switch_base"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        0,
+        3
+      ],
+      "to": [
+        13,
+        7,
+        13
+      ],
+      "faces": {
+        "down": {
+          "texture": "#top",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#top",
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ]
+        },
+        "north": {
+          "texture": "#housing",
+          "uv": [
+            3,
+            9,
+            13,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#housing",
+          "uv": [
+            3,
+            9,
+            13,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#housing",
+          "uv": [
+            3,
+            9,
+            13,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#housing",
+          "uv": [
+            3,
+            9,
+            13,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        3,
+        2.5
+      ],
+      "to": [
+        9,
+        5,
+        3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#lamp"
+        },
+        "east": {
+          "texture": "#lamp"
+        },
+        "west": {
+          "texture": "#lamp"
+        },
+        "up": {
+          "texture": "#lamp"
+        },
+        "down": {
+          "texture": "#lamp"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        5,
+        7
+      ],
+      "to": [
+        9,
+        16,
+        9
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          7,
+          8
+        ],
+        "axis": "x",
+        "angle": -35
+      },
+      "faces": {
+        "north": {
+          "texture": "#handle",
+          "uv": [
+            7,
+            0,
+            9,
+            11
+          ]
+        },
+        "south": {
+          "texture": "#handle",
+          "uv": [
+            7,
+            0,
+            9,
+            11
+          ]
+        },
+        "east": {
+          "texture": "#handle",
+          "uv": [
+            7,
+            0,
+            9,
+            11
+          ]
+        },
+        "west": {
+          "texture": "#handle",
+          "uv": [
+            7,
+            0,
+            9,
+            11
+          ]
+        },
+        "up": {
+          "texture": "#handle",
+          "uv": [
+            7,
+            0,
+            9,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.5,
+        14,
+        6
+      ],
+      "to": [
+        10.5,
+        17,
+        10
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          7,
+          8
+        ],
+        "axis": "x",
+        "angle": -35
+      },
+      "faces": {
+        "north": {
+          "texture": "#grip"
+        },
+        "south": {
+          "texture": "#grip"
+        },
+        "east": {
+          "texture": "#grip"
+        },
+        "west": {
+          "texture": "#grip"
+        },
+        "up": {
+          "texture": "#grip"
+        },
+        "down": {
+          "texture": "#grip"
+        }
+      }
+    }
+  ]
+}

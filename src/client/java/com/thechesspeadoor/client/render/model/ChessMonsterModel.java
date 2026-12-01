@@ -152,6 +152,9 @@ public class ChessMonsterModel extends EntityModel<ChessMonsterRenderState> {
     @Override
     public void setupAnim(ChessMonsterRenderState s) {
         super.setupAnim(s);
+        // visibility is not part of the pose: reset it every frame (REACHING hides the forearms)
+        this.rightArm.forearm.visible = true;
+        this.leftArm.forearm.visible = true;
         float blendTicks = blendTicks(s.phase);
         if (s.previousPhase != s.phase && s.phaseTime < blendTicks) {
             applyPhase(s, s.previousPhase, s.previousPhaseTime);
@@ -169,6 +172,9 @@ public class ChessMonsterModel extends EntityModel<ChessMonsterRenderState> {
             case SCREAMING, FRENZY, BRILLIANT -> 4.0F;
             case HUNTING, FLEEING, COUNTING -> 6.0F;
             case DEFEATED -> 3.0F;
+            case PINNED, FALLING -> 4.0F;
+            case PETRIFYING -> 5.0F;
+            case UNCONSCIOUS -> 12.0F;
             default -> 10.0F;
         };
     }
@@ -190,6 +196,12 @@ public class ChessMonsterModel extends EntityModel<ChessMonsterRenderState> {
             case EMERGING -> emerging(s, age, t);
             case COMMANDING -> commanding(s, age, t);
             case DEFEATED -> defeated(s, age, t);
+            case PINNED -> pinned(s, age, t);
+            case CLIMBING -> climbing(s, age, t);
+            case REACHING -> reaching(s, age, t);
+            case FALLING -> falling(s, age, t);
+            case UNCONSCIOUS -> unconscious(s, age, t);
+            case PETRIFYING -> petrifying(s, t);
         }
     }
 
@@ -589,6 +601,233 @@ public class ChessMonsterModel extends EntityModel<ChessMonsterRenderState> {
                 finger.xRot += 0.6F * slump;
             }
         }
+    }
+
+    // ------------------------------------------------------------------ v2 phases
+
+    /** A companion knight rides its back: hunched, clawing over its shoulders, thrashing to throw it off. */
+    private void pinned(ChessMonsterRenderState s, float age, float t) {
+        float in = smooth(t / 6.0F);
+        float th = noise(age * 0.55F, s.seed);
+        float th2 = noise(age * 0.8F, s.seed + 5.0F);
+        crouch(0.55F * in);
+        this.waist.xRot += (0.6F + th2 * 0.12F) * in;
+        this.chest.xRot += 0.3F * in;
+        this.waist.yRot += th * 0.45F * in;
+        this.chest.zRot += th2 * 0.25F * in;
+        this.hips.zRot += th * 0.08F * in;
+        this.neck.xRot -= 0.25F * in;
+        // the head jerks around, maw snapping
+        int step = (int) (age / 4.0F);
+        this.head.zRot += (hash(step, s.seed) - 0.5F) * 0.9F * in;
+        this.head.yRot += (hash(step + 31, s.seed) - 0.5F) * 0.7F * in;
+        this.head.xRot -= 0.35F * in;
+        this.jaw.xRot += (0.45F + hash(step + 7, s.seed) * 0.5F) * in;
+        // both arms bent up over the shoulders, alternately clawing at whatever sits on its back
+        for (Arm a : new Arm[] {this.rightArm, this.leftArm}) {
+            float k = a == this.rightArm ? 1.0F : -1.0F;
+            float claw = Mth.sin(age * 0.55F + (k > 0 ? 0.0F : Mth.PI));
+            a.arm.xRot -= (3.15F + 0.35F * claw) * in;
+            a.arm.zRot += (0.35F + 0.15F * th) * k * in;
+            a.forearm.xRot -= (0.9F + 0.6F * Math.max(0.0F, claw)) * in;
+            a.hand.xRot -= 0.3F * in;
+            for (ModelPart finger : a.fingers) {
+                finger.xRot += (0.5F + 0.7F * Math.max(0.0F, -claw)) * in;
+                finger.zRot *= 1.0F + in;
+            }
+        }
+        // stamping, staggering legs
+        float stamp = Mth.sin(age * 0.45F);
+        this.rightLeg.thigh.xRot -= Math.max(0.0F, stamp) * 0.35F * in;
+        this.leftLeg.thigh.xRot -= Math.max(0.0F, -stamp) * 0.35F * in;
+        this.rightLeg.shin.xRot += Math.max(0.0F, stamp) * 0.5F * in;
+        this.leftLeg.shin.xRot += Math.max(0.0F, -stamp) * 0.5F * in;
+    }
+
+    /** Night 8: spread-eagled on a wall (facing it), alternately reaching up, legs pushing. */
+    private void climbing(ChessMonsterRenderState s, float age, float t) {
+        float in = smooth(t / 8.0F);
+        float cyc = age * 0.16F + s.seed;
+        float a = Mth.sin(cyc);
+        for (Arm arm : new Arm[] {this.rightArm, this.leftArm}) {
+            float k = arm == this.rightArm ? 1.0F : -1.0F;
+            float reach = a * k;          // +1: this hand is reaching for the next hold
+            arm.arm.xRot -= (2.55F + 0.35F * reach) * in;
+            arm.arm.zRot += (0.55F - 0.15F * reach) * k * in;
+            arm.forearm.xRot -= (0.55F - 0.45F * reach) * in;
+            arm.hand.xRot -= 0.35F * in;
+            float grip = Math.max(0.0F, -reach);
+            for (ModelPart finger : arm.fingers) {
+                finger.xRot += (0.35F + 0.9F * grip) * in;
+                finger.zRot *= 1.0F + 1.5F * (1.0F - grip) * in;
+            }
+        }
+        // legs frog-spread on the wall, the opposite leg pushes while a hand reaches (diagonal gait)
+        for (Leg leg : new Leg[] {this.rightLeg, this.leftLeg}) {
+            float k = leg == this.rightLeg ? 1.0F : -1.0F;
+            float push = -a * k;
+            leg.thigh.xRot -= (0.75F + 0.45F * push) * in;
+            leg.thigh.zRot += 0.4F * k * in;
+            leg.shin.xRot += (1.2F + 0.55F * push) * in;
+            leg.foot.xRot -= (0.5F + 0.3F * push) * in;
+        }
+        this.hips.zRot += a * 0.07F * in;
+        this.waist.zRot -= a * 0.1F * in;
+        this.chest.xRot -= 0.08F * in;
+        this.chest.yRot += a * 0.08F * in;
+        // head pressed close to the wall, looking up the climb, jaw working
+        this.neck.xRot -= 0.35F * in;
+        this.head.xRot -= 0.45F * in;
+        this.head.zRot += Mth.sin(cyc * 0.5F) * 0.2F * in;
+        this.jaw.xRot += Math.max(0.0F, Mth.sin(age * 0.33F)) * 0.25F * in;
+    }
+
+    /**
+     * Night 8: pressed to the wall beside an opening, both arms pushed forward into it. The real
+     * arms are separate monster_arm entities, so the forearms are hidden inside the opening.
+     */
+    private void reaching(ChessMonsterRenderState s, float age, float t) {
+        float in = smooth(t / 10.0F);
+        float strain = noise(age * 2.5F, s.seed) * 0.035F;
+        for (Arm a : new Arm[] {this.rightArm, this.leftArm}) {
+            float k = a == this.rightArm ? 1.0F : -1.0F;
+            a.arm.xRot -= (1.62F + strain) * in;
+            a.arm.zRot -= (0.22F + strain) * k * in;   // converging on the opening
+            a.arm.yRot += 0.12F * k * in;
+            a.forearm.visible = in < 0.6F;
+        }
+        // shoulders shoved forward, chest flattened against the wall
+        this.chest.xRot += 0.28F * in;
+        this.waist.xRot += 0.12F * in;
+        this.chest.zRot += Mth.sin(age * 0.21F) * 0.06F * in;
+        this.neck.xRot -= 0.2F * in;
+        this.head.xRot -= 0.25F * in;
+        this.head.zRot += (0.35F * s.side + Mth.sin(age * 0.05F) * 0.1F) * in;   // peering in sideways
+        this.jaw.xRot += (0.3F + Math.max(0.0F, Mth.sin(age * 0.4F)) * 0.35F) * in;
+        // legs braced against the wall below the opening
+        for (Leg leg : new Leg[] {this.rightLeg, this.leftLeg}) {
+            float k = leg == this.rightLeg ? 1.0F : -1.0F;
+            leg.thigh.xRot -= 0.85F * in;
+            leg.thigh.zRot += 0.32F * k * in;
+            leg.shin.xRot += (1.35F + strain * 4.0F) * in;
+            leg.foot.xRot -= 0.55F * in;
+        }
+    }
+
+    /** Both arms beaten off: falling, flailing (the renderer tilts it upside down). */
+    private void falling(ChessMonsterRenderState s, float age, float t) {
+        float in = smooth(t / 4.0F);
+        for (Arm a : new Arm[] {this.rightArm, this.leftArm}) {
+            float k = a == this.rightArm ? 1.0F : -1.0F;
+            float n1 = noise(age * 1.4F, s.seed + k * 7.0F);
+            float n2 = noise(age * 1.7F, s.seed + k * 13.0F);
+            a.arm.xRot += (-2.2F + n1 * 1.4F) * in;
+            a.arm.zRot += (1.1F + n2 * 0.6F) * k * in;
+            a.forearm.xRot -= (0.3F + Math.abs(n2) * 0.8F) * in;
+            for (ModelPart finger : a.fingers) {
+                finger.xRot += n1 * 0.9F * in;
+                finger.zRot *= 1.0F + 2.0F * in;
+            }
+        }
+        for (Leg leg : new Leg[] {this.rightLeg, this.leftLeg}) {
+            float k = leg == this.rightLeg ? 1.0F : -1.0F;
+            float kick = noise(age * 1.2F, s.seed + 20.0F + k * 3.0F);
+            leg.thigh.xRot += (-0.5F + kick * 0.8F) * in;
+            leg.thigh.zRot += 0.35F * k * in;
+            leg.shin.xRot += (0.6F + Math.abs(kick) * 0.8F) * in;
+        }
+        this.chest.xRot -= 0.3F * in;
+        this.head.xRot -= 0.6F * in;
+        this.head.zRot += noise(age * 0.9F, s.seed) * 0.4F * in;
+        this.jaw.xRot += (0.9F + Mth.sin(age * 1.9F) * 0.1F) * in;
+    }
+
+    /** Knocked out: sprawled on its back (the renderer lays the model flat), arms splayed, slow breathing. */
+    private void unconscious(ChessMonsterRenderState s, float age, float t) {
+        float in = smooth(t / 12.0F);
+        float breath = Mth.sin(age * 0.028F);
+        this.chest.xRot += (0.04F * breath - 0.12F) * in;
+        this.neck.xRot -= (0.03F * breath + 0.1F) * in;
+        this.head.zRot += 0.75F * s.side * in;
+        this.head.xRot -= 0.25F * in;
+        this.jaw.xRot += (0.42F + breath * 0.04F) * in;
+        for (Arm a : new Arm[] {this.rightArm, this.leftArm}) {
+            float k = a == this.rightArm ? 1.0F : -1.0F;
+            boolean bent = k == s.side;
+            a.arm.zRot += (1.25F + (bent ? 0.35F : 0.0F)) * k * in;
+            a.arm.xRot -= (bent ? 0.4F : 0.0F) * in;
+            a.forearm.xRot -= (bent ? 0.9F : 0.2F) * in;
+            a.hand.yRot += 0.8F * k * in;
+            for (int f = 0; f < 3; f++) {
+                a.fingers[f].xRot += (0.5F + f * 0.15F) * in;
+            }
+        }
+        // one knee up, the other leg flat and turned out
+        Leg up = s.side > 0 ? this.leftLeg : this.rightLeg;
+        Leg flat = s.side > 0 ? this.rightLeg : this.leftLeg;
+        float k = s.side > 0 ? -1.0F : 1.0F;   // side sign of the raised leg
+        up.thigh.xRot -= 0.75F * in;
+        up.thigh.zRot += 0.35F * k * in;
+        up.shin.xRot += 1.3F * in;
+        up.foot.xRot -= 0.5F * in;
+        flat.thigh.zRot -= 0.3F * k * in;
+        flat.foot.zRot -= 0.6F * k * in;
+        // a rare finger twitch
+        int step = (int) (age / 50.0F);
+        if (hash(step, s.seed) > 0.75F) {
+            float tw = Math.max(0.0F, Mth.sin((age - step * 50.0F) * 0.6F));
+            this.rightArm.fingers[1].xRot += tw * 0.6F * in;
+        }
+    }
+
+    /**
+     * Night 7 secret ending: frozen mid-lunge while stone creeps over it (60 ticks). Depends only on the
+     * phase time (never on the age), so the statue block reproduces the exact frozen pose.
+     */
+    private void petrifying(ChessMonsterRenderState s, float t) {
+        float in = smooth(t / 5.0F);
+        float stiff = smooth(t / 60.0F);
+        float tremble = (1.0F - stiff) * in;
+        float n1 = noise(t * 2.3F, s.seed) * 0.07F * tremble;
+        float n2 = noise(t * 2.9F, s.seed + 9.0F) * 0.07F * tremble;
+        // always lunges with the right arm (the statue block has no per-entity side to copy)
+        float side = 1.0F;
+        crouch(0.38F * in);
+        this.waist.xRot += 0.5F * in;
+        this.chest.xRot += 0.2F * in + n1;
+        this.chest.zRot += n2;
+        this.neck.xRot -= 0.15F * in;
+        // the head tips back in despair as the stone climbs, maw opening into a scream
+        float despair = smooth(10.0F, 50.0F, t);
+        this.head.xRot -= (0.5F + 0.4F * despair) * in + n1;
+        this.head.zRot += 0.22F * side * in + n2;
+        this.jaw.xRot += (0.45F + 0.6F * despair) * in;
+        // lunging arms: the lead arm far forward, claws spread, the other trailing out to the side
+        Arm lead = side > 0 ? this.rightArm : this.leftArm;
+        Arm trail = side > 0 ? this.leftArm : this.rightArm;
+        float lk = side > 0 ? 1.0F : -1.0F;
+        lead.arm.xRot -= 1.85F * in + n1;
+        lead.arm.zRot -= 0.18F * lk * in;
+        lead.forearm.xRot -= 0.15F * in;
+        lead.hand.xRot -= 0.25F * in;
+        trail.arm.xRot -= 1.05F * in + n2;
+        trail.arm.zRot -= 0.55F * lk * in;
+        trail.forearm.xRot -= 0.75F * in;
+        for (Arm a : new Arm[] {lead, trail}) {
+            for (int f = 0; f < 3; f++) {
+                a.fingers[f].zRot *= 1.0F + 2.5F * in;
+                a.fingers[f].xRot += (0.25F + 0.2F * f) * in + n2 * 3.0F;
+            }
+            a.thumb.zRot *= 1.0F + in;
+        }
+        // mid-stride: the lead leg forward, the other pushing off behind
+        Leg front = side > 0 ? this.rightLeg : this.leftLeg;
+        Leg back = side > 0 ? this.leftLeg : this.rightLeg;
+        front.thigh.xRot -= 0.55F * in;
+        front.shin.xRot += 0.35F * in;
+        back.thigh.xRot += 0.5F * in;
+        back.shin.xRot += 0.45F * in;
+        back.foot.xRot += 0.4F * in;
     }
 
     // ------------------------------------------------------------------ part groups

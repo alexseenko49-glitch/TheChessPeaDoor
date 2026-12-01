@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "thechesspeadoor:knight"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "thechesspeadoor:knight"
+      }
+    ]
+  }
+}

@@ -1,6 +1,9 @@
 package com.thechesspeadoor.client.render.entity;
 
+import com.thechesspeadoor.TheChessPeaDoor;
 import com.thechesspeadoor.client.render.ModModelLayers;
+import com.thechesspeadoor.client.render.RenderHooks;
+import net.minecraft.resources.Identifier;
 import com.thechesspeadoor.client.render.model.BishopModel;
 import com.thechesspeadoor.client.render.state.BishopRenderState;
 import com.thechesspeadoor.entity.piece.BishopEntity;
@@ -15,6 +18,9 @@ public class BishopRenderer extends ChessPieceRenderer<BishopEntity, BishopRende
     /** Same thresholds as the server-side freeze rule (look.dir > 0.95 within 32 blocks). */
     private static final double STARE_DOT = 0.95;
     private static final double STARE_RANGE = 32.0;
+    private static final Identifier SCOUT_TEXTURE = TheChessPeaDoor.id("textures/entity/piece/bishop_scout.png");
+    private static final Identifier SCOUT_EYES = TheChessPeaDoor.id("textures/entity/piece/bishop_scout_eyes.png");
+    private static final Identifier SCOUT_GLOW = TheChessPeaDoor.id("textures/entity/piece/bishop_scout_glow.png");
 
     public BishopRenderer(EntityRendererProvider.Context context) {
         super(context, new BishopModel(context.bakeLayer(ModModelLayers.BISHOP)), 0.5F, "bishop");
@@ -38,10 +44,32 @@ public class BishopRenderer extends ChessPieceRenderer<BishopEntity, BishopRende
             }
         }
         state.watched = tracker.ease(target, 0.25F);
+        state.scout = RenderHooks.isScout(entity);
+    }
+
+    @Override
+    public Identifier getTextureLocation(BishopRenderState state) {
+        return state.scout ? SCOUT_TEXTURE : super.getTextureLocation(state);
+    }
+
+    @Override
+    protected Identifier eyesTexture(BishopRenderState state) {
+        return state.scout ? SCOUT_EYES : super.eyesTexture(state);
+    }
+
+    @Override
+    protected Identifier glowTexture(BishopRenderState state) {
+        return state.scout ? SCOUT_GLOW : super.glowTexture(state);
     }
 
     @Override
     protected float eyeGlow(BishopRenderState s) {
+        float glow = bishopEyeGlow(s);
+        // the scout only watches: two dim embers under the hood, a slow unsettled throb
+        return s.scout ? glow * (0.55F + 0.1F * Mth.sin(s.ageInTicks * 0.09F + s.seed)) : glow;
+    }
+
+    private float bishopEyeGlow(BishopRenderState s) {
         float base = super.eyeGlow(s);
         if (s.action == PieceAction.PEEK) {
             // the peek is the player's chance to spot it: eyes at full burn, slow throb

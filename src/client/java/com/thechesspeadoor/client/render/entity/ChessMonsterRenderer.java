@@ -37,6 +37,17 @@ public class ChessMonsterRenderer extends MobRenderer<ChessMonsterEntity, ChessM
     public static final float HUNCH_DEGREES = 40.0F;
     /** Duration of the DEFEATED phase in ticks. */
     public static final float DEFEAT_TICKS = 60.0F;
+    /** Duration of the PETRIFYING phase in ticks (stone spreads over the body). */
+    public static final float PETRIFY_TICKS = 60.0F;
+    /** How far it tips over backwards while FALLING. */
+    public static final float FALL_TILT_DEGREES = 165.0F;
+    /** Lying flat: lift (the shoulder blades stick out 3 px behind the pivot) and shift to centre the body. */
+    private static final float LYING_LIFT = 0.19F;
+    private static final float LYING_SHIFT = 1.45F;
+    /** Phases that never hunch under a low ceiling. */
+    private static final java.util.Set<MonsterPhase> NO_HUNCH = java.util.EnumSet.of(
+            MonsterPhase.CLIMBING, MonsterPhase.REACHING, MonsterPhase.FALLING, MonsterPhase.UNCONSCIOUS,
+            MonsterPhase.PETRIFYING, MonsterPhase.EMERGING);
 
     /** Per-entity memory (previous phase, countdown changes) for smooth transitions. */
     private final Map<ChessMonsterEntity, Tracker> trackers = new WeakHashMap<>();
@@ -50,6 +61,7 @@ public class ChessMonsterRenderer extends MobRenderer<ChessMonsterEntity, ChessM
                 this.getModel(),
                 RenderTypes::eyes,
                 true));
+        this.addLayer(new PetrifyLayer(this));
     }
 
     @Override
@@ -95,6 +107,9 @@ public class ChessMonsterRenderer extends MobRenderer<ChessMonsterEntity, ChessM
         state.side = (entity.getId() & 1) == 0 ? 1.0F : -1.0F;
         state.seed = (entity.getId() * 7919) % 1000;
         state.alpha = phase == MonsterPhase.DEFEATED ? 1.0F - PoseBlender.smooth(0.55F, 1.0F, state.defeatProgress) : 1.0F;
+        state.petrify = phase == MonsterPhase.PETRIFYING ? Mth.clamp(phaseTime / PETRIFY_TICKS, 0.0F, 1.0F) : 0.0F;
+        state.lying = phase == MonsterPhase.UNCONSCIOUS ? PoseBlender.smooth(phaseTime / 10.0F) : 0.0F;
+        state.fallTilt = phase == MonsterPhase.FALLING ? FALL_TILT_DEGREES * PoseBlender.smooth(phaseTime / 25.0F) : 0.0F;
         state.eyeGlow = eyeGlow(state) * state.alpha;
 
         // Never pitch black: the pale skin keeps a faint glow so the silhouette reads at night.
@@ -105,7 +120,7 @@ public class ChessMonsterRenderer extends MobRenderer<ChessMonsterEntity, ChessM
         boolean lowCeiling = !entity.level().noCollision(entity,
                 new AABB(entity.getX() - 0.25, entity.getY() + 1.95, entity.getZ() - 0.25,
                         entity.getX() + 0.25, entity.getY() + 2.95, entity.getZ() + 0.25));
-        float target = lowCeiling ? 1.0F : 0.0F;
+        float target = lowCeiling && !NO_HUNCH.contains(phase) ? 1.0F : 0.0F;
         float dt = Math.max(0.0F, Math.min(5.0F, state.ageInTicks - tracker.lastAge));
         tracker.lastAge = state.ageInTicks;
         tracker.hunch += (target - tracker.hunch) * Math.min(1.0F, dt * 0.25F);
@@ -130,8 +145,30 @@ public class ChessMonsterRenderer extends MobRenderer<ChessMonsterEntity, ChessM
             case COMMANDING -> 0.85F + 0.15F * Mth.sin(age * 0.6F);
             case DEFEATED -> 1.0F - s.defeatProgress;
             case FLEEING -> 0.6F;
+            case PINNED -> PoseBlender.hash(step / 3, s.seed) < 0.25F ? 0.5F : 1.0F;
+            case CLIMBING -> 0.9F;
+            case REACHING -> 0.85F + 0.15F * Mth.sin(age * 0.3F);
+            case FALLING -> PoseBlender.hash(step, s.seed) < 0.35F ? 0.3F : 0.9F;
+            case UNCONSCIOUS -> 0.06F + 0.04F * Mth.sin(age * 0.028F);
+            case PETRIFYING -> 1.0F - PoseBlender.smooth(0.2F, 0.85F, s.petrify);
             default -> 0.8F;
         };
+    }
+
+    @Override
+    protected void setupRotations(ChessMonsterRenderState state, PoseStack poseStack, float bodyRot, float scale) {
+        super.setupRotations(state, poseStack, bodyRot, scale);
+        if (state.fallTilt > 0.0F) {
+            // tumbling over backwards around the middle of the body
+            poseStack.translate(0.0F, 1.5F, 0.0F);
+            poseStack.mulPose(Axis.XP.rotationDegrees(state.fallTilt));
+            poseStack.translate(0.0F, -1.5F, 0.0F);
+        }
+        if (state.lying > 0.0F) {
+            // flat on its back: face up, head away from where it faced, centred on the hitbox
+            poseStack.translate(0.0F, LYING_LIFT * state.lying, -LYING_SHIFT * state.lying);
+            poseStack.mulPose(Axis.XP.rotationDegrees(90.0F * state.lying));
+        }
     }
 
     @Override
