@@ -1,5 +1,6 @@
 package com.thechesspeadoor;
 
+import com.thechesspeadoor.registry.ModBlocks;
 import com.thechesspeadoor.registry.ModEntities;
 import com.thechesspeadoor.registry.ModItems;
 import com.thechesspeadoor.registry.ModParticles;
@@ -21,6 +22,7 @@ public class TheChessPeaDoor implements ModInitializer {
     public void onInitialize() {
         ModSounds.init();
         ModParticles.init();
+        ModBlocks.init();
         ModEntities.init();
         ModItems.init();
         com.thechesspeadoor.config.ModConfig.load();

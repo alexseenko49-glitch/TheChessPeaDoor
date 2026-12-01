@@ -36,6 +36,28 @@ public final class ModSounds {
     public static final SoundEvent PIECE_CHARGE = register("piece.charge");
     public static final SoundEvent PIECE_PROMOTE = register("piece.promote");
 
+    // v2
+    public static final SoundEvent KNIGHT_WHIMPER = register("knight.whimper");
+    public static final SoundEvent KNIGHT_HAPPY = register("knight.happy");
+    public static final SoundEvent KNIGHT_EAT = register("knight.eat");
+    public static final SoundEvent KNIGHT_BUMP = register("knight.bump");
+    public static final SoundEvent KNIGHT_STARTLE = register("knight.startle");
+    public static final SoundEvent GENERATOR_HUM = register("generator.hum");
+    public static final SoundEvent GENERATOR_SHUTDOWN = register("generator.shutdown");
+    public static final SoundEvent KEYPAD_BEEP = register("keypad.beep");
+    public static final SoundEvent KEYPAD_ERROR = register("keypad.error");
+    public static final SoundEvent KEYPAD_SUCCESS = register("keypad.success");
+    public static final SoundEvent LAB_ALARM = register("lab.alarm");
+    public static final SoundEvent MONSTER_PETRIFY = register("monster.petrify");
+    public static final SoundEvent MONSTER_CLIMB = register("monster.climb");
+    public static final SoundEvent MONSTER_GRAB = register("monster.grab");
+    public static final SoundEvent MONSTER_FALL = register("monster.fall");
+    public static final SoundEvent MONSTER_TRAITOR = register("monster.traitor");
+    public static final SoundEvent QUEEN_SHADOW_SUMMON = register("queen.shadow_summon");
+    public static final SoundEvent CHESS_GRADE_GOOD = register("chess.grade_good");
+    public static final SoundEvent CHESS_GRADE_BAD = register("chess.grade_bad");
+    public static final SoundEvent CHESS_GRADE_SECRET = register("chess.grade_secret");
+
     private ModSounds() {}
 
     private static SoundEvent register(String path) {

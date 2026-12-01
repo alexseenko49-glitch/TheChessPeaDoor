@@ -35,7 +35,20 @@ public enum MonsterPhase {
     /** Night 5: arms raised, commanding summoned chess pieces ("CHECK"). */
     COMMANDING,
     /** Checkmated: collapsing / dissolving before removal. */
-    DEFEATED;
+    DEFEATED,
+    // ---------------------------------------------------------------- v2 (nights 6-8). Append only.
+    /** A freed companion knight is sitting on its back/shoulders: thrashing, trying to throw it off. */
+    PINNED,
+    /** Night 8 siege: climbing a vertical wall of the player's base (hands/feet on the wall). */
+    CLIMBING,
+    /** Night 8 siege: clinging to the wall, both arms pushed inside through an opening (see MonsterArmEntity). */
+    REACHING,
+    /** Night 8 siege: both arms beaten off at a high base - falling down, flailing. */
+    FALLING,
+    /** Lying knocked out on the ground until morning (sprawled on its back, arms splayed). */
+    UNCONSCIOUS,
+    /** Night 7 secret ending: freezing mid-lunge and turning to stone (60 ticks), then replaced by the statue block. */
+    PETRIFYING;
 
     private static final MonsterPhase[] VALUES = values();
 

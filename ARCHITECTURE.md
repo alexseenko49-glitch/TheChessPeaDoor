@@ -235,3 +235,166 @@ Server is authoritative; client may use the shared engine for legal-move highlig
 ./gradlew runClient      # dev client (needs a display; Xvfb works: xvfb-run -a ./gradlew runClient)
 ./gradlew runServer      # dev server
 ```
+
+---------------------------------------------------------------------------------------------------
+
+# v2 — "Big update": nights 6–8, move evaluation, the chess lab, chess gear, the generator knight
+
+Everything from v1 stays. **Do not delete or rewrite working v1 systems**; extend them. Ownership rules
+from §1 still apply (Code Agent: Java gameplay/worldgen/blocks/items logic/lang/data; Texture Agent:
+`client/render/**`, all textures/models/blockstates/items JSON/equipment JSON/particles; Lead: sounds,
+build files, this doc, tests in `src/gametest`).
+
+## 10. Story progression v2 (Code)
+Stages: 1–5 as before, **6 = rematch**, **7 = ending night**, **8 = base siege (normal ending only)**,
+**9 = completed** (`NightProgress.COMPLETED` becomes 9; old saves with stage 6 simply continue at the
+rematch). Survive until dawn → +1, die → repeat, as before. Killing the King on night 5 now advances to 6.
+Per-player extra persistent data (extend the `NightProgress` record/codec with defaults, or a second
+attachment): set of move grades earned in the night-6 game, `secretEnding` flag, scout-learned base data
+(base centre BlockPos, base height above surrounding ground, favourite paths), siege results.
+
+## 11. Night 6 — the rematch + move grading (Code)
+* Same offer/accept flow as night 2 (reuse it). Engine strength **≈2500 Elo**: a weaker profile of the
+  same engine (e.g. node/depth limit + small eval noise + occasional 2nd-best choice); keep night 2 at full
+  strength. Loss → counting + hunt as on night 2; win/draw → as night 2.
+* **Move grading** for EVERY move (player and monster) by real engine analysis (`chess/MoveGrader`,
+  pure Java, unit-tested), run off-thread: search the position before the move (best move + eval, plus
+  a shallow depth-2 eval), the position after the played move, and material balance/SEE for sacrifice
+  detection. Grades (best → worst; `chess/MoveGrade` enum in this order, CONTRACT):
+
+| # | id | name (ru) | colour | symbol | when (suggested, tune with tests) | monster reacts (chat) |
+|---|---|---|---|---|---|---|
+| S | `ALIEN` | ALIEN ХОД | dark green `#0B6B2E` | `!!!!` | move after which the mover has a forced mate in ≤ 4 moves that did not exist before (incl. the mating move of a game that ends before move 5) — both sides can get it | if player: «ч...что?! ЭТО НЕВОЗМОЖНЫЙ ХОД, ТЫ... НЕТ! ТЫ МАГНУС?!» |
+| 1 | `TOTAL_ANNIHILATION` | ТОТАЛЬНЫЙ ПУТЬ К МАТУ И ПОЛНОЕ УНИЧТОЖЕНИЕ | pink `#FF5FC8` | `!!!!` | starts a forced mate (≥ 5 moves) that did not exist before | «ЧТО?! ТЫ ПОНИМАЕШЬ, ЧТО ТОЛЬКО ЧТО СДЕЛАЛ ЛУЧШИЙ ХОД ВО ВСЕЙ ВСЕЛЕННОЙ!?» |
+| 2 | `NETHERITE` | Незеритовый | black-violet `#3B1F4A` | `!!!` | best/only move that sacrifices ≥ a rook (or queen) and leads to a winning eval (≥ +3) | «Что?!» |
+| 3 | `BRILLIANT` | Бриллиантовый | light blue `#4FD8FF` | `!!` | best or near-best (≤ 20 cp loss) sound sacrifice of ≥ a minor piece | «BRILIAAAAAAAAAAAANT!» |
+| 4 | `GREAT` | Замечательный | dark blue `#1F4FB5` | `!` | best move that is clearly better than the 2nd best (≥ 100 cp), or the only non-losing move | – |
+| 5 | `INTERESTING` | Интересный | green `#5DBB3F` | `★` | good move (≤ 50 cp loss) | – |
+| 6 | `WEAK` | Слабый | brown `#8B5A2B` | `?` | 50–150 cp loss | – |
+| 7 | `MISSED_WIN` | Упущенная возможность | red-pink `#F2607A` | `?` | there was a winning move/forced mate and the played move keeps the game only equal-ish | – |
+| 8 | `BLUNDER` | Зевок | red `#E02020` | `??` | ≥ 300 cp loss or hangs a piece | «Я могу забрать твоего/твою (фигура)!» (correct Russian accusative: ферзя, ладью, слона, коня, пешку) |
+| 9 | `WORST` | ХУДШИЙ ХОД! | purple `#8E2BD6` | `???` | worst legal move in the position / allows mate in 1 / loses ≥ 900 cp | «Ты сделал самый худший ход... В ИСТОРИИ ЧЕЛОВЕЧЕСТВА И ШАХМАТ!» |
+| U | `UNCERTAIN` | НЕОПРЕДЕЛЁННЫЙ | half red / half light blue | `?!` | **player only**: shallow search says it is a blunder (≥ 300 cp) but the full search says it is (near) best | «Так постой Ка... это BRILIAAAAAANT или очередной зевок? Эм? Как мне решить?!» |
+
+  Grades are sent to the client (extend `chess_update` or a new S2C `chess_grade(ply, grade)`).
+  **GUI**: a coloured circle badge with the symbol at the top-right corner of the moved piece's destination
+  square (latest move) and the grade name + symbol in the move list / status panel.
+* **Secret ending unlock**: in ONE night-6 game the player earns all four of ALIEN, BRILLIANT, NETHERITE,
+  TOTAL_ANNIHILATION → `secretEnding = true`.
+
+## 12. Night 7 / 8 — the two endings (Code)
+* **Secret** (night 7, `secretEnding`): emerges from the floor (EMERGING), lunges; on touching the player
+  deals NO damage, phase PETRIFYING (60 ticks) + line «Нет нет... только не это... я превращаюсь в статую,
+  НЕЕЕЕЕЕЕЕТ!», then is replaced by the block `chess_monster_statue` (block entity keeps pose = PETRIFYING,
+  poseTime, hunch, yaw, head pitch). Story completed. The statue: needs a **diamond or netherite pickaxe**
+  (`mineable/pickaxe` + `needs_diamond_tool`), drops itself as an item that keeps the pose (block entity data
+  component), placeable, never moves/turns/sounds.
+* **Normal** (night 7, otherwise): the monster sends a **scout bishop** (a `BishopEntity` in scout mode:
+  synced flag `isScout()`, never attacks, keeps 20–40 blocks away out of sight, hides behind trees, flees if
+  looked at). For the whole night it samples the player position (every 5 s) and learns: base centre (most
+  visited 8×8×8 cell + where the player spends most time / sleeps), height of the base above the ground
+  outside, frequent paths. At dawn it "reports" (particles) → stored on the player.
+* **Night 8 siege** (normal ending): the monster appears outside the learned base unexpectedly. If the
+  base is high it **climbs the walls** (CLIMBING), clings next to an opening (window/door) and pushes BOTH
+  long arms in (phase REACHING, two `monster_arm` entities) that try to grab the player (`isGrabbing`) and
+  drag them outside. The player beats the arms back by hitting them (bonus when holding a block) and can
+  place blocks into the opening / under it to block climbing. Arm beaten (3 hits) → retracts.
+  * Base **> 70 blocks above the ground** and both arms beaten → FALLING → UNCONSCIOUS on the ground until
+    morning (still lying there at dawn, then it wakes and vanishes when the player comes close or at noon).
+  * Hitting the monster with a **sword**: summons Queens "from the shadows" (dark particles, `queen.shadow_summon`):
+    **1** queen if the base is > 70 high, **3** if lower. Surviving the night → completed.
+
+## 13. Generator knight / companion (Code: AI, Texture: visuals)
+`CompanionKnightEntity` (`companion_knight`, 0.8×1.6), synced `KnightMood` + `getEnergy()` (see stubs).
+Energy = `1 − (currentYear − 1992)/100` (2026 → 66 %). Captive behaviours per the moods' Javadoc (player
+enters the room → CAPTIVE_NOTICE once per visit; arrow hits the chamber glass → STARTLED; player within
+6 blocks for 30 s → TWITCH; food item thrown through the open `generator_hatch` → APPROACH_FOOD → EATING
+(item consumed) → REST → BUMP against the glass on the player's side). Generator shut down (switch after the
+puzzle) → chamber glass opens, FREED: tamed to that player, follows, sits, teleports to owner like a wolf;
+when the Chess Monster comes within 16 blocks: POUNCING leap onto it → PINNING (rides it, monster phase
+PINNED, damage over time, monster thrashes and throws it off after a few seconds, knight stunned briefly).
+Monster line on seeing it: «Ты?! Предатель... Ты помогаешь учёному!» (it thinks every player is a scientist).
+
+## 14. The abandoned chess lab (Code: structure + logic, Texture: block visuals)
+Underground structure `thechesspeadoor:chess_lab` (rare natural generation in the overworld + `/locate
+structure`, plus `/chesspeadoor lab` to build one next to the player). Generated programmatically (custom
+`Structure`/`StructurePiece` or a feature that places blocks in code), ~60×20×60, several rooms: entrance
+shaft + emergency exit corridor, specimen hall (glass chambers `lab_glass` with dormant pieces — persistent
+NoAI piece entities —, one chamber smashed: `cracked_lab_glass` + debris), observation hall with a big floor
+chessboard puzzle, archive/library (documents), medical bay (mixed-up vials), personnel offices, equipment
+rooms (consoles, old machines), the staff section behind `lab_keypad` + iron door, and the generator hall
+(huge generator of `generator_casing` with a `generator_core`, the knight's glass chamber, `generator_hatch`,
+`generator_switch`). Story documents (written books / `lab_document` items with lore, ru + en) tell the 1992
+story (pieces to help people; volunteer grandmaster from the world top-14; the doctor mixed up the drugs;
+scientists fled through the emergency exit; the monster broke its chamber, wrecked the lab and pressed
+buttons; pieces turned aggressive, chambers broke, pieces escaped and began infecting animals; the knight was
+an ordinary plastic piece without a soul until the experiment).
+
+**Code 4941 chain** (not a plain digit hunt): the memo in the reception says the staff code is two numbers:
+Part I = a square number in "Protocol F-92" notation, Part II = the subject's world ranking place written
+mirrored. The protocol is explained only in the library (a1 = 1 … h1 = 8, a2 = 9 … h8 = 64). Part I = the
+square where White mates in one in the observation-hall floor puzzle (a7 → 49; position must have a UNIQUE
+mate-in-1, verify with the engine in a unit test). Part II: the subject's dossier is in the personnel office
+which is itself locked by a smaller puzzle; it gives place 14 → mirrored 41. Wrong code → alarm + 10 s lockout.
+At least 3 chests are behind riddles (e.g. lever binary combination from a document, a hidden trapdoor
+found from document coordinates, a knight's-tour pressure-plate path).
+
+**Gear** hidden in lab chests (Code: items + stats, Texture: textures):
+| id | item | stats/special |
+|---|---|---|
+| `knight_helmet`, `knight_chestplate`, `knight_leggings`, `knight_boots` | Броня коня | iron+ diamond-ish protection, equipment asset `thechesspeadoor:knight`; full set: Jump Boost II + −50 % fall damage |
+| `rook_shield` | Щит ладьи | blocks attacks (`minecraft:blocks_attacks` component), 720 durability, +0.5 knockback resistance while held |
+| `bishop_sword` | Меч слона | 8 attack damage, right-click: short diagonal dash (6 blocks, cooldown 3 s) |
+| `king_pickaxe` | Кирка короля | netherite-level speed/tier, mines 3×3 while sneaking |
+| `queen_tribow` | Триолук ферзя | bow that fires 3 arrows in a spread (uses 1 arrow) |
+| `lab_document` | Документ | readable lore item (title/text components), many variants via components |
+
+## 15. Blocks (ids CONTRACT; Code registers in `ModBlocks`, Texture makes blockstates/models/textures)
+| id | properties | look |
+|---|---|---|
+| `chess_monster_statue` | `facing` (horizontal) | invisible block shape, BlockEntityRenderer draws the posed monster in stone; item model = small stone statue |
+| `lab_wall` | – | old white/grey lab wall tiles, stained |
+| `lab_floor` | – | worn black/white checker lab tiles |
+| `lab_lamp` | `lit` (bool) | ceiling panel light (light 14 when lit), flickering look |
+| `lab_console` | `facing` | old computer terminal with green CRT screen (emissive screen) |
+| `lab_glass` | – | thick reinforced containment glass (translucent) |
+| `cracked_lab_glass` | – | same, cracked (translucent) |
+| `lab_keypad` | `facing` | wall keypad (thin, like a button) — right-click opens the keypad GUI (digits 0–9, C, OK) |
+| `generator_casing` | – | heavy dark metal casing with rivets and cables |
+| `generator_core` | `active` (bool) | glowing energy core (emissive when active) |
+| `generator_hatch` | `facing`, `open`, `half` | small metal hatch (trapdoor-like) |
+| `generator_switch` | `facing`, `powered` | big industrial lever |
+
+## 16. Texture/visual deliverables (Texture)
+* Monster: animations for the new phases PINNED, CLIMBING, REACHING, FALLING, UNCONSCIOUS, PETRIFYING (stone
+  spreading over the body: e.g. lerp to a stone texture overlay); keep all v1 phases.
+* `MonsterArmEntity` renderer: long thin arm extending backwards from the hand for `getReach()` blocks,
+  clawed hand open/closed (`isGrabbing`), cracks per `getHits()`; reuse monster texture style.
+* `CompanionKnightEntity` model/renderer: plastic-looking knight (white/cream old plastic with scratches,
+  burn marks), separate eye parts (size/openness per mood; FREED = larger "smiling" eyes — upside-down arcs —
+  no mouth), lying-on-side pose for captive moods, small wires/cables attached while captive, energy shown by
+  eye glow brightness; all moods animated (notice → look up then lower gaze, startle jolt, tiny twitch,
+  shuffle, eat, bump the glass, happy hop, pounce, ride).
+* Scout bishop look (`BishopEntity#isScout()`): darker, cloaked/shadowy variant; shadow queens: darker
+  translucent variant with smoke (Code tells via a synced flag `QueenEntity#isShadow()`).
+* Statue: BlockEntityRenderer using `ChessMonsterModel` in a pose, stone texture `chess_monster_statue.png`.
+* Items: knight armor (4 item textures + equipment layers `textures/entity/equipment/humanoid/knight.png`,
+  `textures/entity/equipment/humanoid_leggings/knight.png`, `equipment/knight.json`), rook shield (2D item,
+  may have a blocking item-model variant), bishop sword, king pickaxe, queen tribow (standby + 3 pulling
+  frames, item definition with `minecraft:using_item`/`use_duration` like vanilla `bow.json`), lab document.
+* Blocks of §15 (blockstates + models + textures), emissive parts where noted.
+* Chess GUI badges: `textures/gui/chess/grades.png` **176×16**: 11 circles of 16×16 in `MoveGrade` order
+  ALIEN, TOTAL_ANNIHILATION, NETHERITE, BRILLIANT, GREAT, INTERESTING, WEAK, MISSED_WIN, BLUNDER, WORST,
+  UNCERTAIN (split red/light-blue) — plain coloured circles with a dark outline, **no text** (the GUI draws
+  the symbol on top with the font). Keypad GUI texture `textures/gui/keypad.png` (176×200, layout in §17).
+
+## 17. Keypad GUI layout (`textures/gui/keypad.png`, 256×256 file, used area 176×200)
+Panel at (0,0)-(176,200). Display window at (24,16) size 128×28. Buttons 40×28: rows at y = 56, 92, 128,
+164; columns at x = 20, 68, 116. Row1: 1 2 3, Row2: 4 5 6, Row3: 7 8 9, Row4: C 0 OK. Button sprites
+(normal / hover) at (0,208) and (40,208), each 40×28. No digits baked in (GUI draws them).
+
+## 18. Sounds v2 (Lead generates; Code uses `ModSounds`)
+`knight.whimper`, `knight.happy`, `knight.eat`, `knight.bump`, `knight.startle`, `generator.hum`,
+`generator.shutdown`, `keypad.beep`, `keypad.error`, `keypad.success`, `lab.alarm`, `monster.petrify`,
+`monster.climb`, `monster.grab`, `monster.fall`, `monster.traitor`, `queen.shadow_summon`,
+`chess.grade_good`, `chess.grade_bad`, `chess.grade_secret`.

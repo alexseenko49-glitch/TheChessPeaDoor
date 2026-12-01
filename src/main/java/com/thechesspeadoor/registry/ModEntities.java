@@ -2,6 +2,8 @@ package com.thechesspeadoor.registry;
 
 import com.thechesspeadoor.TheChessPeaDoor;
 import com.thechesspeadoor.entity.ChessMonsterEntity;
+import com.thechesspeadoor.entity.MonsterArmEntity;
+import com.thechesspeadoor.entity.companion.CompanionKnightEntity;
 import com.thechesspeadoor.entity.piece.BishopEntity;
 import com.thechesspeadoor.entity.piece.KingEntity;
 import com.thechesspeadoor.entity.piece.KnightEntity;
@@ -53,6 +55,16 @@ public final class ModEntities {
             EntityType.Builder.of(KingEntity::new, MobCategory.MONSTER)
                     .sized(1.0F, 3.0F).eyeHeight(2.6F).clientTrackingRange(10));
 
+    /** v2: the knight from the lab generator (captive, then companion). */
+    public static final EntityType<CompanionKnightEntity> COMPANION_KNIGHT = register("companion_knight",
+            EntityType.Builder.of(CompanionKnightEntity::new, MobCategory.CREATURE)
+                    .sized(0.8F, 1.6F).eyeHeight(1.35F).clientTrackingRange(10));
+
+    /** v2: a Chess Monster arm reaching into the player's base (entity position = the hand). */
+    public static final EntityType<MonsterArmEntity> MONSTER_ARM = register("monster_arm",
+            EntityType.Builder.of(MonsterArmEntity::new, MobCategory.MISC)
+                    .sized(0.7F, 0.7F).eyeHeight(0.35F).clientTrackingRange(10).noSummon());
+
     private ModEntities() {}
 
     private static <T extends net.minecraft.world.entity.Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
@@ -68,5 +80,7 @@ public final class ModEntities {
         FabricDefaultAttributeRegistry.register(BISHOP, BishopEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(QUEEN, QueenEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(KING, KingEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(COMPANION_KNIGHT, CompanionKnightEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(MONSTER_ARM, MonsterArmEntity.createAttributes());
     }
 }

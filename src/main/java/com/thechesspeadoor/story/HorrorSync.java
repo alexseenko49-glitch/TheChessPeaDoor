@@ -33,6 +33,11 @@ public final class HorrorSync {
             case EMERGING -> 0.75F;
             case COMMANDING -> 0.85F;
             case DEFEATED -> 0.3F;
+            case PINNED -> 0.6F;
+            case CLIMBING, REACHING -> 0.95F;
+            case FALLING -> 0.7F;
+            case UNCONSCIOUS -> 0.15F;
+            case PETRIFYING -> 0.5F;
         };
     }
 
