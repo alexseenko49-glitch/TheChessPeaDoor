@@ -12,7 +12,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from texlib import arm, blocks, companion, gear, gui, icon, items, monster, overlay, particles, pieces, statue, variants  # noqa: E402
+from texlib import arm, blocks, companion, gear, gui, gui_v2, icon, items, monster, overlay, particles, pieces, statue, variants  # noqa: E402
 from texlib.javamodel import REPO  # noqa: E402
 
 ASSETS = os.path.join(REPO, "src", "main", "resources", "assets", "thechesspeadoor")
@@ -34,6 +34,7 @@ def main():
     outputs.update(companion.generate()[0])
     outputs.update(variants.generate())
     outputs.update(gear.generate())
+    outputs.update(gui_v2.generate())
     for kind in pieces.KINDS:
         textures, _ = pieces.generate(kind)
         outputs.update(textures)
