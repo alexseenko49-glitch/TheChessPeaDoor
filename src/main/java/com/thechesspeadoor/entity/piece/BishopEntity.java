@@ -61,6 +61,11 @@ public class BishopEntity extends AbstractChessPieceEntity {
 
     private static final EntityDataAccessor<Boolean> DATA_FROZEN =
             SynchedEntityData.defineId(BishopEntity.class, EntityDataSerializers.BOOLEAN);
+    /** v2 night 7: the scout (never attacks, keeps 20-40 blocks away out of sight). RENDER CONTRACT via {@link #isScout()}. */
+    private static final EntityDataAccessor<Boolean> DATA_SCOUT =
+            SynchedEntityData.defineId(BishopEntity.class, EntityDataSerializers.BOOLEAN);
+    public static final double SCOUT_MIN_DIST = 20.0;
+    public static final double SCOUT_MAX_DIST = 40.0;
 
     private enum State { SEEK, HIDE, PEEK, WINDUP, DASH, RETREAT, STUNNED, DROWNING }
 
@@ -107,6 +112,16 @@ public class BishopEntity extends AbstractChessPieceEntity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_FROZEN, false);
+        builder.define(DATA_SCOUT, false);
+    }
+
+    /** Night-7 scout variant (synced): darker cloaked look, never attacks, flees when looked at. */
+    public boolean isScout() {
+        return this.entityData.get(DATA_SCOUT);
+    }
+
+    public void setScout(boolean scout) {
+        this.entityData.set(DATA_SCOUT, scout);
     }
 
     /** True while the bishop is frozen by the player's stare (synced; renderers may stop idle motion). */
@@ -139,6 +154,10 @@ public class BishopEntity extends AbstractChessPieceEntity {
             return;
         }
         if (state == State.DROWNING) setState(State.SEEK);
+        if (isScout()) {
+            tickScout(level);
+            return;
+        }
         if (stunTicks > 0) {
             stunTicks--;
             setFrozen(false);
@@ -354,6 +373,102 @@ public class BishopEntity extends AbstractChessPieceEntity {
 
     private void moveTo(Vec3 p, double speed) {
         getNavigation().moveTo(p.x, p.y, p.z, speed);
+    }
+
+    // ---------------------------------------------------------------- scout (night 7)
+
+    private int scoutFleeTicks;
+    private int scoutRepath;
+    @Nullable
+    private Vec3 scoutSpot;
+
+    private void tickScout(ServerLevel level) {
+        setTarget(null);
+        setFrozen(false);
+        LivingEntity p = null;
+        if (getEventTargetId() != null) {
+            p = level.getServer().getPlayerList().getPlayer(getEventTargetId());
+            if (p != null && (p.level() != level || !p.isAlive())) p = null;
+        }
+        if (stunTicks > 0) {
+            stunTicks--;
+            setAction(PieceAction.STUNNED);
+            if (stunTicks == 0) scoutFleeTicks = 100;
+            return;
+        }
+        if (p == null) {
+            holdStill();
+            setAction(PieceAction.IDLE);
+            return;
+        }
+        if (--scanCooldown <= 0) {
+            scanCooldown = 20 + random.nextInt(10);
+            scanTrees(level);
+        }
+        double dist = distanceTo(p);
+        boolean seen = dist <= 56.0 && p instanceof Player pl && WorldHelper.isLookingAt(pl, this, 0.93);
+        if ((seen || dist < SCOUT_MIN_DIST * 0.6) && scoutFleeTicks <= 0) {
+            scoutFleeTicks = 80;
+            scoutSpot = null;
+            level.playSound(null, getX(), getY(), getZ(), ModSounds.PIECE_STEP, SoundSource.HOSTILE, 0.4F, 0.6F);
+        }
+        if (scoutFleeTicks > 0) {
+            scoutFleeTicks--;
+            setAction(PieceAction.WALK);
+            if (scoutFleeTicks % 10 == 0 || getNavigation().isDone()) {
+                Vec3 away = WorldHelper.horizontalDir(p.position(), position());
+                if (away == Vec3.ZERO) away = new Vec3(1, 0, 0);
+                Vec3 to = position().add(away.scale(16.0));
+                moveTo(to, 1.7);
+            }
+            return;
+        }
+        if (scoutSpot == null || --scoutRepath <= 0) {
+            scoutRepath = 60;
+            scoutSpot = chooseScoutSpot(level, p);
+        }
+        if (scoutSpot != null) {
+            if (position().distanceToSqr(scoutSpot) > 1.0) {
+                moveTo(scoutSpot, dist > SCOUT_MAX_DIST ? 1.5 : 1.1);
+                setAction(PieceAction.WALK);
+            } else {
+                holdStill();
+                faceTowards(p.position());
+                // mostly hidden, now and then a careful peek
+                setAction((tickCount / 40) % 3 == 0 ? PieceAction.PEEK : PieceAction.HIDE);
+            }
+        }
+    }
+
+    /** A spot 20-40 blocks from the player, preferably behind a tree trunk and out of the player's sight. */
+    @Nullable
+    private Vec3 chooseScoutSpot(ServerLevel level, LivingEntity p) {
+        Vec3 best = null;
+        double bestScore = Double.MAX_VALUE;
+        for (BlockPos t : trees) {
+            double dp = Math.sqrt(t.distToCenterSqr(p.position()));
+            if (dp < SCOUT_MIN_DIST || dp > SCOUT_MAX_DIST) continue;
+            Vec3 s = WorldHelper.behindTrunk(level, getType(), t, p.getEyePosition(), 1.3, 0.0);
+            if (s == null) continue;
+            double score = s.distanceTo(position()) + Math.abs(dp - 28.0);
+            if (score < bestScore) {
+                bestScore = score;
+                best = s;
+            }
+        }
+        if (best != null) return best;
+        // open field: behind the player's back at ~30 blocks
+        Vec3 look = p.getViewVector(1.0F);
+        Vec3 back = new Vec3(-look.x, 0, -look.z);
+        if (back.lengthSqr() < 1.0E-4) back = new Vec3(1, 0, 0);
+        back = back.normalize();
+        for (int i = 0; i < 12; i++) {
+            double ang = Math.atan2(back.z, back.x) + (random.nextDouble() - 0.5) * 1.6;
+            double r = 26.0 + random.nextDouble() * 10.0;
+            Vec3 s = WorldHelper.groundAt(level, getType(), p.getX() + Math.cos(ang) * r, p.getZ() + Math.sin(ang) * r, getY(), false);
+            if (s != null) return s;
+        }
+        return null;
     }
 
     // ---------------------------------------------------------------- trees

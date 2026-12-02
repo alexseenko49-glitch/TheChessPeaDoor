@@ -22,15 +22,20 @@ public class TheChessPeaDoor implements ModInitializer {
     public void onInitialize() {
         ModSounds.init();
         ModParticles.init();
+        com.thechesspeadoor.registry.ModComponents.init();
         ModBlocks.init();
         ModEntities.init();
         ModItems.init();
         com.thechesspeadoor.config.ModConfig.load();
         com.thechesspeadoor.story.NightProgress.init();
+        com.thechesspeadoor.story.StoryMemory.init();
         com.thechesspeadoor.network.ModPayloads.register();
         com.thechesspeadoor.game.ChessGameManager.init();
         com.thechesspeadoor.story.NightDirector.init();
         com.thechesspeadoor.event.ProtectionEvents.init();
+        com.thechesspeadoor.lab.ChessLabStructure.init();
+        com.thechesspeadoor.lab.LabMechanics.init();
+        com.thechesspeadoor.item.GearEvents.init();
         com.thechesspeadoor.command.ModCommands.init();
         LOGGER.info("TheChessPeaDoor initialized. It is watching.");
     }

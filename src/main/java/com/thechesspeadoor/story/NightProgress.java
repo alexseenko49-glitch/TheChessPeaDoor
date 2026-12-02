@@ -10,15 +10,22 @@ import net.minecraft.world.entity.player.Player;
 /**
  * Persistent per-player story progression (Fabric data attachment, copied on death).
  *
- * @param stage          1..5 = next night to play, {@link #COMPLETED} = story finished
+ * @param stage          1..8 = next night to play, {@link #COMPLETED} = story finished
+ *                       (v2: 6 = rematch, 7 = ending night, 8 = base siege; v1 saves with stage 6 continue at the rematch)
  * @param lastEventNight overworld day index of the last night whose event was started (-1 = none)
  * @param pendingNight   day index of the night awaiting its dawn resolution (-1 = none)
  * @param failed         the player was caught / fled during {@code pendingNight}: the night repeats
  */
 public record NightProgress(int stage, long lastEventNight, long pendingNight, boolean failed) {
     public static final int FIRST_STAGE = 1;
+    /** The last v1 night (the King's night). Killing the King advances to {@link #REMATCH}. */
     public static final int LAST_STAGE = 5;
-    public static final int COMPLETED = 6;
+    public static final int REMATCH = 6;
+    public static final int ENDING = 7;
+    public static final int SIEGE = 8;
+    /** The last playable night. */
+    public static final int FINAL_STAGE = 8;
+    public static final int COMPLETED = 9;
     public static final NightProgress DEFAULT = new NightProgress(FIRST_STAGE, -1L, -1L, false);
 
     public static final Codec<NightProgress> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -73,6 +80,11 @@ public record NightProgress(int stage, long lastEventNight, long pendingNight, b
 
     public NightProgress completed() {
         return new NightProgress(COMPLETED, lastEventNight, -1L, false);
+    }
+
+    /** The night was won early (King killed, statue): jump to {@code newStage}, nothing pending at dawn. */
+    public NightProgress advancedTo(int newStage) {
+        return new NightProgress(newStage, lastEventNight, -1L, false);
     }
 
     public NightProgress reset() {

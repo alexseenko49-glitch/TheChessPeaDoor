@@ -2,6 +2,7 @@ package com.thechesspeadoor.network;
 
 import com.thechesspeadoor.TheChessPeaDoor;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -147,7 +148,91 @@ public final class ModPayloads {
         }
     }
 
+    /** v2: the grade of the move at {@code ply} (0 = White's first move) of game {@code gameId} ({@code MoveGrade} ordinal). */
+    public record ChessGrade(int gameId, int ply, int grade) implements CustomPacketPayload {
+        public static final Type<ChessGrade> TYPE = payloadType("chess_grade");
+        public static final StreamCodec<FriendlyByteBuf, ChessGrade> CODEC = CustomPacketPayload.codec(ChessGrade::write, ChessGrade::new);
+
+        private ChessGrade(FriendlyByteBuf buf) {
+            this(buf.readVarInt(), buf.readVarInt(), buf.readVarInt());
+        }
+
+        private void write(FriendlyByteBuf buf) {
+            buf.writeVarInt(gameId);
+            buf.writeVarInt(ply);
+            buf.writeVarInt(grade);
+        }
+
+        @Override
+        public Type<ChessGrade> type() {
+            return TYPE;
+        }
+    }
+
+    /** v2: opens the keypad GUI of the lab keypad at {@code pos}; {@code lockedTicks} &gt; 0 while in alarm lockout. */
+    public record KeypadOpen(BlockPos pos, int lockedTicks, boolean solved) implements CustomPacketPayload {
+        public static final Type<KeypadOpen> TYPE = payloadType("keypad_open");
+        public static final StreamCodec<FriendlyByteBuf, KeypadOpen> CODEC = CustomPacketPayload.codec(KeypadOpen::write, KeypadOpen::new);
+
+        private KeypadOpen(FriendlyByteBuf buf) {
+            this(buf.readBlockPos(), buf.readVarInt(), buf.readBoolean());
+        }
+
+        private void write(FriendlyByteBuf buf) {
+            buf.writeBlockPos(pos);
+            buf.writeVarInt(lockedTicks);
+            buf.writeBoolean(solved);
+        }
+
+        @Override
+        public Type<KeypadOpen> type() {
+            return TYPE;
+        }
+    }
+
+    /** v2: result of a keypad code: 0 = wrong (alarm, {@code lockedTicks} lockout), 1 = accepted, 2 = still locked. */
+    public record KeypadResult(BlockPos pos, int result, int lockedTicks) implements CustomPacketPayload {
+        public static final int WRONG = 0, ACCEPTED = 1, LOCKED = 2;
+        public static final Type<KeypadResult> TYPE = payloadType("keypad_result");
+        public static final StreamCodec<FriendlyByteBuf, KeypadResult> CODEC = CustomPacketPayload.codec(KeypadResult::write, KeypadResult::new);
+
+        private KeypadResult(FriendlyByteBuf buf) {
+            this(buf.readBlockPos(), buf.readVarInt(), buf.readVarInt());
+        }
+
+        private void write(FriendlyByteBuf buf) {
+            buf.writeBlockPos(pos);
+            buf.writeVarInt(result);
+            buf.writeVarInt(lockedTicks);
+        }
+
+        @Override
+        public Type<KeypadResult> type() {
+            return TYPE;
+        }
+    }
+
     // ------------------------------------------------------------------ C2S
+
+    /** v2: the code typed into the lab keypad at {@code pos} (validated on the server). */
+    public record KeypadCode(BlockPos pos, String code) implements CustomPacketPayload {
+        public static final Type<KeypadCode> TYPE = payloadType("keypad_code");
+        public static final StreamCodec<FriendlyByteBuf, KeypadCode> CODEC = CustomPacketPayload.codec(KeypadCode::write, KeypadCode::new);
+
+        private KeypadCode(FriendlyByteBuf buf) {
+            this(buf.readBlockPos(), buf.readUtf(16));
+        }
+
+        private void write(FriendlyByteBuf buf) {
+            buf.writeBlockPos(pos);
+            buf.writeUtf(code, 16);
+        }
+
+        @Override
+        public Type<KeypadCode> type() {
+            return TYPE;
+        }
+    }
 
     public record ChessMove(int gameId, String uci) implements CustomPacketPayload {
         public static final Type<ChessMove> TYPE = payloadType("chess_move");
@@ -192,6 +277,10 @@ public final class ModPayloads {
         PayloadTypeRegistry.playS2C().register(ChessClose.TYPE, ChessClose.CODEC);
         PayloadTypeRegistry.playS2C().register(HorrorState.TYPE, HorrorState.CODEC);
         PayloadTypeRegistry.playS2C().register(Music.TYPE, Music.CODEC);
+        PayloadTypeRegistry.playS2C().register(ChessGrade.TYPE, ChessGrade.CODEC);
+        PayloadTypeRegistry.playS2C().register(KeypadOpen.TYPE, KeypadOpen.CODEC);
+        PayloadTypeRegistry.playS2C().register(KeypadResult.TYPE, KeypadResult.CODEC);
+        PayloadTypeRegistry.playC2S().register(KeypadCode.TYPE, KeypadCode.CODEC);
         PayloadTypeRegistry.playC2S().register(ChessMove.TYPE, ChessMove.CODEC);
         PayloadTypeRegistry.playC2S().register(ChessResign.TYPE, ChessResign.CODEC);
     }

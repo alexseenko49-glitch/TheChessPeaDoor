@@ -3,10 +3,15 @@ package com.thechesspeadoor.game;
 import com.thechesspeadoor.TheChessPeaDoor;
 import com.thechesspeadoor.chess.ChessGame;
 import com.thechesspeadoor.chess.Engine;
+import com.thechesspeadoor.chess.EngineProfile;
 import com.thechesspeadoor.chess.GameStatus;
 import com.thechesspeadoor.chess.Move;
+import com.thechesspeadoor.chess.MoveGrade;
+import com.thechesspeadoor.chess.MoveGrader;
 import com.thechesspeadoor.chess.Position;
 import com.thechesspeadoor.chess.SearchResult;
+import com.thechesspeadoor.story.MonsterLines;
+import com.thechesspeadoor.story.StoryMemory;
 import com.thechesspeadoor.config.ModConfig;
 import com.thechesspeadoor.entity.ChessMonsterEntity;
 import com.thechesspeadoor.network.ModPayloads;
@@ -63,11 +68,28 @@ public final class ChessGameManager {
         int applyAtTick;
         int thinkStartTick;
         boolean warned;
+        /** Night-6 rematch: weaker engine profile, grades count for the secret ending. */
+        public final boolean rematch;
+        /** Every move is graded by {@link MoveGrader} on the grading thread. */
+        public final boolean graded;
+        /** Grade per ply (index = ply), null = not graded yet. Server thread. */
+        public final List<MoveGrade> grades = new ArrayList<>();
+        /** Grades the player earned in this game (bit mask). Server thread. */
+        public int playerGradeMask;
+        // grading-thread only: did each colour have a forced mate after its previous move?
+        final boolean[] mateAfterLast = new boolean[2];
 
-        Session(int gameId, UUID playerId, @Nullable ChessMonsterEntity monster) {
+        Session(int gameId, UUID playerId, @Nullable ChessMonsterEntity monster, boolean rematch, boolean graded) {
             this.gameId = gameId;
             this.playerId = playerId;
             this.monster = monster;
+            this.rematch = rematch;
+            this.graded = graded;
+        }
+
+        @Nullable
+        public MoveGrade gradeOf(int ply) {
+            return ply >= 0 && ply < grades.size() ? grades.get(ply) : null;
         }
 
         public boolean isThinking() {
@@ -79,8 +101,13 @@ public final class ChessGameManager {
     private static final AtomicInteger GAME_IDS = new AtomicInteger(1);
     private static final AtomicInteger SEARCHING_GAME = new AtomicInteger(-1);
     private static ExecutorService executor;
+    private static ExecutorService gradeExecutor;
     /** Created and used on the engine thread; other threads only call {@link Engine#stop()}. */
     private static volatile Engine engine;
+    /** Created and used on the grading thread. */
+    private static volatile MoveGrader grader;
+    private static int graderGameId = -1;
+    private static final Random ENGINE_RANDOM = new Random();
     private static MinecraftServer server;
 
     private ChessGameManager() {}
@@ -95,6 +122,8 @@ public final class ChessGameManager {
             }
             Engine e = engine;
             if (e != null) e.stop();
+            MoveGrader g = grader;
+            if (g != null) g.stop();
             server = null;
         });
         ServerTickEvents.END_SERVER_TICK.register(ChessGameManager::tick);
@@ -114,6 +143,18 @@ public final class ChessGameManager {
             });
         }
         return executor;
+    }
+
+    private static synchronized ExecutorService gradeExecutor() {
+        if (gradeExecutor == null) {
+            gradeExecutor = Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "TheChessPeaDoor-Grader");
+                t.setDaemon(true);
+                t.setPriority(Thread.MIN_PRIORITY);
+                return t;
+            });
+        }
+        return gradeExecutor;
     }
 
     // ------------------------------------------------------------------ queries
@@ -138,7 +179,10 @@ public final class ChessGameManager {
         Session old = SESSIONS.get(player.getUUID());
         if (old != null) finish(old, Outcome.ABORTED, "chess.thechesspeadoor.reason.aborted");
         if (server == null) server = player.level().getServer();
-        Session s = new Session(GAME_IDS.getAndIncrement(), player.getUUID(), monster);
+        boolean rematch = monster != null && monster.getStage() == com.thechesspeadoor.story.NightProgress.REMATCH;
+        // grading always runs for the rematch; other games only when a spare core keeps the engine at full speed
+        boolean graded = rematch || Runtime.getRuntime().availableProcessors() >= 2;
+        Session s = new Session(GAME_IDS.getAndIncrement(), player.getUUID(), monster, rematch, graded);
         SESSIONS.put(player.getUUID(), s);
         sendOpen(player, s);
         HorrorSync.sync(player, false);
@@ -156,6 +200,10 @@ public final class ChessGameManager {
     private static void sendOpen(ServerPlayer player, Session s) {
         ServerPlayNetworking.send(player, new ModPayloads.ChessOpen(s.gameId, s.game.startFen(),
                 List.copyOf(s.game.uciMoves()), s.thinking));
+        for (int ply = 0; ply < s.grades.size(); ply++) {
+            MoveGrade g = s.grades.get(ply);
+            if (g != null) ServerPlayNetworking.send(player, new ModPayloads.ChessGrade(s.gameId, ply, g.ordinal()));
+        }
     }
 
     private static void sendUpdate(@Nullable ServerPlayer player, Session s) {
@@ -221,10 +269,12 @@ public final class ChessGameManager {
             return;
         }
         int move = s.game.position().parseUci(msg.uci());
+        Position before = s.game.position().copy();
         if (move == Move.NONE || !s.game.play(move)) {
             sendUpdate(player, s); // resync the client
             return;
         }
+        submitGrade(s, before, move, s.game.uciMoves().size() - 1, true);
         afterMove(player, s);
     }
 
@@ -269,6 +319,7 @@ public final class ChessGameManager {
         s.thinkStartTick = server == null ? 0 : server.getTickCount();
         final Position copy = s.game.position().copy();
         final long timeMs = ModConfig.get().engineMoveTimeMs;
+        final EngineProfile profile = s.rematch ? EngineProfile.REMATCH : EngineProfile.FULL;
         final int gameId = s.gameId;
         final MinecraftServer srv = server;
         executor().execute(() -> {
@@ -278,7 +329,7 @@ public final class ChessGameManager {
                 if (engine == null) {
                     engine = new Engine(32, new Random());
                 }
-                result = engine.findBestMove(copy, timeMs);
+                result = profile.choose(engine, copy, timeMs, ENGINE_RANDOM);
             } catch (Throwable t) {
                 TheChessPeaDoor.LOGGER.error("Chess engine failed", t);
             } finally {
@@ -309,13 +360,69 @@ public final class ChessGameManager {
         s.pendingMove = Move.NONE;
         s.thinking = false;
         ServerPlayer player = server == null ? null : server.getPlayerList().getPlayer(s.playerId);
+        Position before = s.game.position().copy();
         if (!s.game.play(move)) {
             // should never happen: try again
             requestEngineMove(s);
             sendUpdate(player, s);
             return;
         }
+        submitGrade(s, before, move, s.game.uciMoves().size() - 1, false);
         afterMove(player, s);
+    }
+
+    // ------------------------------------------------------------------ move grading
+
+    private static void submitGrade(Session s, Position before, int move, int ply, boolean byPlayer) {
+        if (!s.graded) return;
+        while (s.grades.size() <= ply) s.grades.add(null);
+        final MinecraftServer srv = server;
+        gradeExecutor().execute(() -> {
+            MoveGrader.Analysis a = null;
+            try {
+                if (grader == null) grader = new MoveGrader();
+                if (graderGameId != s.gameId) {
+                    graderGameId = s.gameId;
+                    grader.newGame();
+                }
+                int color = before.side;
+                a = grader.analyze(before, move, byPlayer, s.mateAfterLast[color]);
+                s.mateAfterLast[color] = a.moverHasMate();
+            } catch (Throwable t) {
+                TheChessPeaDoor.LOGGER.error("Move grading failed", t);
+            }
+            final MoveGrader.Analysis result = a;
+            if (srv != null && result != null) srv.execute(() -> onGraded(s, ply, byPlayer, result));
+        });
+    }
+
+    private static void onGraded(Session s, int ply, boolean byPlayer, MoveGrader.Analysis a) {
+        MoveGrade grade = a.grade();
+        if (!byPlayer && grade == MoveGrade.UNCERTAIN) grade = MoveGrade.INTERESTING;
+        while (s.grades.size() <= ply) s.grades.add(null);
+        s.grades.set(ply, grade);
+        ServerPlayer player = server == null ? null : server.getPlayerList().getPlayer(s.playerId);
+        if (player == null) return;
+        if (ServerPlayNetworking.canSend(player, ModPayloads.ChessGrade.TYPE)) {
+            ServerPlayNetworking.send(player, new ModPayloads.ChessGrade(s.gameId, ply, grade.ordinal()));
+        }
+        if (!byPlayer) return;
+        s.playerGradeMask |= grade.bit();
+        boolean active = SESSIONS.get(s.playerId) == s;
+        String line = MonsterLines.gradeReaction(grade, a.threatenedPiece());
+        if (line != null && (active || grade.isSecret())) {
+            MonsterLines.say(player, line);
+        }
+        if (s.rematch) {
+            StoryMemory before = StoryMemory.get(player);
+            StoryMemory after = before.withGameGrades(s.playerGradeMask);
+            StoryMemory.set(player, after);
+            if (after.secretEnding() && !before.secretEnding()) {
+                player.sendSystemMessage(Component.translatable("chess.thechesspeadoor.secret_unlocked")
+                        .withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC));
+                TheChessPeaDoor.LOGGER.info("{} unlocked the secret ending", player.getName().getString());
+            }
+        }
     }
 
     // ------------------------------------------------------------------ tick

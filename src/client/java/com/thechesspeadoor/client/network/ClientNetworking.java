@@ -26,6 +26,11 @@ public final class ClientNetworking {
             ClientHorrorState.inChessGame = false;
             ChessScreen.onClose(payload);
         });
+        ClientPlayNetworking.registerGlobalReceiver(ModPayloads.ChessGrade.TYPE, (payload, ctx) -> ChessScreen.onGrade(payload));
+        ClientPlayNetworking.registerGlobalReceiver(ModPayloads.KeypadOpen.TYPE,
+                (payload, ctx) -> com.thechesspeadoor.client.screen.KeypadScreen.open(payload));
+        ClientPlayNetworking.registerGlobalReceiver(ModPayloads.KeypadResult.TYPE,
+                (payload, ctx) -> com.thechesspeadoor.client.screen.KeypadScreen.onResult(payload));
         ClientPlayNetworking.registerGlobalReceiver(ModPayloads.HorrorState.TYPE, (payload, ctx) -> {
             ClientHorrorState.night = payload.night();
             ClientHorrorState.beingHunted = payload.beingHunted();

@@ -62,6 +62,8 @@ public final class Engine {
     private int engineSide;
     private int contempt = 15;
     private boolean useBook = true;
+    private static final int[] NO_MOVES = new int[0];
+    private int[] rootExclude = NO_MOVES;
 
     public Engine() {
         this(32, new Random());
@@ -99,6 +101,15 @@ public final class Engine {
 
     /** Searches until {@code timeMs} elapses (hard deadline), {@code maxDepth} is reached or {@link #stop()} is called. */
     public SearchResult search(Position position, long timeMs, int maxDepth) {
+        return search(position, timeMs, maxDepth, null);
+    }
+
+    /**
+     * Like {@link #search(Position, long, int)} but never considers the root moves in {@code excludeRoot}
+     * (used for "second best move" queries by the move grader and the weaker rematch profile).
+     * If every legal move is excluded the result has {@link Move#NONE} and score {@code -INF}.
+     */
+    public SearchResult search(Position position, long timeMs, int maxDepth, int[] excludeRoot) {
         long t0 = System.nanoTime();
         stopRequested = false;
         stopped = false;
@@ -108,13 +119,26 @@ public final class Engine {
         if (legal.length == 0) {
             return new SearchResult(Move.NONE, pos.inCheck() ? -MATE : 0, 0, 0, 0, false, "");
         }
-        if (useBook) {
+        rootExclude = excludeRoot == null ? NO_MOVES : excludeRoot;
+        if (rootExclude.length > 0) {
+            int[] kept = new int[legal.length];
+            int n = 0;
+            for (int m : legal) {
+                if (!contains(rootExclude, m)) kept[n++] = m;
+            }
+            legal = java.util.Arrays.copyOf(kept, n);
+            if (n == 0) {
+                rootExclude = NO_MOVES;
+                return new SearchResult(Move.NONE, -INF, 0, 0, 0, false, "");
+            }
+        }
+        if (useBook && rootExclude.length == 0) {
             int bm = book.probe(pos, random);
             if (bm != Move.NONE && contains(legal, bm)) {
                 return new SearchResult(bm, 0, 0, 0, (System.nanoTime() - t0) / 1_000_000L, true, Move.toUci(bm));
             }
         }
-        if (legal.length == 1) {
+        if (legal.length == 1 && rootExclude.length == 0) {
             return new SearchResult(legal[0], Evaluator.evaluate(pos), 0, 0, 0, false, Move.toUci(legal[0]));
         }
         timeMs = Math.max(1L, timeMs);
@@ -179,6 +203,7 @@ public final class Engine {
             if (Math.abs(score) >= MATE_BOUND && depth >= (MATE - Math.abs(score)) + 4) break;
         }
         if (!contains(legal, bestMove)) bestMove = legal[0];
+        rootExclude = NO_MOVES;
         return new SearchResult(bestMove, bestScore, completedDepth, nodes, (System.nanoTime() - t0) / 1_000_000L, false, pv);
     }
 
@@ -286,6 +311,7 @@ public final class Engine {
         for (int i = start; i < end; i++) {
             pickBest(i, end);
             int m = moveStack[i];
+            if (ply == 0 && rootExclude.length > 0 && contains(rootExclude, m)) continue;
             int moveScore = scoreStack[i];
             boolean quiet = Move.isQuiet(m);
             int from = Move.from(m), to = Move.to(m);
@@ -358,6 +384,10 @@ public final class Engine {
         moveTop = start;
         if (legal == 0) {
             return inCheck ? -MATE + ply : drawScore();
+        }
+        if (ply == 0 && rootExclude.length > 0) {
+            // a partial root search must not pollute the table
+            return legal == 0 ? -INF : best;
         }
         int bound = best >= beta ? TranspositionTable.BOUND_LOWER
                 : (bestMove != Move.NONE ? TranspositionTable.BOUND_EXACT : TranspositionTable.BOUND_UPPER);

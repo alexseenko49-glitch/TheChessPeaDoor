@@ -1,6 +1,10 @@
 package com.thechesspeadoor.entity.piece;
 
 import com.thechesspeadoor.registry.ModSounds;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntityType;
@@ -16,6 +20,9 @@ import org.jetbrains.annotations.Nullable;
  * Queen: fast chaser (~7 b/s). When the player is aligned on any of the 8 chess directions
  * (&le; 24 blocks, line of sight): WINDUP 8 ticks, then a dash at 0.7 blocks/tick for up to 24 blocks.
  * Melee 10 damage.
+ *
+ * <p>v2: "shadow" queens are summoned by the Chess Monster on night 8 when it is hit with a sword
+ * (RENDER CONTRACT: {@link #isShadow()}, synced - darker translucent variant with smoke).
  */
 public class QueenEntity extends AbstractChessPieceEntity {
     public static final int WINDUP_TICKS = 8;
@@ -25,6 +32,9 @@ public class QueenEntity extends AbstractChessPieceEntity {
     /** Speed modifier for ~7 b/s with MOVEMENT_SPEED 0.34. */
     public static final double CHASE_SPEED = 1.17;
     private static final double ALIGN_TOLERANCE = 1.0;
+
+    private static final EntityDataAccessor<Boolean> DATA_SHADOW =
+            SynchedEntityData.defineId(QueenEntity.class, EntityDataSerializers.BOOLEAN);
 
     private enum State { CHASE, WINDUP, DASH }
 
@@ -52,6 +62,30 @@ public class QueenEntity extends AbstractChessPieceEntity {
     @Override
     public PieceKind getKind() {
         return PieceKind.QUEEN;
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_SHADOW, false);
+    }
+
+    /** A queen summoned "from the shadows" (night 8). */
+    public boolean isShadow() {
+        return this.entityData.get(DATA_SHADOW);
+    }
+
+    public void setShadow(boolean shadow) {
+        this.entityData.set(DATA_SHADOW, shadow);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (isShadow() && level() instanceof ServerLevel sl && tickCount % 3 == 0) {
+            sl.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + getBbHeight() * 0.4, getZ(), 1,
+                    getBbWidth() * 0.4, getBbHeight() * 0.3, getBbWidth() * 0.4, 0.0);
+        }
     }
 
     private void setState(State s) {

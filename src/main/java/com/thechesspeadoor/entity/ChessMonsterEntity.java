@@ -102,6 +102,20 @@ public class ChessMonsterEntity extends Monster {
     private Vec3 fleeTarget;
     private boolean vanishing;
     private boolean freeGame;
+    // ---- v2
+    /** Night 7 secret ending: the lunge petrifies instead of hurting. */
+    private boolean petrifyOnTouch;
+    /** Night 8 siege AI, or null. */
+    @Nullable
+    private MonsterSiege siege;
+    /** Phase to return to after a companion knight was thrown off. */
+    private MonsterPhase phaseBeforePin = MonsterPhase.HUNTING;
+    @Nullable
+    private Entity pinner;
+    private int pinDuration;
+    private boolean traitorSaid;
+
+    public static final int PETRIFY_DURATION_TICKS = 60;
 
     public ChessMonsterEntity(EntityType<? extends ChessMonsterEntity> type, Level level) {
         super(type, level);
@@ -265,6 +279,96 @@ public class ChessMonsterEntity extends Monster {
         level().playSound(null, getX(), getY(), getZ(), ModSounds.MONSTER_EMERGE, SoundSource.HOSTILE, 2.5F, 1.0F);
     }
 
+    /** Night 7 secret ending: rises through the floor, then lunges; touching the player petrifies it. */
+    public void beginSecretLunge() {
+        petrifyOnTouch = true;
+        beginEmerging();
+    }
+
+    public boolean isPetrifyOnTouch() {
+        return petrifyOnTouch;
+    }
+
+    private void beginPetrifying(ServerPlayer p) {
+        if (getPhase() == MonsterPhase.PETRIFYING) return;
+        getNavigation().stop();
+        setDeltaMovement(Vec3.ZERO);
+        setPhase(MonsterPhase.PETRIFYING);
+        MonsterLines.say(p, MonsterLines.PETRIFY);
+        level().playSound(null, getX(), getY() + 1.5, getZ(), ModSounds.MONSTER_PETRIFY, SoundSource.HOSTILE, 3.0F, 1.0F);
+        HorrorSync.sync(p, true);
+    }
+
+    /** Night 8: siege the player's base ({@code learnedHeight} = scout-learned base height or -1). */
+    public void beginSiege(int learnedHeight) {
+        siege = new MonsterSiege(this, learnedHeight);
+        setPhase(MonsterPhase.HUNTING);
+    }
+
+    public boolean isSieging() {
+        return siege != null;
+    }
+
+    public boolean isKnockedOut() {
+        return getPhase() == MonsterPhase.UNCONSCIOUS;
+    }
+
+    /** A freed companion knight jumped on the monster (PINNED until it throws the knight off). */
+    public boolean beginPinned(Entity knight) {
+        if (!canBePinned()) return false;
+        phaseBeforePin = getPhase();
+        pinner = knight;
+        pinDuration = 60 + random.nextInt(60);
+        getNavigation().stop();
+        setPhase(MonsterPhase.PINNED);
+        return true;
+    }
+
+    /** Phases in which a knight can pounce on the monster (it stands on the ground, not in a game). */
+    public boolean canBePinned() {
+        if (!onGround() || vanishing || isRemoved()) return false;
+        return switch (getPhase()) {
+            case IDLE, WATCHING, HUNTING, STALKING, FRENZY, BRILLIANT, COMMANDING, COUNTING -> true;
+            default -> false;
+        };
+    }
+
+    private void tickPinned(ServerLevel level) {
+        holdStill();
+        // thrashing
+        float jitter = (random.nextFloat() - 0.5F) * 50.0F;
+        setYRot(getYRot() + jitter * 0.3F);
+        setYBodyRot(getYRot());
+        setYHeadRot(getYRot() + jitter);
+        if (getPhaseTicks() % 10 == 0) {
+            level.playSound(null, getX(), getY() + 2.0, getZ(), ModSounds.MONSTER_HURT, SoundSource.HOSTILE, 1.5F, 0.7F + random.nextFloat() * 0.3F);
+        }
+        Entity rider = pinner;
+        boolean riding = rider != null && rider.isAlive() && rider.getVehicle() == this;
+        if (!riding || getPhaseTicks() >= pinDuration) {
+            if (riding) {
+                rider.stopRiding();
+                Vec3 dir = Vec3.directionFromRotation(0, getYRot() + 180.0F + (random.nextFloat() - 0.5F) * 90.0F);
+                rider.setDeltaMovement(dir.x * 0.9, 0.55, dir.z * 0.9);
+                rider.hurtMarked = true;
+                if (rider instanceof com.thechesspeadoor.entity.companion.CompanionKnightEntity knight) knight.onThrownOff();
+                level.playSound(null, getX(), getY() + 2.0, getZ(), ModSounds.MONSTER_SCREAM, SoundSource.HOSTILE, 2.0F, 1.3F);
+            }
+            pinner = null;
+            MonsterPhase back = phaseBeforePin == MonsterPhase.PINNED ? MonsterPhase.HUNTING : phaseBeforePin;
+            if (back.isChase()) {
+                startHunting(back, Math.max(20 * 30, chaseDurationTicks - 20 * 10));
+            } else {
+                setPhase(back);
+            }
+        }
+    }
+
+    @Override
+    protected boolean canAddPassenger(Entity passenger) {
+        return getPhase() == MonsterPhase.PINNED || super.canAddPassenger(passenger);
+    }
+
     public void beginDefeated() {
         getNavigation().stop();
         setDeltaMovement(Vec3.ZERO);
@@ -394,7 +498,7 @@ public class ChessMonsterEntity extends Monster {
             return true;
         }
         MonsterPhase phase = getPhase();
-        if (phase == MonsterPhase.EMERGING || phase == MonsterPhase.DEFEATED || vanishing) return true;
+        if (phase == MonsterPhase.EMERGING || phase == MonsterPhase.DEFEATED || phase == MonsterPhase.PETRIFYING || vanishing) return true;
         return super.isInvulnerableTo(level, source);
     }
 
@@ -409,6 +513,7 @@ public class ChessMonsterEntity extends Monster {
             Entity attacker = source.getEntity();
             MonsterPhase phase = getPhase();
             if (attacker instanceof ServerPlayer sp && sp.getUUID().equals(targetId)) {
+                if (siege != null && source.getDirectEntity() == sp) siege.onHurtByPlayer(level, sp);
                 if (phase == MonsterPhase.OFFERING) {
                     startCounting();
                 } else if (phase == MonsterPhase.PLAYING) {
@@ -416,7 +521,7 @@ public class ChessMonsterEntity extends Monster {
                 }
             }
             if (getHealth() <= getMaxHealth() * 0.25F && getPhase() != MonsterPhase.FLEEING
-                    && getPhase() != MonsterPhase.DEFEATED) {
+                    && getPhase() != MonsterPhase.DEFEATED && getPhase() != MonsterPhase.PETRIFYING) {
                 startFleeing();
             }
         }
@@ -477,6 +582,7 @@ public class ChessMonsterEntity extends Monster {
                 ChessGameManager.abort(targetId, "chess.thechesspeadoor.reason.monster_gone");
             }
             if (musicStartTime >= 0) stopMusicIfOwner(40);
+            if (siege != null) siege.onRemoved();
             NightDirector.onMonsterGone(this);
         }
         super.remove(reason);
@@ -500,11 +606,18 @@ public class ChessMonsterEntity extends Monster {
             }
             return;
         }
-        if (target != null && !target.isAlive() && phase != MonsterPhase.DEFEATED) {
+        if (target != null && !target.isAlive() && phase != MonsterPhase.DEFEATED && phase != MonsterPhase.UNCONSCIOUS) {
             vanish();
             return;
         }
+        if (siege != null && target != null && phase != MonsterPhase.PINNED && phase != MonsterPhase.FLEEING
+                && phase != MonsterPhase.DEFEATED) {
+            siege.tick(level, target);
+            return;
+        }
         switch (phase) {
+            case PINNED -> tickPinned(level);
+            case PETRIFYING -> tickPetrifying(level, target);
             case IDLE -> tickIdle(level);
             case WATCHING -> tickWatching(target);
             case FLEEING -> tickFleeing(level, target);
@@ -520,7 +633,7 @@ public class ChessMonsterEntity extends Monster {
         }
     }
 
-    private void holdStill() {
+    void holdStill() {
         getNavigation().stop();
         Vec3 v = getDeltaMovement();
         setDeltaMovement(0.0, v.y, 0.0);
@@ -625,11 +738,16 @@ public class ChessMonsterEntity extends Monster {
         }
     }
 
-    private void tryAttack(ServerLevel level, ServerPlayer p) {
+    void tryAttack(ServerLevel level, ServerPlayer p) {
         if (attackCooldown > 0) return;
         double dx = p.getX() - getX(), dz = p.getZ() - getZ();
         double horiz = Math.sqrt(dx * dx + dz * dz);
         double dy = p.getY() - getY();
+        if (petrifyOnTouch) {
+            // secret ending: the touch does no damage - the monster turns to stone instead
+            if (horiz <= 1.4 + p.getBbWidth() * 0.5 && dy > -1.5 && dy < 2.8) beginPetrifying(p);
+            return;
+        }
         // very long arms: generous reach
         if (horiz <= 2.6 + p.getBbWidth() * 0.5 && dy > -1.5 && dy < 2.8 && hasLineOfSight(p)) {
             swing(InteractionHand.MAIN_HAND);
@@ -683,6 +801,12 @@ public class ChessMonsterEntity extends Monster {
             WorldHelper.floorCrack(level, blockPosition(), 0.6, 12);
             level.sendParticles(ModParticles.VOID_MOTE, getX(), getY() + 0.3, getZ(), 4, 0.5, 0.2, 0.5, 0.02);
         }
+        if (t >= EMERGE_DURATION_TICKS && petrifyOnTouch) {
+            // night 7 secret ending: the final lunge
+            SoundHelper.playTo(p, ModSounds.MONSTER_STING, SoundSource.HOSTILE, getX(), getY(), getZ(), 1.5F, 0.6F);
+            startHunting(MonsterPhase.BRILLIANT, BRILLIANT_DURATION_TICKS);
+            return;
+        }
         if (t >= EMERGE_DURATION_TICKS) {
             setPhase(MonsterPhase.COMMANDING);
             MonsterLines.say(p, MonsterLines.CHECK);
@@ -706,6 +830,26 @@ public class ChessMonsterEntity extends Monster {
         }
     }
 
+    private void tickPetrifying(ServerLevel level, @Nullable ServerPlayer p) {
+        holdStill();
+        setDeltaMovement(Vec3.ZERO);
+        int t = getPhaseTicks();
+        if (t % 4 == 0) {
+            level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,
+                            net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()),
+                    getX(), getY() + 1.5 * Math.min(1.0, t / (double) PETRIFY_DURATION_TICKS) + 0.2, getZ(), 6, 0.35, 0.4, 0.35, 0.05);
+        }
+        if (t >= PETRIFY_DURATION_TICKS) {
+            NightDirector.onPetrified(this, p);
+        }
+    }
+
+    /** The statue's hunch (0..1): 1 when the monster stands under a low ceiling. */
+    public float computeHunch() {
+        BlockPos head = blockPosition().above(2);
+        return level().getBlockState(head).getCollisionShape(level(), head).isEmpty() ? 0.0F : 1.0F;
+    }
+
     private void tickDefeated(ServerLevel level) {
         holdStill();
         if (getPhaseTicks() % 4 == 0) {
@@ -723,6 +867,26 @@ public class ChessMonsterEntity extends Monster {
                 && level() instanceof ServerLevel sl) {
             // glowing motes, forced so they are visible from far away in the dark (up to 512 blocks)
             sl.sendParticles(ModParticles.VOID_MOTE, true, true, getX(), getY() + 1.6, getZ(), 2, 0.35, 1.0, 0.35, 0.01);
+        }
+        if (!level().isClientSide() && level() instanceof ServerLevel sl && !vanishing) {
+            if (siege != null) siege.particles(sl);
+            if (eventEntity && !traitorSaid && tickCount % 20 == 0) checkTraitor(sl);
+        }
+    }
+
+    /** Seeing a freed companion knight: "Ты?! Предатель..." (once per appearance). */
+    private void checkTraitor(ServerLevel level) {
+        ServerPlayer p = getTargetPlayer();
+        if (p == null) return;
+        for (com.thechesspeadoor.entity.companion.CompanionKnightEntity k : level.getEntitiesOfClass(
+                com.thechesspeadoor.entity.companion.CompanionKnightEntity.class, getBoundingBox().inflate(16.0),
+                k -> k.isAlive() && !k.getMood().isCaptive())) {
+            if (hasLineOfSight(k)) {
+                traitorSaid = true;
+                MonsterLines.say(p, MonsterLines.TRAITOR);
+                level.playSound(null, getX(), getY() + 2.0, getZ(), ModSounds.MONSTER_TRAITOR, SoundSource.HOSTILE, 2.0F, 1.0F);
+                return;
+            }
         }
     }
 
@@ -744,6 +908,7 @@ public class ChessMonsterEntity extends Monster {
     /** Debug/status helper. */
     public String describe() {
         return getPhase() + " t=" + getPhaseTicks() + " stage=" + stage + (freeGame ? " free" : "")
+                + (siege != null ? " " + siege.describe() : "") + (petrifyOnTouch ? " secret" : "")
                 + " hp=" + Mth.floor(getHealth()) + " at " + BlockPos.containing(position()).toShortString();
     }
 }
