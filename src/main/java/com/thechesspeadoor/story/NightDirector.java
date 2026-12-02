@@ -275,7 +275,11 @@ public final class NightDirector {
                 }
             }
             default -> {
-                if (ev.monster == null) finishEvent(ev, false);
+                if (ev.monster == null) {
+                    // night 8: the shadow queens leave with the monster
+                    if (ev.stage == NightProgress.SIEGE) crumblePieces(ev);
+                    finishEvent(ev, false);
+                }
             }
         }
     }
