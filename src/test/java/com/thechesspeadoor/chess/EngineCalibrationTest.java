@@ -9,8 +9,9 @@ import java.util.Random;
  * Opt-in (slow): {@code CALIBRATE=<games> ./gradlew test --tests '*EngineCalibrationTest*' -i}.
  *
  * <p>Elo difference from the score fraction S of the weaker side: {@code D = -400 * log10(1/S - 1)}.
- * With the full engine at 300 ms/move (it uses 2500 ms in game) the rematch profile scored about 4-8 %,
- * i.e. 430-550 Elo below an already handicapped full engine, ~600-700 below the in-game night-2 monster.
+ * With the full engine at 300 ms/move (it uses 2500 ms in game) the rematch profile scored 2.5/20 = 12.5%
+ * (-340 Elo); the full engine itself gains ~+350 from 300 ms to 2500 ms, so the rematch monster plays about
+ * 690 Elo below the night-2 monster (see {@link EngineProfile}).
  */
 class EngineCalibrationTest {
     @Test

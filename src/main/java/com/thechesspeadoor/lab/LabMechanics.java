@@ -121,7 +121,7 @@ public final class LabMechanics {
                 LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
                 if (chunk == null) continue;
                 for (BlockEntity be : chunk.getBlockEntities().values()) {
-                    if (be instanceof LabKeypadBlockEntity k && k.isSolved() && k.getBlockPos().closerThan(pos, radius)) return true;
+                    if (be instanceof LabKeypadBlockEntity k && k.isStaff() && k.isSolved() && k.getBlockPos().closerThan(pos, radius)) return true;
                 }
             }
         }

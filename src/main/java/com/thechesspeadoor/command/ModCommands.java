@@ -100,6 +100,12 @@ public final class ModCommands {
                                 .executes(ctx -> setSecret(ctx, ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> setSecret(ctx, EntityArgument.getPlayer(ctx, "player"))))))
+                .then(admin("lab", ModCommands::buildLab))
+                .then(Commands.literal("grade")
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        .then(Commands.argument("fen", com.mojang.brigadier.arguments.StringArgumentType.string())
+                                .then(Commands.argument("move", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                        .executes(ModCommands::gradeMove))))
                 .then(Commands.literal("accept").executes(ctx -> respond(ctx, true)))
                 .then(Commands.literal("decline").executes(ctx -> respond(ctx, false))));
     }
@@ -118,6 +124,63 @@ public final class ModCommands {
         com.thechesspeadoor.story.StoryMemory.update(p, m -> m.withSecretEnding(unlocked));
         ctx.getSource().sendSuccess(() -> Component.translatable("commands.thechesspeadoor.secret.success", p.getDisplayName(),
                 String.valueOf(unlocked)), true);
+        return 1;
+    }
+
+    /** {@code /chesspeadoor lab}: builds a chess lab under the player (entrance shaft 3 blocks east). */
+    private static int buildLab(CommandContext<CommandSourceStack> ctx, ServerPlayer p) {
+        net.minecraft.server.level.ServerLevel level = p.level();
+        net.minecraft.core.BlockPos pp = p.blockPosition();
+        int ox = pp.getX() + 3 - com.thechesspeadoor.lab.LabLayout.MAIN_SHAFT.getX();
+        int oz = pp.getZ() - com.thechesspeadoor.lab.LabLayout.MAIN_SHAFT.getZ();
+        int size = com.thechesspeadoor.lab.LabLayout.SIZE;
+        int lowest = Integer.MAX_VALUE;
+        for (int[] o : new int[][]{{0, 0}, {size - 1, 0}, {0, size - 1}, {size - 1, size - 1}, {size / 2, size / 2}}) {
+            lowest = Math.min(lowest, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, ox + o[0], oz + o[1]));
+        }
+        int y = Math.max(level.getMinY() + 8, lowest - com.thechesspeadoor.lab.ChessLabStructure.DEPTH);
+        net.minecraft.core.BlockPos origin = new net.minecraft.core.BlockPos(ox, y, oz);
+        int mainTop = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE,
+                ox + com.thechesspeadoor.lab.LabLayout.MAIN_SHAFT.getX(), oz + com.thechesspeadoor.lab.LabLayout.MAIN_SHAFT.getZ());
+        int exitTop = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE,
+                ox + com.thechesspeadoor.lab.LabLayout.EXIT_SHAFT.getX(), oz + com.thechesspeadoor.lab.LabLayout.EXIT_SHAFT.getZ());
+        new com.thechesspeadoor.lab.LabBuilder(level, origin, net.minecraft.world.level.levelgen.structure.BoundingBox.infinite(),
+                mainTop, exitTop).build();
+        net.minecraft.core.BlockPos shaft = origin.offset(com.thechesspeadoor.lab.LabLayout.MAIN_SHAFT);
+        ctx.getSource().sendSuccess(() -> Component.translatable("commands.thechesspeadoor.lab.success", origin.toShortString(),
+                shaft.getX() + " " + mainTop + " " + shaft.getZ()), true);
+        return 1;
+    }
+
+    /** {@code /chesspeadoor grade "<fen>" <uci>}: grades a move with the in-game grader (runs off-thread). */
+    private static int gradeMove(CommandContext<CommandSourceStack> ctx) {
+        String fen = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "fen");
+        String uci = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "move");
+        com.thechesspeadoor.chess.Position pos;
+        try {
+            pos = new com.thechesspeadoor.chess.Position(fen);
+        } catch (RuntimeException e) {
+            ctx.getSource().sendFailure(Component.literal("Bad FEN: " + e.getMessage()));
+            return 0;
+        }
+        int move = pos.parseUci(uci);
+        if (move == com.thechesspeadoor.chess.Move.NONE) {
+            ctx.getSource().sendFailure(Component.literal("Illegal move " + uci));
+            return 0;
+        }
+        CommandSourceStack source = ctx.getSource();
+        net.minecraft.server.MinecraftServer server = source.getServer();
+        final com.thechesspeadoor.chess.Position before = pos;
+        Thread t = new Thread(() -> {
+            com.thechesspeadoor.chess.MoveGrader.Analysis a = new com.thechesspeadoor.chess.MoveGrader().analyze(before, move, true, false);
+            server.execute(() -> source.sendSuccess(() -> Component.literal(a.grade().symbol() + " ")
+                    .append(Component.translatable(a.grade().translationKey()))
+                    .append(" | best " + com.thechesspeadoor.chess.Move.toUci(a.bestMove()) + ", eval " + a.evalBefore()
+                            + " -> " + a.evalAfter() + ", loss " + a.loss() + ", shallow loss " + a.shallowLoss()
+                            + ", sacrifice " + a.sacrifice() + (a.mateIn() > 0 ? ", mate in " + a.mateIn() : "")), false));
+        }, "TheChessPeaDoor-GradeCommand");
+        t.setDaemon(true);
+        t.start();
         return 1;
     }
 

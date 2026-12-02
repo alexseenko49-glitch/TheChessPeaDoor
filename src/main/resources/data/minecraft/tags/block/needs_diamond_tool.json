@@ -1,5 +1,10 @@
 {
+  "replace": false,
   "values": [
-    "thechesspeadoor:chess_monster_statue"
+    "thechesspeadoor:chess_monster_statue",
+    "thechesspeadoor:lab_wall",
+    "thechesspeadoor:lab_floor",
+    "thechesspeadoor:generator_casing",
+    "thechesspeadoor:generator_core"
   ]
 }
