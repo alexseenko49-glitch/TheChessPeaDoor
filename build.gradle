@@ -88,3 +88,9 @@ jar {
         rename { "${it}_${project.base.archivesName.get()}" }
     }
 }
+
+// The chess engine and the move grader run on background threads and hand results back with
+// server.execute(); the client-gametest network synchronizer cannot track that, so disable it for tests.
+tasks.matching { it.name == 'runClientGameTest' }.configureEach {
+    jvmArgs '-Dfabric.client.gametest.disableNetworkSynchronizer=true'
+}

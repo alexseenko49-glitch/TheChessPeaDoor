@@ -320,7 +320,7 @@ final class MonsterSiege {
 
     /** Called when the target player hurts the monster: a sword hit summons queens from the shadows. */
     void onHurtByPlayer(ServerLevel level, ServerPlayer p) {
-        if (queenCooldown > 0 || state == State.KNOCKED_OUT) return;
+        if (queenCooldown > 0) return;
         if (!p.getMainHandItem().is(ItemTags.SWORDS)) return;
         queenCooldown = QUEEN_COOLDOWN;
         int height = learnedHeight >= 0 ? learnedHeight : opening != null ? opening.getY() - groundY : 0;

@@ -317,11 +317,14 @@ public class MonsterArmEntity extends Mob {
         release(0);
     }
 
+    private int retractTicks;
+
     private void tickRetract(ServerLevel level) {
         Vec3 goal = shoulder();
-        Vec3 cur = position();
+        // work with the hand centre (setPos below takes the feet position)
+        Vec3 cur = position().add(0, getBbHeight() * 0.5, 0);
         Vec3 d = goal.subtract(cur);
-        if (d.length() <= RETRACT_SPEED * 1.5 || getReach() <= 0.6) {
+        if (++retractTicks > 60 || d.length() <= RETRACT_SPEED * 1.5 || getReach() <= 0.6) {
             discard();
             return;
         }

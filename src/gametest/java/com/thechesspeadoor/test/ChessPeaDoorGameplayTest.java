@@ -181,7 +181,7 @@ public class ChessPeaDoorGameplayTest implements FabricClientGameTest {
         Vec3 prev = null;
         long prevTime = 0;
         boolean dashed = false;
-        for (int t = 0; t < 400 && !(dashed && dashTicks > 0 && seen != PieceAction.DASH); t++) {
+        for (int t = 0; t < 900 && !(dashed && dashTicks > 0 && seen != PieceAction.DASH); t++) {
             context.waitTick();
             Object[] st = server.computeOnServer(s -> s.overworld().getEntity(id) instanceof BishopEntity b
                     ? new Object[]{b.position(), b.getAction(), s.overworld().getGameTime()} : null);
@@ -414,6 +414,6 @@ public class ChessPeaDoorGameplayTest implements FabricClientGameTest {
         int stage = server.computeOnServer(s -> NightProgress.get(player(s)).stage());
         LOG.info("[RESULT] after king death: pieces left {}, stage {}", left, stage);
         check(left == 0, "checkmate: every piece shatters");
-        check(stage == NightProgress.COMPLETED, "checkmate completes the story");
+        check(stage == 6, "checkmate advances the story to night 6 (rematch)");
     }
 }

@@ -16,11 +16,11 @@ public final class RenderHooks {
 
     /** Night 7 scout bishop (darker, cloaked, dim amber eyes). Wire to {@code BishopEntity#isScout()}. */
     public static boolean isScout(BishopEntity bishop) {
-        return false;
+        return bishop.isScout();
     }
 
     /** Night 8 queen summoned "from the shadows" (translucent, smoking). Wire to {@code QueenEntity#isShadow()}. */
     public static boolean isShadow(QueenEntity queen) {
-        return false;
+        return queen.isShadow();
     }
 }
