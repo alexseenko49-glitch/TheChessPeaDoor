@@ -1,18 +1,48 @@
 package com.thechesspeadoor.entity.miner;
 
-import com.thechesspeadoor.entity.piece.AbstractChessPieceEntity;
+import com.thechesspeadoor.entity.piece.PieceAction;
 import com.thechesspeadoor.entity.piece.PieceKind;
+import com.thechesspeadoor.registry.ModParticles;
+import com.thechesspeadoor.registry.ModSounds;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * v3 miner chess creature (ARCHITECTURE.md §21). Stub: the Code side implements the AI.
- * RENDER CONTRACT: inherited getKind()/getAction()/getActionTicks() (PieceAction.MINE, LEAP, DASH, CRASHED...).
+ * v3 Copper Bishop Miner (ARCHITECTURE.md section 21): a copper bishop with a headlamp helmet.
+ * <ul>
+ *   <li>Senses the nearest survival player within {@link #SENSE_RANGE} blocks <em>through walls</em> (no line of
+ *       sight needed) and plays {@code bishop_miner.alert} when it locks on.</li>
+ *   <li>Follows existing tunnels (pathfinding) or digs its own toward the player (hardness cap 3.5, never obsidian).</li>
+ *   <li>With a straight line to the player (line of sight, same level) it charges ({@link PieceAction#WINDUP} then
+ *       {@link PieceAction#DASH} at 0.55 b/t).</li>
+ *   <li>Charging in a 1x2 tunnel into two blocks placed in its path (feet + head blocked, both sides walled) it
+ *       crashes ({@code bishop_miner.crash}): {@link PieceAction#CRASHED} for ~5 s, 10 % chance to die from the impact.</li>
+ * </ul>
+ * RENDER CONTRACT: inherited getKind()/getAction()/getActionTicks().
  */
-public class CopperBishopMinerEntity extends AbstractChessPieceEntity {
+public class CopperBishopMinerEntity extends AbstractMinerEntity {
+    public static final double SENSE_RANGE = 70.0;
+    public static final double CHARGE_SPEED = 0.55;
+    public static final int CRASH_TICKS = 100;
+    public static final float CRASH_DEATH_CHANCE = 0.1F;
+
+    private int windup;
+    private int crashed;
+    private int chargeCooldown = 40;
+    @Nullable
+    private java.util.UUID sensed;
+
     public CopperBishopMinerEntity(EntityType<? extends CopperBishopMinerEntity> type, Level level) {
         super(type, level);
     }
@@ -23,12 +53,129 @@ public class CopperBishopMinerEntity extends AbstractChessPieceEntity {
                 .add(Attributes.MOVEMENT_SPEED, 0.3)
                 .add(Attributes.ATTACK_DAMAGE, 7.0)
                 .add(Attributes.FOLLOW_RANGE, 72.0)
+                .add(Attributes.ARMOR, 4.0)
                 .add(Attributes.STEP_HEIGHT, 1.0);
     }
 
     @Override
-    protected void tickPiece(net.minecraft.server.level.ServerLevel level, @org.jetbrains.annotations.Nullable net.minecraft.world.entity.LivingEntity target) {
-        // Code Agent: miner AI (ARCHITECTURE.md section 21)
+    protected float hardnessCap() {
+        return 3.5F;
+    }
+
+    @Override
+    protected float digSpeed() {
+        return 1.15F;
+    }
+
+    public boolean isCrashed() {
+        return crashed > 0;
+    }
+
+    @Override
+    protected void tickPiece(ServerLevel level, @Nullable LivingEntity target) {
+        if (crashed > 0) {
+            holdStill();
+            setAction(PieceAction.CRASHED);
+            if (--crashed == 0) setAction(PieceAction.IDLE);
+            return;
+        }
+        if (tickCount % 20 == 0) target = sense(level, target);
+        if (chargeCooldown > 0) chargeCooldown--;
+        if (dashDir != null) {
+            tickCharge(level);
+            return;
+        }
+        if (windup > 0) {
+            holdStill();
+            if (target != null) faceTowards(target.position());
+            if (--windup == 0 && target != null) {
+                Vec3 d = target.position().subtract(position());
+                startDash(d, CHARGE_SPEED, 40.0);
+                level.playSound(null, getX(), getY(), getZ(), ModSounds.PIECE_DASH, SoundSource.HOSTILE, 1.0F, 1.2F);
+            }
+            return;
+        }
+        if (target == null) {
+            if (!tickMining(level)) setAction(getNavigation().isInProgress() ? PieceAction.WALK : PieceAction.IDLE);
+            return;
+        }
+        if (meleeIfClose(level, target, 1.3, 20)) return;
+        double dist = distanceTo(target);
+        if (!isMining() && chargeCooldown <= 0 && dist > 3.0 && dist < 32.0 && Math.abs(target.getY() - getY()) < 1.5
+                && hasLineOfSight(target)) {
+            windup = 10;
+            chargeCooldown = 60;
+            setAction(PieceAction.WINDUP);
+            level.playSound(null, getX(), getY(), getZ(), ModSounds.PIECE_WINDUP, SoundSource.HOSTILE, 1.0F, 1.2F);
+            return;
+        }
+        chaseOrDig(level, target, 1.1);
+    }
+
+    /** Locks on to the nearest survival player within {@link #SENSE_RANGE} (through walls). */
+    @Nullable
+    private LivingEntity sense(ServerLevel level, @Nullable LivingEntity current) {
+        ServerPlayer best = null;
+        double bestD = SENSE_RANGE * SENSE_RANGE;
+        for (ServerPlayer p : level.players()) {
+            if (!p.isAlive() || p.isSpectator() || p.isCreative()) continue;
+            double d = p.distanceToSqr(this);
+            if (d < bestD) {
+                bestD = d;
+                best = p;
+            }
+        }
+        if (best == null) return current;
+        if (!best.getUUID().equals(sensed)) {
+            sensed = best.getUUID();
+            level.playSound(null, getX(), getY(), getZ(), ModSounds.BISHOP_MINER_ALERT, SoundSource.HOSTILE, 1.4F, 1.0F);
+            level.sendParticles(ModParticles.VOID_MOTE, getX(), getY() + getBbHeight() + 0.3, getZ(), 6, 0.2, 0.1, 0.2, 0.01);
+        }
+        setTarget(best);
+        return best;
+    }
+
+    private void tickCharge(ServerLevel level) {
+        if (dashDir == null) return;
+        Direction dir = Direction.getApproximateNearest(dashDir.x, 0.0, dashDir.z);
+        // look one step ahead: a 1x2 tunnel blocked by two blocks -> crash
+        if (horizontalCollision && dashTicks > 1) {
+            stopDash();
+            BlockPos feet = blockPosition();
+            BlockPos front = feet.relative(dir);
+            boolean blocked = MinerBlockBreaking.isObstacle(level, front) && MinerBlockBreaking.isObstacle(level, front.above());
+            Direction l = dir.getClockWise(), r = dir.getCounterClockWise();
+            boolean narrow = MinerBlockBreaking.isObstacle(level, feet.relative(l)) && MinerBlockBreaking.isObstacle(level, feet.relative(r))
+                    && MinerBlockBreaking.isObstacle(level, feet.above(2));
+            if (blocked && narrow) {
+                crash(level, dir);
+            } else {
+                setAction(PieceAction.IDLE);
+                LivingEntity t = getTarget();
+                if (t != null) digToward(level, t.position());
+            }
+            return;
+        }
+        DashResult r = tickDash(level, 7.0F, 1.0, 0.3);
+        if (r != DashResult.CONTINUE) {
+            stopDash();
+            setAction(PieceAction.IDLE);
+        }
+    }
+
+    private void crash(ServerLevel level, Direction dir) {
+        crashed = CRASH_TICKS;
+        cancelMining(level);
+        setAction(PieceAction.CRASHED);
+        level.playSound(null, getX(), getY(), getZ(), ModSounds.BISHOP_MINER_CRASH, SoundSource.HOSTILE, 1.5F, 1.0F);
+        level.sendParticles(ModParticles.CHESS_SHARD, getX(), getY() + 1.0, getZ(), 25, 0.4, 0.5, 0.4, 0.15);
+        Vec3 back = new Vec3(-dir.getStepX() * 0.3, 0.0, -dir.getStepZ() * 0.3);
+        setDeltaMovement(back.x, 0.2, back.z);
+        if (random.nextFloat() < CRASH_DEATH_CHANCE) {
+            hurtServer(level, damageSources().flyIntoWall(), getMaxHealth() * 4.0F);
+        } else {
+            hurtServer(level, damageSources().flyIntoWall(), 4.0F);
+        }
     }
 
     @Override
