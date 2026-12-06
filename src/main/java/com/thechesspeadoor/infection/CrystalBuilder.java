@@ -149,7 +149,9 @@ public final class CrystalBuilder {
                     BlockPos p = rel(dx, y, dz);
                     boolean edge = Math.abs(dx) == 4 || Math.abs(dz) == 4 || y == mineY || y == mineY + 5;
                     if (edge) {
-                        if (!isTunnel(dx, dz) || y == mineY || y == mineY + 5) {
+                        if (y == mineY && Math.abs(dx) < 4 && Math.abs(dz) < 4) {
+                            set(p, floorBlock(p));
+                        } else if (!isTunnel(dx, dz) || y == mineY || y == mineY + 5) {
                             set(p, ModBlocks.INFECTED_STONE.defaultBlockState());
                         }
                     } else {
@@ -200,6 +202,15 @@ public final class CrystalBuilder {
         }
     }
 
+    /**
+     * Mine floors: worn cobbled deepslate with infected patches (~30 %, deterministic per position) - walls and
+     * ceilings are infected, so the mine is dangerous but walkable; a Chess Cannon shot cleans a path.
+     */
+    private static BlockState floorBlock(BlockPos p) {
+        long h = net.minecraft.util.Mth.getSeed(p.getX(), p.getY(), p.getZ());
+        return Math.floorMod(h >>> 16, 10) < 3 ? ModBlocks.INFECTED_STONE.defaultBlockState() : Blocks.COBBLED_DEEPSLATE.defaultBlockState();
+    }
+
     private boolean isTunnel(int dx, int dz) {
         return Math.abs(dx) <= 1 || Math.abs(dz) <= 1;
     }
@@ -211,7 +222,9 @@ public final class CrystalBuilder {
                 int dx = alongX ? x : x + w, dz = alongX ? z + w : z;
                 BlockPos p = rel(dx, y, dz);
                 boolean wall = Math.abs(w) == 2 || y == mineY || y == mineY + 4;
-                if (wall) {
+                if (y == mineY && Math.abs(w) < 2) {
+                    set(p, floorBlock(p));
+                } else if (wall) {
                     shell(p);
                 } else {
                     set(p, Blocks.AIR.defaultBlockState());
@@ -246,6 +259,8 @@ public final class CrystalBuilder {
                     BlockPos p = rel(dx, y, dz);
                     if (w == 0 && (y == mineY + 1 || y == mineY + 2)) {
                         set(p, Blocks.AIR.defaultBlockState());
+                    } else if (w == 0 && y == mineY) {
+                        set(p, floorBlock(p));
                     } else {
                         shell(p);
                     }

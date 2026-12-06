@@ -42,6 +42,8 @@ public class ChessCrystalCoreBlockEntity extends BlockEntity {
     public static final int SPREAD_INTERVAL = 7;
     public static final int MAX_FRONTIER = 512;
     public static final int HITS_TO_DESTROY = 6;
+    /** Frontier blocks examined per spread step (cheap reads; at most one conversion per step). */
+    public static final int ATTEMPTS = 6;
 
     /** Client: core positions seen recently (for the hum ambience). Client thread only. */
     public static final Map<BlockPos, Long> CLIENT_CORES = new HashMap<>();
@@ -51,6 +53,8 @@ public class ChessCrystalCoreBlockEntity extends BlockEntity {
     private final List<Long> minePoints = new ArrayList<>();
     private int hits;
     private int converted;
+    /** Farthest conversion so far (horizontal blocks from the core). */
+    private int maxRadius;
     private int age;
 
     public ChessCrystalCoreBlockEntity(BlockPos pos, BlockState state) {
@@ -63,6 +67,10 @@ public class ChessCrystalCoreBlockEntity extends BlockEntity {
 
     public int converted() {
         return converted;
+    }
+
+    public int maxRadius() {
+        return maxRadius;
     }
 
     public int frontierSize() {
@@ -90,26 +98,40 @@ public class ChessCrystalCoreBlockEntity extends BlockEntity {
         if (!(level instanceof ServerLevel sl)) return;
         be.age++;
         if (be.age % 20 == 1) Infection.markCoreActive(sl, pos);
-        if (be.age % SPREAD_INTERVAL == 0 && com.thechesspeadoor.config.ModConfig.get().infectionSpreadEnabled) {
-            be.spreadStep(sl);
+        if (com.thechesspeadoor.config.ModConfig.get().infectionSpreadEnabled) {
+            if (be.age % SPREAD_INTERVAL == 0) be.spreadStep(sl);
+            // the frontier ran dry (cleansed, chunks unloaded, everything nearby infected): look for the edge again
+            if (be.age % 40 == 0 && be.frontier.size() < 8) be.seedRing(sl);
         }
         if (be.age % 200 == 0) MinerSpawning.coreTick(sl, be);
     }
 
+    /** One conversion at most; up to {@link #ATTEMPTS} frontier blocks are examined (a few block reads each). */
     private void spreadStep(ServerLevel level) {
         if (frontier.isEmpty()) {
             seed(level);
             return;
         }
+        for (int i = 0; i < ATTEMPTS && !frontier.isEmpty(); i++) {
+            if (tryFrontier(level)) return;
+        }
+    }
+
+    /** Tournament pick (the farther of two random frontier blocks), then try to grow from it. */
+    private boolean tryFrontier(ServerLevel level) {
         int idx = level.random.nextInt(frontier.size());
+        int other = level.random.nextInt(frontier.size());
+        if (horizontalDistance(BlockPos.of(frontier.get(other))) > horizontalDistance(BlockPos.of(frontier.get(idx)))) idx = other;
         BlockPos from = BlockPos.of(frontier.get(idx));
-        if (!level.isLoaded(from)) return;
+        if (!level.isLoaded(from)) return false;
         if (!Infection.isInfected(level.getBlockState(from))) {
             // cleansed: forget it
             removeFrontier(idx);
-            return;
+            return false;
         }
         boolean pending = false;
+        BlockPos outward = null;
+        double fromDist = horizontalDistance(from);
         List<Direction> dirs = new ArrayList<>(Direction.Plane.HORIZONTAL.stream().toList());
         java.util.Collections.shuffle(dirs, new java.util.Random(level.random.nextLong()));
         for (Direction d : dirs) {
@@ -119,44 +141,58 @@ public class ChessCrystalCoreBlockEntity extends BlockEntity {
                 pending = true;
                 continue;
             }
-            BlockPos target = findExposed(level, col, from.getY());
-            if (target == null) continue;
-            if (Infection.infect(level, target)) {
-                addFrontier(level, target);
-                converted++;
-                setChanged();
-                if (level.random.nextInt(5) == 0) {
-                    level.playSound(null, target, ModSounds.INFECTION_SPREAD, SoundSource.BLOCKS, 0.5F, 0.8F + level.random.nextFloat() * 0.4F);
-                }
-                if (level.random.nextInt(2) == 0) {
-                    level.sendParticles(ModParticles.INFECTION_SPORE, target.getX() + 0.5, target.getY() + 1.05, target.getZ() + 0.5,
-                            3, 0.3, 0.05, 0.3, 0.01);
-                }
-                return;
+            BlockPos top = exposedTop(level, col, from.getY());
+            if (top == null) continue;
+            BlockState s = level.getBlockState(top);
+            if (Infection.isInfected(s)) {
+                // already infected: walk outward through it toward the edge
+                if (outward == null && horizontalDistance(top) > fromDist && !frontier.contains(top.asLong())) outward = top;
+                continue;
+            }
+            if (level.getBlockState(top.above()).is(ModBlocks.CHESS_GLUE)) continue;
+            if (Infection.infect(level, top)) {
+                onInfected(level, top);
+                return true;
             }
         }
         if (!pending) removeFrontier(idx);
+        if (outward != null) addFrontier(level, outward);
+        return false;
+    }
+
+    private void onInfected(ServerLevel level, BlockPos target) {
+        addFrontier(level, target);
+        converted++;
+        maxRadius = Math.max(maxRadius, (int) Math.ceil(horizontalDistance(target)));
+        setChanged();
+        if (level.random.nextInt(5) == 0) {
+            level.playSound(null, target, ModSounds.INFECTION_SPREAD, SoundSource.BLOCKS, 0.5F, 0.8F + level.random.nextFloat() * 0.4F);
+        }
+        if (level.random.nextInt(2) == 0) {
+            level.sendParticles(ModParticles.INFECTION_SPORE, target.getX() + 0.5, target.getY() + 1.05, target.getZ() + 0.5,
+                    3, 0.3, 0.05, 0.3, 0.01);
+        }
     }
 
     /**
-     * The exposed infectable block of column {@code col} within two blocks of {@code y}: highest first, its top must
-     * not be covered by a full block or by glue.
+     * The surface block of column {@code col} within two blocks of {@code y}: the highest solid block whose top is
+     * open (not under a full block or a fluid). Plants and air are skipped.
      */
     @org.jetbrains.annotations.Nullable
-    private static BlockPos findExposed(ServerLevel level, BlockPos col, int y) {
+    private static BlockPos exposedTop(ServerLevel level, BlockPos col, int y) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int dy = 2; dy >= -2; dy--) {
             p.set(col.getX(), y + dy, col.getZ());
             BlockState s = level.getBlockState(p);
-            if (Infection.isInfected(s) || Infection.infectedFormOf(s) == null) continue;
+            if (s.isAir() || s.canBeReplaced() || !s.getFluidState().isEmpty()) continue;
             BlockState above = level.getBlockState(p.above());
-            if (above.is(ModBlocks.CHESS_GLUE) || above.isSolidRender() || !above.getFluidState().isEmpty()) continue;
+            if (above.isSolidRender() || !above.getFluidState().isEmpty()) return null;
             return p.immutable();
         }
         return null;
     }
 
-    /** Starts (or restarts) the spread from the core's surroundings. */
+    /** Starts the spread from the core's surroundings. */
     private void seed(ServerLevel level) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int dx = -3; dx <= 3; dx++) {
@@ -174,11 +210,27 @@ public class ChessCrystalCoreBlockEntity extends BlockEntity {
         if (!frontier.isEmpty()) return;
         // nothing infected yet: infect the ground right next to the core
         for (Direction d : Direction.Plane.HORIZONTAL) {
-            BlockPos t = findExposed(level, worldPosition.relative(d), worldPosition.getY() - 1);
-            if (t != null && Infection.infect(level, t)) {
-                addFrontier(level, t);
+            BlockPos t = exposedTop(level, worldPosition.relative(d), worldPosition.getY() - 1);
+            if (t != null && !level.getBlockState(t.above()).is(ModBlocks.CHESS_GLUE) && Infection.infect(level, t)) {
+                onInfected(level, t);
                 return;
             }
+        }
+    }
+
+    /** Samples the ring at the current infection radius for exposed infected blocks to continue from. */
+    private void seedRing(ServerLevel level) {
+        int r0 = Math.max(4, Math.min(MAX_RADIUS, maxRadius));
+        for (int i = 0; i < 16 && frontier.size() < 32; i++) {
+            double a = level.random.nextDouble() * Math.PI * 2.0;
+            int r = Math.max(2, r0 - level.random.nextInt(4));
+            int x = worldPosition.getX() + (int) Math.round(Math.cos(a) * r);
+            int z = worldPosition.getZ() + (int) Math.round(Math.sin(a) * r);
+            BlockPos col = new BlockPos(x, worldPosition.getY(), z);
+            if (!level.isLoaded(col)) continue;
+            int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+            BlockPos top = new BlockPos(x, y, z);
+            if (Infection.isInfected(level.getBlockState(top)) && !frontier.contains(top.asLong())) addFrontier(level, top);
         }
     }
 
@@ -233,6 +285,7 @@ public class ChessCrystalCoreBlockEntity extends BlockEntity {
         output.store("MinePoints", Codec.LONG.listOf(), List.copyOf(minePoints));
         output.putInt("Hits", hits);
         output.putInt("Converted", converted);
+        output.putInt("MaxRadius", maxRadius);
     }
 
     @Override
@@ -244,5 +297,6 @@ public class ChessCrystalCoreBlockEntity extends BlockEntity {
         input.read("MinePoints", Codec.LONG.listOf()).ifPresent(minePoints::addAll);
         hits = input.getIntOr("Hits", 0);
         converted = input.getIntOr("Converted", 0);
+        maxRadius = input.getIntOr("MaxRadius", 0);
     }
 }
