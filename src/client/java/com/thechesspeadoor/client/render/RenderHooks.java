@@ -23,4 +23,12 @@ public final class RenderHooks {
     public static boolean isShadow(QueenEntity queen) {
         return queen.isShadow();
     }
+
+    /**
+     * v3: how strongly the local player is affected by the Chess Infection (0..1), drives the HUD tint.
+     * MERGE: wire to {@code return ClientHorrorState.infectionLevel;} (the gameplay side adds the field).
+     */
+    public static float infectionLevel() {
+        return 0.0F;
+    }
 }

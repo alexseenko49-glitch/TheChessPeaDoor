@@ -21,6 +21,10 @@ import com.thechesspeadoor.client.render.model.QueenModel;
 import com.thechesspeadoor.client.render.model.RookModel;
 import com.thechesspeadoor.client.render.particle.ChessShardParticle;
 import com.thechesspeadoor.client.render.particle.VoidMoteParticle;
+import com.thechesspeadoor.client.render.particle.CannonLightParticle;
+import com.thechesspeadoor.client.render.particle.InfectionSporeParticle;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.SimpleParticleType;
 import com.thechesspeadoor.client.render.block.ChessStatueRenderer;
 import com.thechesspeadoor.registry.ModBlocks;
 import com.thechesspeadoor.registry.ModEntities;
@@ -80,9 +84,28 @@ public final class ModRendering {
         ParticleFactoryRegistry particles = ParticleFactoryRegistry.getInstance();
         particles.register(ModParticles.CHESS_SHARD, ChessShardParticle.Provider::new);
         particles.register(ModParticles.VOID_MOTE, VoidMoteParticle.Provider::new);
+        // v3 particle types are registered by the gameplay side: looked up by id
+        particle(particles, "infection_spore", InfectionSporeParticle.Provider::new);
+        particle(particles, "cannon_light", CannonLightParticle.Provider::new);
+
+        // v3 chunk render layers: emissive vein overlays are cut out, crystal and glue are see-through
+        blockLayer("infected_ground", ChunkSectionLayer.CUTOUT);
+        blockLayer("infected_stone", ChunkSectionLayer.CUTOUT);
+        blockLayer("chess_crystal", ChunkSectionLayer.TRANSLUCENT);
+        blockLayer("chess_glue", ChunkSectionLayer.TRANSLUCENT);
 
         // HUD
         HorrorOverlay.register();
+    }
+
+    private static void particle(ParticleFactoryRegistry registry, String id,
+                                 ParticleFactoryRegistry.PendingParticleFactory<SimpleParticleType> factory) {
+        Optional<ParticleType<?>> type = BuiltInRegistries.PARTICLE_TYPE.getOptional(TheChessPeaDoor.id(id));
+        if (type.isPresent() && type.get() instanceof SimpleParticleType simple) {
+            registry.register(simple, factory);
+        } else {
+            TheChessPeaDoor.LOGGER.warn("Particle provider: particle type {} is not registered", id);
+        }
     }
 
     private static void blockLayer(String id, ChunkSectionLayer layer) {
