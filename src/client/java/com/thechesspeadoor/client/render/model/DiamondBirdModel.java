@@ -9,6 +9,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.Mth;
 
 /**
@@ -39,7 +40,8 @@ public class DiamondBirdModel extends EntityModel<DiamondBirdRenderState> {
     private final ModelPart leftHallux;
 
     public DiamondBirdModel(ModelPart root) {
-        super(root);
+        // translucent: the wing membranes and primaries are crystal you can half see through
+        super(root, RenderTypes::entityTranslucent);
         Function<String, ModelPart> part = root.createPartLookup();
         this.body = part.apply("body");
         this.neck = part.apply("neck");

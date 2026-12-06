@@ -100,6 +100,11 @@ def diamond_bird():
     sparkles = [Image.new("RGBA", (W, H), (0, 0, 0, 0)) for _ in range(3)]
     for t, wp, wn in r.texels():
         col, eye, hi = _bird_paint(t, wp, wn)
+        n = t.cube.name
+        if ("wing_inner" in n or "wing_outer" in n) and t.face in ("top", "bottom"):
+            col = col[:3] + (205,)
+        elif "primary" in n or n.startswith("tail_") and n != "tail_base":
+            col = col[:3] + (185,)
         body.putpixel((t.tx, t.ty), col)
         if eye:
             eyes.putpixel((t.tx, t.ty), eye)
