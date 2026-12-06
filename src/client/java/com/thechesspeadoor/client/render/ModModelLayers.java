@@ -14,6 +14,11 @@ public final class ModModelLayers {
     public static final ModelLayerLocation KING = create("king");
     public static final ModelLayerLocation MONSTER_ARM = create("monster_arm");
     public static final ModelLayerLocation COMPANION_KNIGHT = create("companion_knight");
+    public static final ModelLayerLocation DIAMOND_ROOK_MINER = create("diamond_rook_miner");
+    public static final ModelLayerLocation GOLDEN_KNIGHT_MINER = create("golden_knight_miner");
+    public static final ModelLayerLocation COPPER_BISHOP_MINER = create("copper_bishop_miner");
+    public static final ModelLayerLocation DIAMOND_BIRD = create("diamond_bird");
+    public static final ModelLayerLocation CHESS_SPIDER = create("chess_spider");
 
     private ModModelLayers() {}
 

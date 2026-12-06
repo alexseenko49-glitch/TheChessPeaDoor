@@ -1,0 +1,92 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "thechesspeadoor:block/infected_ground_top",
+    "top": "thechesspeadoor:block/infected_ground_top",
+    "side": "thechesspeadoor:block/infected_ground_side",
+    "bottom": "thechesspeadoor:block/infected_ground_bottom",
+    "vtop": "thechesspeadoor:block/infected_ground_top_veins",
+    "vside": "thechesspeadoor:block/infected_ground_side_veins",
+    "vbottom": "thechesspeadoor:block/infected_ground_bottom_veins"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#bottom",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#top",
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#side",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#side",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#side",
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#side",
+          "cullface": "east"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "light_emission": 15,
+      "shade": false,
+      "faces": {
+        "down": {
+          "texture": "#vbottom",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#vtop",
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#vside",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#vside",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#vside",
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#vside",
+          "cullface": "east"
+        }
+      }
+    }
+  ]
+}

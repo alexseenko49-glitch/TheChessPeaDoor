@@ -7,6 +7,15 @@ import com.thechesspeadoor.client.render.entity.KnightRenderer;
 import com.thechesspeadoor.client.render.entity.CompanionKnightRenderer;
 import com.thechesspeadoor.client.render.entity.MonsterArmRenderer;
 import com.thechesspeadoor.client.render.model.CompanionKnightModel;
+import com.thechesspeadoor.client.render.model.ChessSpiderModel;
+import com.thechesspeadoor.client.render.model.CopperBishopMinerModel;
+import com.thechesspeadoor.client.render.model.DiamondBirdModel;
+import com.thechesspeadoor.client.render.model.DiamondRookMinerModel;
+import com.thechesspeadoor.client.render.model.GoldenKnightMinerModel;
+import com.thechesspeadoor.client.render.entity.CannonShotRenderer;
+import com.thechesspeadoor.client.render.entity.ChessSpiderRenderer;
+import com.thechesspeadoor.client.render.entity.DiamondBirdRenderer;
+import com.thechesspeadoor.client.render.entity.MinerRenderer;
 import com.thechesspeadoor.client.render.model.MonsterArmModel;
 import com.thechesspeadoor.client.render.entity.PawnRenderer;
 import com.thechesspeadoor.client.render.entity.QueenRenderer;
@@ -21,6 +30,10 @@ import com.thechesspeadoor.client.render.model.QueenModel;
 import com.thechesspeadoor.client.render.model.RookModel;
 import com.thechesspeadoor.client.render.particle.ChessShardParticle;
 import com.thechesspeadoor.client.render.particle.VoidMoteParticle;
+import com.thechesspeadoor.client.render.particle.CannonLightParticle;
+import com.thechesspeadoor.client.render.particle.InfectionSporeParticle;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.SimpleParticleType;
 import com.thechesspeadoor.client.render.block.ChessStatueRenderer;
 import com.thechesspeadoor.registry.ModBlocks;
 import com.thechesspeadoor.registry.ModEntities;
@@ -54,6 +67,11 @@ public final class ModRendering {
         EntityModelLayerRegistry.registerModelLayer(ModModelLayers.KING, KingModel::createBodyLayer);
         EntityModelLayerRegistry.registerModelLayer(ModModelLayers.MONSTER_ARM, MonsterArmModel::createBodyLayer);
         EntityModelLayerRegistry.registerModelLayer(ModModelLayers.COMPANION_KNIGHT, CompanionKnightModel::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(ModModelLayers.DIAMOND_ROOK_MINER, DiamondRookMinerModel::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(ModModelLayers.GOLDEN_KNIGHT_MINER, GoldenKnightMinerModel::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(ModModelLayers.COPPER_BISHOP_MINER, CopperBishopMinerModel::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(ModModelLayers.DIAMOND_BIRD, DiamondBirdModel::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(ModModelLayers.CHESS_SPIDER, ChessSpiderModel::createBodyLayer);
 
         // entity renderers
         EntityRenderers.register(ModEntities.CHESS_MONSTER, ChessMonsterRenderer::new);
@@ -65,6 +83,16 @@ public final class ModRendering {
         EntityRenderers.register(ModEntities.KING, KingRenderer::new);
         EntityRenderers.register(ModEntities.MONSTER_ARM, MonsterArmRenderer::new);
         EntityRenderers.register(ModEntities.COMPANION_KNIGHT, CompanionKnightRenderer::new);
+        // v3
+        EntityRenderers.register(ModEntities.DIAMOND_ROOK_MINER, ctx -> new MinerRenderer<>(ctx,
+                new DiamondRookMinerModel(ctx.bakeLayer(ModModelLayers.DIAMOND_ROOK_MINER)), 0.55F, "diamond_rook_miner", true, 2.1F));
+        EntityRenderers.register(ModEntities.GOLDEN_KNIGHT_MINER, ctx -> new MinerRenderer<>(ctx,
+                new GoldenKnightMinerModel(ctx.bakeLayer(ModModelLayers.GOLDEN_KNIGHT_MINER)), 0.45F, "golden_knight_miner", true, 1.75F));
+        EntityRenderers.register(ModEntities.COPPER_BISHOP_MINER, ctx -> new MinerRenderer<>(ctx,
+                new CopperBishopMinerModel(ctx.bakeLayer(ModModelLayers.COPPER_BISHOP_MINER)), 0.45F, "copper_bishop_miner", false, 2.05F));
+        EntityRenderers.register(ModEntities.DIAMOND_BIRD, DiamondBirdRenderer::new);
+        EntityRenderers.register(ModEntities.CHESS_SPIDER, ChessSpiderRenderer::new);
+        EntityRenderers.register(ModEntities.CANNON_SHOT, CannonShotRenderer::new);
 
         // block entity renderers
         BlockEntityRenderers.register(ModBlocks.CHESS_STATUE_BLOCK_ENTITY, ChessStatueRenderer::new);
@@ -80,9 +108,28 @@ public final class ModRendering {
         ParticleFactoryRegistry particles = ParticleFactoryRegistry.getInstance();
         particles.register(ModParticles.CHESS_SHARD, ChessShardParticle.Provider::new);
         particles.register(ModParticles.VOID_MOTE, VoidMoteParticle.Provider::new);
+        // v3 particle types are registered by the gameplay side: looked up by id
+        particle(particles, "infection_spore", InfectionSporeParticle.Provider::new);
+        particle(particles, "cannon_light", CannonLightParticle.Provider::new);
+
+        // v3 chunk render layers: emissive vein overlays are cut out, crystal and glue are see-through
+        blockLayer("infected_ground", ChunkSectionLayer.CUTOUT);
+        blockLayer("infected_stone", ChunkSectionLayer.CUTOUT);
+        blockLayer("chess_crystal", ChunkSectionLayer.TRANSLUCENT);
+        blockLayer("chess_glue", ChunkSectionLayer.TRANSLUCENT);
 
         // HUD
         HorrorOverlay.register();
+    }
+
+    private static void particle(ParticleFactoryRegistry registry, String id,
+                                 ParticleFactoryRegistry.PendingParticleFactory<SimpleParticleType> factory) {
+        Optional<ParticleType<?>> type = BuiltInRegistries.PARTICLE_TYPE.getOptional(TheChessPeaDoor.id(id));
+        if (type.isPresent() && type.get() instanceof SimpleParticleType simple) {
+            registry.register(simple, factory);
+        } else {
+            TheChessPeaDoor.LOGGER.warn("Particle provider: particle type {} is not registered", id);
+        }
     }
 
     private static void blockLayer(String id, ChunkSectionLayer layer) {

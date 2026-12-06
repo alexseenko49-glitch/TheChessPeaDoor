@@ -1,0 +1,119 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "thechesspeadoor:block/chess_crystal",
+    "shell": "thechesspeadoor:block/chess_crystal",
+    "inner": "thechesspeadoor:block/chess_crystal_inner"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "light_emission": 7,
+      "faces": {
+        "down": {
+          "texture": "#shell",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#shell",
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#shell",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#shell",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#shell",
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#shell",
+          "cullface": "east"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        3,
+        3
+      ],
+      "to": [
+        13,
+        13,
+        13
+      ],
+      "light_emission": 12,
+      "shade": false,
+      "faces": {
+        "down": {
+          "texture": "#inner",
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ]
+        },
+        "up": {
+          "texture": "#inner",
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ]
+        },
+        "north": {
+          "texture": "#inner",
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ]
+        },
+        "south": {
+          "texture": "#inner",
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ]
+        },
+        "west": {
+          "texture": "#inner",
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ]
+        },
+        "east": {
+          "texture": "#inner",
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ]
+        }
+      }
+    }
+  ]
+}

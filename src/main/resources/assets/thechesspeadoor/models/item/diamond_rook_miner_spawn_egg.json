@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "thechesspeadoor:item/diamond_rook_miner_spawn_egg"
+  }
+}

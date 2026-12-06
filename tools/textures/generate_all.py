@@ -12,7 +12,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from texlib import arm, blocks, companion, gear, gui, gui_v2, icon, items, monster, overlay, particles, pieces, statue, variants  # noqa: E402
+from texlib import arm, blocks, companion, gear, grades_v3, gui, gui_v2, infection, items_v3, miners, creatures, icon, items, monster, overlay, particles, pieces, statue, variants  # noqa: E402
 from texlib.javamodel import REPO  # noqa: E402
 
 ASSETS = os.path.join(REPO, "src", "main", "resources", "assets", "thechesspeadoor")
@@ -35,6 +35,12 @@ def main():
     outputs.update(variants.generate())
     outputs.update(gear.generate())
     outputs.update(gui_v2.generate())
+    outputs.update(grades_v3.generate())
+    outputs.update(infection.particle_textures())
+    outputs.update(infection.generate_overlay())
+    outputs.update(items_v3.generate())
+    outputs.update(miners.generate())
+    outputs.update(creatures.generate())
     for kind in pieces.KINDS:
         textures, _ = pieces.generate(kind)
         outputs.update(textures)
@@ -54,6 +60,14 @@ def main():
         save(rel, img)
         print(f"{img.width:4d}x{img.height:<4d} {rel}")
     json_files.update(mcmeta)
+    v3_textures, v3_meta = infection.generate_textures()
+    for rel, img in sorted(v3_textures.items()):
+        save(rel, img)
+        print(f"{img.width:4d}x{img.height:<4d} {rel}")
+    json_files.update(v3_meta)
+    json_files.update(infection.generate_json())
+    json_files.update(infection.particle_json())
+    json_files.update(items_v3.json_files())
     for egg in items.EGGS:
         json_files[f"models/item/{egg}_spawn_egg.json"] = {
             "parent": "minecraft:item/generated",
