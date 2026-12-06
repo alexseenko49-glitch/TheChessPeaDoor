@@ -2,6 +2,8 @@ package com.thechesspeadoor.infection;
 
 import com.thechesspeadoor.block.entity.ChessCrystalCoreBlockEntity;
 import com.thechesspeadoor.config.ModConfig;
+import com.thechesspeadoor.entity.creature.ChessSpiderEntity;
+import com.thechesspeadoor.entity.creature.DiamondBirdEntity;
 import com.thechesspeadoor.entity.miner.CopperBishopMinerEntity;
 import com.thechesspeadoor.entity.miner.DiamondRookMinerEntity;
 import com.thechesspeadoor.entity.miner.GoldenKnightMinerEntity;
@@ -28,6 +30,7 @@ import java.util.List;
 public final class MinerSpawning {
     public static final int MAX_MINERS = 4;
     public static final double PLAYER_RANGE = 64.0;
+    public static final int MAX_SPIDERS = 3;
 
     private MinerSpawning() {}
 
@@ -44,6 +47,26 @@ public final class MinerSpawning {
         }
         if (near == null) return;
         AABB area = new AABB(c).inflate(PLAYER_RANGE);
+        // a Diamond Bird circles the crystal at night
+        if (!level.isBrightOutside() && level.random.nextInt(4) == 0
+                && level.getEntitiesOfClass(DiamondBirdEntity.class, area, b -> true).isEmpty()) {
+            BlockPos sky = c.above(14 + level.random.nextInt(6));
+            if (level.isEmptyBlock(sky) && level.isEmptyBlock(sky.above())) {
+                DiamondBirdEntity bird = ModEntities.DIAMOND_BIRD.create(level, EntitySpawnReason.EVENT);
+                if (bird != null) {
+                    bird.snapTo(sky.getX() + 0.5, sky.getY(), sky.getZ() + 0.5, level.random.nextFloat() * 360.0F, 0.0F);
+                    level.addFreshEntity(bird);
+                }
+            }
+        }
+        // chess spiders crawl in the infected mine
+        if (level.random.nextInt(3) == 0 && level.getEntitiesOfClass(ChessSpiderEntity.class, area, sp -> true).size() < MAX_SPIDERS) {
+            List<BlockPos> pts = core.minePoints();
+            if (!pts.isEmpty()) {
+                BlockPos p = pts.get(level.random.nextInt(pts.size()));
+                if (level.isLoaded(p) && near.distanceToSqr(p.getX(), p.getY(), p.getZ()) > 10 * 10) spawn(level, ModEntities.CHESS_SPIDER, p);
+            }
+        }
         int miners = level.getEntitiesOfClass(AbstractChessPieceEntity.class, area, MinerSpawning::isMiner).size();
         if (miners >= MAX_MINERS || level.random.nextInt(3) != 0) return;
         List<BlockPos> points = core.minePoints();
