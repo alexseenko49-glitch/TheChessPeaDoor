@@ -101,6 +101,7 @@ public final class ModCommands {
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> setSecret(ctx, EntityArgument.getPlayer(ctx, "player"))))))
                 .then(admin("lab", ModCommands::buildLab))
+                .then(admin("crystal", ModCommands::buildCrystal))
                 .then(Commands.literal("grade")
                         .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.argument("fen", com.mojang.brigadier.arguments.StringArgumentType.string())
@@ -152,6 +153,29 @@ public final class ModCommands {
         return 1;
     }
 
+    /**
+     * v3 {@code /chesspeadoor crystal}: builds a chess crystal (core, cluster, infected patch, infected mine with
+     * miner spawn points) centred 18 blocks in front of the player.
+     */
+    private static int buildCrystal(CommandContext<CommandSourceStack> ctx, ServerPlayer p) {
+        net.minecraft.server.level.ServerLevel level = p.level();
+        net.minecraft.world.phys.Vec3 look = p.getLookAngle();
+        double len = Math.sqrt(look.x * look.x + look.z * look.z);
+        double fx = len < 1.0E-3 ? 0.0 : look.x / len, fz = len < 1.0E-3 ? 1.0 : look.z / len;
+        int x = (int) Math.floor(p.getX() + fx * 18.0), z = (int) Math.floor(p.getZ() + fz * 18.0);
+        int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+        net.minecraft.core.BlockPos center = new net.minecraft.core.BlockPos(x, y, z);
+        com.thechesspeadoor.infection.CrystalBuilder b = new com.thechesspeadoor.infection.CrystalBuilder(level, center,
+                net.minecraft.world.level.levelgen.structure.BoundingBox.infinite(), false);
+        b.build();
+        net.minecraft.core.BlockPos core = b.corePos();
+        net.minecraft.core.BlockPos shaft = center.offset(com.thechesspeadoor.infection.CrystalBuilder.RING, 0,
+                -com.thechesspeadoor.infection.CrystalBuilder.RING + 2);
+        ctx.getSource().sendSuccess(() -> Component.translatable("commands.thechesspeadoor.crystal.success", core.toShortString(),
+                shaft.getX() + " ~ " + shaft.getZ()), true);
+        return 1;
+    }
+
     /** {@code /chesspeadoor grade "<fen>" <uci>}: grades a move with the in-game grader (runs off-thread). */
     private static int gradeMove(CommandContext<CommandSourceStack> ctx) {
         String fen = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "fen");
@@ -177,7 +201,10 @@ public final class ModCommands {
                     .append(Component.translatable(a.grade().translationKey()))
                     .append(" | best " + com.thechesspeadoor.chess.Move.toUci(a.bestMove()) + ", eval " + a.evalBefore()
                             + " -> " + a.evalAfter() + ", loss " + a.loss() + ", shallow loss " + a.shallowLoss()
-                            + ", sacrifice " + a.sacrifice() + (a.mateIn() > 0 ? ", mate in " + a.mateIn() : "")), false));
+                            + ", sacrifice " + a.sacrifice()
+                            + (a.sacrificedPiece() >= 0 ? " (piece " + "PNBRQ".charAt(a.sacrificedPiece()) + ")" : "")
+                            + (a.mateIn() > 0 ? ", mate in " + a.mateIn() : "")
+                            + (a.givesCheck() ? ", check" : "") + ", rank " + a.grade().rank()), false));
         }, "TheChessPeaDoor-GradeCommand");
         t.setDaemon(true);
         t.start();

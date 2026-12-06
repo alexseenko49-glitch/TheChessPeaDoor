@@ -16,6 +16,11 @@ public final class ModParticles {
     /** Slow dark-violet motes drifting around the Chess Monster (aura, emerging, vanishing). */
     public static final SimpleParticleType VOID_MOTE = register("void_mote", FabricParticleTypes.simple());
 
+    /** v3: violet spores drifting up from infected blocks / the chess crystal. */
+    public static final SimpleParticleType INFECTION_SPORE = register("infection_spore", FabricParticleTypes.simple());
+    /** v3: bright white-gold light of the Chess Cannon (shot trail, impact, cleansing). */
+    public static final SimpleParticleType CANNON_LIGHT = register("cannon_light", FabricParticleTypes.simple(true));
+
     private ModParticles() {}
 
     private static SimpleParticleType register(String name, SimpleParticleType type) {

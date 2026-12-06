@@ -34,7 +34,9 @@ public class TheChessPeaDoor implements ModInitializer {
         com.thechesspeadoor.story.NightDirector.init();
         com.thechesspeadoor.event.ProtectionEvents.init();
         com.thechesspeadoor.lab.ChessLabStructure.init();
+        com.thechesspeadoor.infection.ChessCrystalStructure.init();
         com.thechesspeadoor.lab.LabMechanics.init();
+        com.thechesspeadoor.infection.Infection.init();
         com.thechesspeadoor.item.GearEvents.init();
         com.thechesspeadoor.command.ModCommands.init();
         LOGGER.info("TheChessPeaDoor initialized. It is watching.");

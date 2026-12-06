@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "G": "minecraft:glowstone_dust",
+    "A": "minecraft:amethyst_shard",
+    "I": "minecraft:iron_ingot",
+    "C": "minecraft:copper_ingot",
+    "W": "minecraft:white_wool"
+  },
+  "pattern": [
+    "GAA",
+    "ICI",
+    " W "
+  ],
+  "result": {
+    "count": 1,
+    "id": "thechesspeadoor:chess_cannon"
+  }
+}

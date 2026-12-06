@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "thechesspeadoor:chess_crystal",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 72,
+    "separation": 30,
+    "salt": 64199206
+  }
+}

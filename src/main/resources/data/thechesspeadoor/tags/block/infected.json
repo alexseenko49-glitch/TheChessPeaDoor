@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "thechesspeadoor:infected_ground",
+    "thechesspeadoor:infected_stone",
+    "thechesspeadoor:chess_crystal",
+    "thechesspeadoor:chess_crystal_core"
+  ]
+}

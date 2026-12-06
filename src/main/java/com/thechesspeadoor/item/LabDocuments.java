@@ -35,6 +35,9 @@ public final class LabDocuments {
     public static final String ARCHIVE_NOTE = add("archive_note", 1);
     public static final String TECHNICIAN_NOTE = add("technician_note", 2);
     public static final String VOLUNTEER_LETTER = add("volunteer_letter", 2);
+    // v3: the Chess Infection (ARCHITECTURE.md section 24)
+    public static final String INFECTION_REPORT = add("infection_report", 3);
+    public static final String MINER_DIARY = add("miner_diary", 2);
 
     private LabDocuments() {}
 

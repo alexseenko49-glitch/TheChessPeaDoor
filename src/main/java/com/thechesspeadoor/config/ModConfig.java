@@ -33,6 +33,10 @@ public final class ModConfig {
     public int eventDelayMaxSeconds = 40;
     /** Master switch for automatic night events (commands still work). */
     public boolean nightEventsEnabled = true;
+    /** v3: the chess crystal cores spread the infection (the lethal zone stays). */
+    public boolean infectionSpreadEnabled = true;
+    /** v3: miners appear in the infected mines around chess crystals. */
+    public boolean minerSpawningEnabled = true;
     /** Config format version (2: shorter default event delay). */
     public int configVersion = 0;
 

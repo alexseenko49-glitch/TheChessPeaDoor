@@ -44,4 +44,10 @@ public class DiamondBirdEntity extends Monster {
     public void setCarrying(boolean v) { this.entityData.set(DATA_CARRYING, v); }
     public boolean isDiving() { return this.entityData.get(DATA_DIVING); }
     public void setDiving(boolean v) { this.entityData.set(DATA_DIVING, v); }
+
+    /** Hit by a Chess Cannon shot: lets the carried player go. */
+    public void onCannonHit(net.minecraft.server.level.ServerLevel level, net.minecraft.world.entity.Entity shot) {
+        ejectPassengers();
+        setCarrying(false);
+    }
 }

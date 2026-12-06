@@ -50,4 +50,9 @@ public class ChessSpiderEntity extends Monster {
     public void setScared(boolean v) { this.entityData.set(DATA_SCARED, v); }
     public boolean isDropping() { return this.entityData.get(DATA_DROPPING); }
     public void setDropping(boolean v) { this.entityData.set(DATA_DROPPING, v); }
+
+    /** Chess Cannon light seen at {@code from}: flee. */
+    public void scare(net.minecraft.world.phys.Vec3 from) {
+        setScared(true);
+    }
 }
