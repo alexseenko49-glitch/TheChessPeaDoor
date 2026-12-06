@@ -26,7 +26,12 @@ public enum PieceAction {
     /** King: commanding nearby pieces (raises crown, glows). */
     COMMAND,
     /** Pawn: promoting into a queen (spin + glow). */
-    PROMOTE;
+    PROMOTE,
+    // v3 (append only)
+    /** Miner: swinging its pickaxe into blocks (digging a tunnel / breaking a wall). */
+    MINE,
+    /** Copper bishop miner: crashed into a wall and lies on its side, stunned. */
+    CRASHED;
 
     private static final PieceAction[] VALUES = values();
 

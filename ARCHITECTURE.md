@@ -398,3 +398,122 @@ Panel at (0,0)-(176,200). Display window at (24,16) size 128×28. Buttons 40×28
 `generator.shutdown`, `keypad.beep`, `keypad.error`, `keypad.success`, `lab.alarm`, `monster.petrify`,
 `monster.climb`, `monster.grab`, `monster.fall`, `monster.traitor`, `queen.shadow_summon`,
 `chess.grade_good`, `chess.grade_bad`, `chess.grade_secret`.
+
+---------------------------------------------------------------------------------------------------
+
+# v3 — "Expansion": full move evaluation, Chess Infection, miners, Diamond Bird, Chess Spider
+
+Everything from v1/v2 stays and must keep working (45 in-game checks in `src/gametest` are the
+regression suite). Ownership rules unchanged (§1, §10 header). **Note:** there was no infection / Chess
+Cannon / glue in v1–v2; v3 creates them from scratch.
+
+## 20. Move evaluation v3 (Code: grading + GUI logic; Texture: icons + VFX)
+`MoveGrade` keeps the 11 v2 constants and **appends** (CONTRACT order): BOOK, EXCELLENT, GOOD, AVERAGE,
+ANTI_SACRIFICE, BROKEN, SACRIFICE, MATE, ROOK_SACRIFICE, EXTREME_BRILLIANT, CHECKWAVE. Add an explicit
+quality `rank()` (do not rely on ordinal for "better/worse"). Quality order best → worst:
+ALIEN > ROOK_SACRIFICE ≈ EXTREME_BRILLIANT > TOTAL_ANNIHILATION > NETHERITE > BRILLIANT > GREAT > EXCELLENT
+> INTERESTING > GOOD > AVERAGE > WEAK > MISSED_WIN > BLUNDER > BROKEN > WORST; specials BOOK, SACRIFICE,
+ANTI_SACRIFICE, MATE, CHECKWAVE, UNCERTAIN are shown by condition (precedence below).
+
+| grade | icon (circle colour / white symbol) | condition (real engine analysis) | monster line |
+|---|---|---|---|
+| BOOK | light brown / open book | move is in the opening book AND within the first 4 moves of that side | – |
+| AVERAGE | grey / `?` | 50–90 cp loss | – |
+| GOOD | green / check mark | 25–50 cp loss | – |
+| INTERESTING | green / `★` | 10–25 cp loss | – |
+| EXCELLENT | green / thumbs-up | ≤ 10 cp loss (best or near-best), not GREAT | – |
+| GREAT | dark blue / `!` | as v2 | – |
+| BRILLIANT | light blue / `!!` | as v2 | «BRILIAAAAAAAAAAAANT!» |
+| NETHERITE | black-violet / `!!!` | as v2 | «Что?!» |
+| TOTAL_ANNIHILATION | pink / `!!!!` | as v2 | «ЧТО?! ТЫ ПОНИМАЕШЬ ЧТО ТОЛЬКО ЧТО СДЕЛАЛ ЛУЧШИЙ ХОД ВО ВСЕЙ ВСЕЛЕННОЙ!?» |
+| UNCERTAIN | half red / half light blue / `?!` | as v2 (player only) | v2 line |
+| ANTI_SACRIFICE | dark purple / white piece with red diagonal slash | opponent's last move left a piece capturable where capturing is bad (engine: best capture of it loses ≥ 150 cp vs best move) and the mover does NOT capture it and its move is ≤ 25 cp loss | – |
+| WEAK | brown / `?` | 90–300 cp loss | – |
+| MISSED_WIN | red-pink / `?` | as v2 | – |
+| BLUNDER | red / `??` | as v2 (300–600) | «Я могу забрать твоего (фигура)!» |
+| BROKEN | grey-white / `!?` | ≥ 600 cp loss, not the worst move | **silent** |
+| WORST | purple / `???` | as v2 | v2 line |
+| SACRIFICE | light blue / the sacrificed piece tilted right (variant per piece P/N/B/R/Q) | sound sacrifice (gives ≥ 100 cp material by SEE, loss ≤ 50) that does not qualify for BRILLIANT+ | – |
+| MATE | red / white king tilted right | the move gives checkmate (unless ALIEN / ROOK_SACRIFICE) | – |
+| ROOK_SACRIFICE "HE SACRIFICES THE ROOOOOOK" | white / white rook | **player only**: the move sacrifices a rook (rook left capturable/ given) and the player has a forced mate after it (or the move itself mates with the rook sacrifice) | plays `grade.rook_sacrifice` (sacraficestherook) + loud chat shout «HE SACRIFICES THE ROOOOOOK!» |
+| EXTREME_BRILLIANT | rainbow sectors of the other grades' colours / `!?⭐` | queen-level sacrifice (≥ 800 cp by SEE) that is the ONLY move keeping a winning line (eval ≥ +500 or forced mate; 2nd best ≥ 300 cp worse) | **silent**; starts `music.extreme_brilliant` (Musicforbril, loops) until the game ends |
+| CHECKWAVE | dark blue / two pale-blue waves + `!` | the mover gave check on 5 (or more) consecutive own moves | – (animated: wave rings expand from the icon on the 5th check, faster for 6th+) |
+| ALIEN | dark green / `!!!!` | **player only**: the player checkmates the monster before move 5 | v2 line |
+
+Precedence for one move: ALIEN > ROOK_SACRIFICE > EXTREME_BRILLIANT > MATE (if none above) …; CHECKWAVE
+replaces any normal quality grade (GOOD..GREAT/AVERAGE) on the 5th+ consecutive check but never hides a
+special/secret grade or a bad grade; BOOK replaces quality grades in the first 4 moves when in book;
+SACRIFICE/ANTI_SACRIFICE replace EXCELLENT/INTERESTING/GOOD. Secret ending mask (ALIEN, BRILLIANT, NETHERITE,
+TOTAL) unchanged. Unit tests with concrete positions for every new grade.
+GUI: icon atlas **`textures/gui/chess/grade_icons.png` 256×128** = 8×4 cells of 32×32: cell index =
+`MoveGrade.ordinal()` (0..21); cells 24..28 = SACRIFICE variants pawn, knight, bishop, rook, queen;
+cells 29..31 = CHECKWAVE wave frames (rings) for the animation. Icons are complete pictograms (symbol baked in,
+crisp white glyphs with dark outline). Code draws: pop-in scale animation, glow/pulse for special grades,
+CHECKWAVE ring animation, the icon at the moved piece's destination square (latest move) and small icons in
+the move list. The old `grades.png` may remain for compatibility.
+
+## 21. Miner chess creatures (Code: AI; Texture: models/textures)
+All extend `AbstractChessPieceEntity` (actions incl. new `PieceAction.MINE`, `CRASHED`). Spawn in infected
+mines around the chess crystal (§24) + spawn eggs. Block breaking must respect a hardness cap and NEVER break
+obsidian/crying obsidian/bedrock/reinforced deepslate/end portal frames, and only when `mobGriefing` allows.
+* `diamond_rook_miner` (1.0×2.2): diamond rook, miner helmet, diamond pickaxe, "!!" on its back. Digs infected
+  mine tunnels, attacks; if the player walls himself in/builds fortifications it tunnels through them toward
+  the player (MINE action, break time ≈ hardness-based).
+* `golden_knight_miner` (0.8×1.8): all-gold knight, helmet, golden pickaxe, "!?" on its back. Long leaps
+  toward the player every ~5 s, **predicts the player's escape direction** (leads the target by velocity), on
+  landing breaks a 3-wide × 1-high strip of blocks in front (respecting the cap), funny trampoline "boing"
+  `knight_miner.bonk`.
+* `copper_bishop_miner` (0.9×1.95): copper bishop, helmet with a headlamp, "!" on its back. Senses the player
+  within ~70 blocks through walls; digs toward them or follows their tunnels; on detection charges fast
+  (`bishop_miner.alert`). In a 1×2 tunnel, two blocks placed in its path → it crashes (`bishop_miner.crash`),
+  lies CRASHED ~5 s, 10 % chance to die from the impact. Cannot break obsidian.
+
+## 22. Diamond Bird (`diamond_bird`, 1.2×0.9; Code AI, Texture model)
+Flying diamond-crystal bird. Circles high, dives (`isDiving`), snatches the player (`isCarrying`: player
+held under it — make the player a passenger or move them every tick; no dismount by sneaking), carries them
+away in a random direction and drops them from height after ~6–10 s. Freed instantly by hitting the bird with
+a Chess Cannon shot (bird stunned/killed). Sounds `bird.screech`, `bird.flap`.
+
+## 23. Chess Spider (`chess_spider`, 1.0 wide × 0.5 tall; Code AI, Texture model)
+Body = a chess rook lying horizontally, legs = 8 small chess bishops (jointed), tiny cute eyes; must read as
+a construction of real chess pieces. Walks on floors, **walls and ceilings** (`getClingFace`), drops onto the
+player from the ceiling (`isDropping`), senses vibrations (player footsteps/sprinting/jumping/blocks broken
+within ~16 blocks via game events; sneaking is not heard), and **fears the Chess Cannon light** (flees when a
+cannon is fired within 16 blocks or a shot passes near; `isScared`). Sounds `spider.skitter/drop/hiss`.
+
+## 24. Chess Infection (Code: system; Texture: blocks/VFX)
+Lore: the Chess Monster went mad and began eating the ground; the infection is his. Source = a huge
+**chess crystal** (rare structure + `/chesspeadoor crystal`): `chess_crystal_core` (block entity, drives the
+spread, emissive, pulsing) surrounded by `chess_crystal` cluster blocks, with infected mine tunnels around it
+where miners spawn.
+* Blocks: `infected_ground` (replaces grass/dirt/sand surface: black-and-ivory checker cracked soil with
+  violet veins), `infected_stone` (replaces stone in mines/near the crystal), `chess_crystal` (translucent
+  violet/ivory crystal), `chess_crystal_core`, `chess_glue` (sticky white-amber glue block, place it around
+  your house).
+* Spread: the core converts nearby surface blocks outward along the surface (2D adjacency), budgeted
+  (a few conversions per second, radius cap 48, only loaded chunks); **glue is never converted and blocks the
+  spread**, so a ring of glue protects a house. Server-cheap.
+* Lethal: a living entity standing on/inside infected blocks (or in the air ≤ 2 blocks above) takes
+  `thechesspeadoor:chess_infection` damage that **bypasses invulnerability, creative mode, armour, resistance
+  and effects** (damage-type tags) — kills even in Creative with Resistance V within a few seconds; chess
+  creatures are immune. Client: violet particles from infected blocks, HUD overlay tint while standing near,
+  `infection.ambient` loop, `crystal.hum` near the core, spreading crackle `infection.spread`.
+* **Chess Cannon** (`chess_cannon` item): fires a bright `cannon_shot` (cooldown ~1.5 s, durability); on
+  impact cleanses infection in a radius (infected blocks → dirt/stone, particles, `cannon.impact`), damages
+  chess creatures, frees a carried player from a Diamond Bird, scares Chess Spiders; enough hits on a crystal
+  core destroy it (stopping the spread).
+
+## 25. Assets v3 (Texture) — HIGH quality
+Models + textures (+ emissive layers where useful) for: diamond_rook_miner, golden_knight_miner,
+copper_bishop_miner (helmets, pickaxes, back symbols "!!", "!?", "!", headlamp emissive), diamond_bird
+(faceted diamond feathers, wings flapping, talons open/closed), chess_spider (rook body + 8 bishop legs,
+cute eyes, wall/ceiling orientation), cannon_shot (glowing orb + trail), all §24 blocks (emissive crystal
+core/veins), `chess_cannon` item (2D or handheld), `chess_glue` item, 5 spawn eggs, `grade_icons.png` (§20),
+infection particles (`infection_spore`), cannon light particle, HUD infection tint.
+
+## 26. Sounds v3 (Lead)
+`grade.rook_sacrifice` (file `sounds/grade/sacraficestherook.ogg`, replaceable), `music.extreme_brilliant`
+(file `sounds/music/musicforbril.ogg`, from the user's Musicforbril.mp3), `grade.checkwave`, `grade.pop`,
+`infection.ambient/spread/hurt`, `crystal.hum`, `cannon.fire/impact`, `glue.place`, `miner.dig`,
+`knight_miner.bonk`, `bishop_miner.alert/crash`, `rook_miner.ambient`, `bird.screech/flap`,
+`spider.skitter/drop/hiss`.

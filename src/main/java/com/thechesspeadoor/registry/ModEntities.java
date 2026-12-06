@@ -3,6 +3,12 @@ package com.thechesspeadoor.registry;
 import com.thechesspeadoor.TheChessPeaDoor;
 import com.thechesspeadoor.entity.ChessMonsterEntity;
 import com.thechesspeadoor.entity.MonsterArmEntity;
+import com.thechesspeadoor.entity.creature.ChessSpiderEntity;
+import com.thechesspeadoor.entity.creature.DiamondBirdEntity;
+import com.thechesspeadoor.entity.miner.CopperBishopMinerEntity;
+import com.thechesspeadoor.entity.miner.DiamondRookMinerEntity;
+import com.thechesspeadoor.entity.miner.GoldenKnightMinerEntity;
+import com.thechesspeadoor.entity.projectile.CannonShotEntity;
 import com.thechesspeadoor.entity.companion.CompanionKnightEntity;
 import com.thechesspeadoor.entity.piece.BishopEntity;
 import com.thechesspeadoor.entity.piece.KingEntity;
@@ -65,6 +71,26 @@ public final class ModEntities {
             EntityType.Builder.of(MonsterArmEntity::new, MobCategory.MISC)
                     .sized(0.7F, 0.7F).eyeHeight(0.35F).clientTrackingRange(10).noSummon());
 
+    // ---------------------------------------------------------------- v3
+    public static final EntityType<DiamondRookMinerEntity> DIAMOND_ROOK_MINER = register("diamond_rook_miner",
+            EntityType.Builder.of(DiamondRookMinerEntity::new, MobCategory.MONSTER)
+                    .sized(1.0F, 2.2F).eyeHeight(1.9F).clientTrackingRange(10));
+    public static final EntityType<GoldenKnightMinerEntity> GOLDEN_KNIGHT_MINER = register("golden_knight_miner",
+            EntityType.Builder.of(GoldenKnightMinerEntity::new, MobCategory.MONSTER)
+                    .sized(0.8F, 1.8F).eyeHeight(1.55F).clientTrackingRange(10));
+    public static final EntityType<CopperBishopMinerEntity> COPPER_BISHOP_MINER = register("copper_bishop_miner",
+            EntityType.Builder.of(CopperBishopMinerEntity::new, MobCategory.MONSTER)
+                    .sized(0.9F, 1.95F).eyeHeight(1.7F).clientTrackingRange(12));
+    public static final EntityType<DiamondBirdEntity> DIAMOND_BIRD = register("diamond_bird",
+            EntityType.Builder.of(DiamondBirdEntity::new, MobCategory.MONSTER)
+                    .sized(1.2F, 0.9F).eyeHeight(0.5F).clientTrackingRange(12));
+    public static final EntityType<ChessSpiderEntity> CHESS_SPIDER = register("chess_spider",
+            EntityType.Builder.of(ChessSpiderEntity::new, MobCategory.MONSTER)
+                    .sized(1.0F, 0.5F).eyeHeight(0.35F).clientTrackingRange(10));
+    public static final EntityType<CannonShotEntity> CANNON_SHOT = register("cannon_shot",
+            EntityType.Builder.<CannonShotEntity>of(CannonShotEntity::new, MobCategory.MISC)
+                    .sized(0.4F, 0.4F).clientTrackingRange(8).updateInterval(1));
+
     private ModEntities() {}
 
     private static <T extends net.minecraft.world.entity.Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
@@ -82,5 +108,10 @@ public final class ModEntities {
         FabricDefaultAttributeRegistry.register(KING, KingEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(COMPANION_KNIGHT, CompanionKnightEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(MONSTER_ARM, MonsterArmEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(DIAMOND_ROOK_MINER, DiamondRookMinerEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(GOLDEN_KNIGHT_MINER, GoldenKnightMinerEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(COPPER_BISHOP_MINER, CopperBishopMinerEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(DIAMOND_BIRD, DiamondBirdEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(CHESS_SPIDER, ChessSpiderEntity.createAttributes());
     }
 }

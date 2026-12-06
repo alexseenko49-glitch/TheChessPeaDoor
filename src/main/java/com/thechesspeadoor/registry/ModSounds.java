@@ -58,6 +58,29 @@ public final class ModSounds {
     public static final SoundEvent CHESS_GRADE_BAD = register("chess.grade_bad");
     public static final SoundEvent CHESS_GRADE_SECRET = register("chess.grade_secret");
 
+    // v3
+    public static final SoundEvent GRADE_ROOK_SACRIFICE = register("grade.rook_sacrifice");   // sacraficestherook
+    public static final SoundEvent MUSIC_EXTREME_BRILLIANT = register("music.extreme_brilliant"); // Musicforbril (loops)
+    public static final SoundEvent GRADE_CHECKWAVE = register("grade.checkwave");
+    public static final SoundEvent GRADE_POP = register("grade.pop");
+    public static final SoundEvent INFECTION_AMBIENT = register("infection.ambient");
+    public static final SoundEvent INFECTION_SPREAD = register("infection.spread");
+    public static final SoundEvent INFECTION_HURT = register("infection.hurt");
+    public static final SoundEvent CRYSTAL_HUM = register("crystal.hum");
+    public static final SoundEvent CANNON_FIRE = register("cannon.fire");
+    public static final SoundEvent CANNON_IMPACT = register("cannon.impact");
+    public static final SoundEvent GLUE_PLACE = register("glue.place");
+    public static final SoundEvent MINER_DIG = register("miner.dig");
+    public static final SoundEvent KNIGHT_MINER_BONK = register("knight_miner.bonk");
+    public static final SoundEvent BISHOP_MINER_ALERT = register("bishop_miner.alert");
+    public static final SoundEvent BISHOP_MINER_CRASH = register("bishop_miner.crash");
+    public static final SoundEvent ROOK_MINER_AMBIENT = register("rook_miner.ambient");
+    public static final SoundEvent BIRD_SCREECH = register("bird.screech");
+    public static final SoundEvent BIRD_FLAP = register("bird.flap");
+    public static final SoundEvent SPIDER_SKITTER = register("spider.skitter");
+    public static final SoundEvent SPIDER_DROP = register("spider.drop");
+    public static final SoundEvent SPIDER_HISS = register("spider.hiss");
+
     private ModSounds() {}
 
     private static SoundEvent register(String path) {

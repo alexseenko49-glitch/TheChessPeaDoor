@@ -100,6 +100,8 @@ public abstract class ChessPieceRenderer<T extends AbstractChessPieceEntity, S e
             case DASH, LEAP, PEEK, COMMAND, PROMOTE -> 1.0F;
             case STUNNED -> PoseBlender.hash((int) (age / 2.0F), s.seed) < 0.5F ? 0.15F : 0.6F;
             case HIDE -> 0.25F;
+            case MINE -> 0.9F;
+            case CRASHED -> 0.2F;
         };
     }
 
