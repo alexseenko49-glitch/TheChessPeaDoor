@@ -991,6 +991,217 @@ def chess_grade_secret():
     place(x, bell(392.0, 2.0, 1.5) * 0.25, 0.0)
     return reverb(x + shimmer, 0.9, 0.4)
 
+
+# ----------------------------------------------------------------------------------- v3 sounds
+
+VOWELS.update({"E": (530, 1840, 2480), "U": (320, 800, 2240), "@": (500, 1500, 2500), "Ii": (270, 2290, 3010)})
+
+
+def fricative(dur, lo, hi, amp=1.0):
+    n = int(dur * SR)
+    return bp(noise(n), lo, hi, 2) * adsr(n, 0.01, 0.02, 0.8, 0.02) * amp
+
+
+def rook_sacrifice_shout():
+    """Placeholder for 'sacraficestherook': a synthetic excited voice shouting 'HE SACRIFICES THE ROOOOOOK'."""
+    total = 3.6
+    tl = [
+        (0.05, 0.22, "Ii", 0.9),   # (h)E
+        (0.32, 0.45, "A", 1.0),    # SA
+        (0.52, 0.62, "Ii", 0.8),   # CRI
+        (0.70, 0.80, "Ii", 0.8),   # FI
+        (0.88, 1.00, "E", 0.8),    # CE(S)
+        (1.12, 1.20, "@", 0.6),    # THE
+        (1.30, 3.30, "U", 1.0),    # ROOOOOOO(K)
+    ]
+
+    def f0(t):
+        base = np.interp(t, [0, 0.3, 1.0, 1.25, 1.6, 3.0, 3.3], [190, 230, 260, 240, 330, 300, 220])
+        return base * (1 + np.interp(t, [0, 1.5, 3.3], [0, 0.02, 0.05]) * np.sin(2 * np.pi * 6 * t))
+
+    x = voice(tl, f0, total, 0.25, rough=0.15)
+    x += 0.35 * voice(tl, lambda t: f0(t) * 0.5, total, 0.1)
+    # consonants
+    place(x, fricative(0.05, 800, 3000, 0.5), 0.0)       # h
+    place(x, fricative(0.09, 4000, 9000, 0.7), 0.22)     # s
+    place(x, hp(noise(int(0.02 * SR)), 1500) * 0.6, 0.47)  # k
+    place(x, fricative(0.06, 1500, 7000, 0.5), 0.63)     # f
+    place(x, fricative(0.08, 4000, 9000, 0.6), 1.0)      # s
+    place(x, fricative(0.05, 2000, 6000, 0.4), 1.06)     # th
+    place(x, lp(noise(int(0.04 * SR)), 900) * 0.5, 1.26) # r
+    place(x, hp(noise(int(0.03 * SR)), 1500) * exp_env(int(0.03 * SR), 0.01) * 1.2, 3.35)  # k
+    x = np.tanh(2.0 * x / (np.max(np.abs(x)) + 1e-9))
+    crowd = lp(noise(int(total * SR)), 2500, 2) * np.clip(np.linspace(0, 1, int(total * SR)) * 2, 0, 1) * 0.12
+    return reverb(x + crowd, 0.7, 0.25)
+
+
+def grade_checkwave():
+    n = int(1.2 * SR)
+    t = tt(1.2)
+    sweep = sine(np.geomspace(300, 1200, n), n) * np.exp(-t / 0.4) * 0.4
+    ripple = sine(880 * (1 + 0.05 * np.sin(2 * np.pi * 9 * t)), n) * exp_env(n, 0.35, 0.01) * 0.4
+    return reverb(sweep + ripple + whoosh(1.2, 400, 3000, 2.0) * 0.4, 0.6, 0.3)
+
+
+def grade_pop():
+    n = int(0.25 * SR)
+    pop = sine(np.geomspace(900, 1700, n), n) * exp_env(n, 0.05, 0.002)
+    return pop * 0.6
+
+
+def infection_ambient():
+    """6 s loop: low choral drone, wet crackles, distant chewing."""
+    dur = 6.0
+    n = int(dur * SR)
+    t = tt(dur)
+    drone = (sine(55, n) + 0.7 * sine(58.27, n) + 0.4 * sine(82.5, n)) * (0.6 + 0.4 * np.sin(2 * np.pi * t / dur * 2))
+    wet = np.zeros(n)
+    for k in range(60):
+        pos = int(RNG.uniform(0, dur - 0.05) * SR)
+        ln = int(RNG.uniform(0.005, 0.03) * SR)
+        wet[pos:pos + ln] += bp(noise(ln), 300, 2500) * exp_env(ln, ln / SR / 3) * RNG.uniform(0.1, 0.5)
+    return drone * 0.35 + wet
+
+
+def infection_spread():
+    x = np.zeros(int(1.3 * SR))
+    for k in range(25):
+        pos = RNG.uniform(0, 1.1)
+        ln = int(RNG.uniform(0.004, 0.02) * SR)
+        place(x, bp(noise(ln), 1000, 6000) * exp_env(ln, ln / SR / 3), pos, RNG.uniform(0.2, 0.8))
+    place(x, lp(noise(int(0.6 * SR)), 200) * exp_env(int(0.6 * SR), 0.2) * 0.8, 0.0)
+    return reverb(x, 0.4, 0.2)
+
+
+def infection_hurt():
+    n = int(0.7 * SR)
+    burn = bp(noise(n), 2000, 8000) * exp_env(n, 0.2, 0.005)
+    tone = sine(np.geomspace(600, 150, n), n) * exp_env(n, 0.25) * 0.5
+    return burn + tone
+
+
+def crystal_hum():
+    dur = 4.0
+    n = int(dur * SR)
+    t = tt(dur)
+    x = np.zeros(n)
+    for f, a in [(220, 1.0), (330, 0.6), (439.5, 0.5), (660.5, 0.3), (987.75, 0.2)]:
+        x += a * sine(f, n) * (0.7 + 0.3 * np.sin(2 * np.pi * (1 / dur) * 2 * t + f))
+    shimmer = hp(noise(n), 7000, 2) * 0.03
+    return x * 0.3 + shimmer
+
+
+def cannon_fire():
+    n = int(1.6 * SR)
+    boom = sine(np.geomspace(160, 40, n), n) * exp_env(n, 0.25, 0.001) * 1.5
+    blast = lp(noise(n), 1500, 2) * exp_env(n, 0.12, 0.001)
+    zap = sine(np.geomspace(3000, 600, int(0.4 * SR)), int(0.4 * SR)) * exp_env(int(0.4 * SR), 0.12) * 0.4
+    x = boom + blast
+    place(x, zap, 0.0)
+    return reverb(x, 0.6, 0.3)
+
+
+def cannon_impact():
+    n = int(1.4 * SR)
+    x = hp(noise(n), 2000, 2) * exp_env(n, 0.25, 0.002) * 0.6 + sine(np.geomspace(1200, 300, n), n) * exp_env(n, 0.3) * 0.5
+    shimmer = np.zeros(n)
+    for i, m in enumerate([84, 88, 91, 96]):
+        place(shimmer, pluck(m, 1.0, 0.3), 0.05 + i * 0.05)
+    return reverb(x + shimmer, 0.7, 0.3)
+
+
+def glue_place():
+    n = int(0.5 * SR)
+    squish = bp(noise(n), 200, 1200) * adsr(n, 0.02, 0.1, 0.5, 0.2)
+    pop = sine(np.geomspace(300, 120, int(0.15 * SR)), int(0.15 * SR)) * exp_env(int(0.15 * SR), 0.05) * 0.6
+    place(squish, pop, 0.25)
+    return squish
+
+
+def miner_dig():
+    x = np.zeros(int(0.5 * SR))
+    place(x, wood_knock(1800, 0.15, 9000) * 0.8, 0.0)
+    place(x, bp(noise(int(0.3 * SR)), 300, 3000) * exp_env(int(0.3 * SR), 0.08), 0.02, 0.8)
+    return x
+
+
+def knight_miner_bonk():
+    """Funny trampoline 'boing'."""
+    n = int(0.9 * SR)
+    t = tt(0.9)
+    f = 180 + 520 * np.exp(-t / 0.08) + 60 * np.sin(2 * np.pi * 14 * t) * np.exp(-t / 0.3)
+    spring = (sine(f, n) + 0.4 * sine(2 * f, n)) * exp_env(n, 0.35, 0.002)
+    thud = lp(noise(int(0.1 * SR)), 300) * exp_env(int(0.1 * SR), 0.03) * 1.2
+    x = spring * 0.8
+    place(x, thud, 0.0)
+    return x
+
+
+def bishop_miner_alert():
+    n = int(0.9 * SR)
+    t = tt(0.9)
+    ping = sine(1400 + 200 * (t > 0.25), n) * exp_env(n, 0.2, 0.002) * 0.5
+    scrape = bp(noise(n), 2000, 7000) * np.clip(t / 0.4, 0, 1) * np.exp(-np.maximum(t - 0.4, 0) / 0.15) * 0.5
+    return reverb(ping + scrape, 0.5, 0.2)
+
+
+def bishop_miner_crash():
+    n = int(1.2 * SR)
+    clang = sum(a * sine(f, n) for f, a in [(523, 1), (1385, 0.6), (2170, 0.4), (3350, 0.25)]) * exp_env(n, 0.3, 0.001)
+    thud = lp(noise(int(0.3 * SR)), 400) * exp_env(int(0.3 * SR), 0.08) * 2
+    x = clang * 0.4
+    place(x, thud, 0.0)
+    for k in range(6):
+        place(x, wood_knock(RNG.uniform(1500, 3000), 0.06, 8000) * 0.3, 0.15 + k * 0.07)
+    return reverb(x, 0.5, 0.25)
+
+
+def rook_miner_ambient():
+    n = int(1.8 * SR)
+    t = tt(1.8)
+    grind = bp(noise(n), 100, 700, 2) * (0.6 + 0.4 * np.sin(2 * np.pi * 3 * t)) * adsr(n, 0.2, 0.2, 0.8, 0.5)
+    hum = sine(70, n) * adsr(n, 0.2, 0.2, 0.8, 0.5) * 0.4
+    return grind + hum
+
+
+def bird_screech():
+    n = int(1.0 * SR)
+    t = tt(1.0)
+    f0 = 2200 + 900 * np.sin(2 * np.pi * 1.6 * t) - 900 * t
+    x = saw(f0, n) * 0.4 + sine(f0 * 1.5, n) * 0.3
+    x = varying_bandpass(x + 0.3 * noise(n), f0 * 1.2, 4.0) * adsr(n, 0.02, 0.2, 0.7, 0.3)
+    glitter = hp(noise(n), 8000) * exp_env(n, 0.5) * 0.15
+    return reverb(np.tanh(2 * x) + glitter, 0.6, 0.3)
+
+
+def bird_flap():
+    x = np.zeros(int(0.7 * SR))
+    for k in range(2):
+        ln = int(0.18 * SR)
+        place(x, bp(noise(ln), 200, 1500) * np.sin(np.linspace(0, np.pi, ln)) ** 2 * 1.2, k * 0.3)
+        place(x, hp(noise(int(0.08 * SR)), 6000) * exp_env(int(0.08 * SR), 0.03) * 0.2, k * 0.3 + 0.05)
+    return x
+
+
+def spider_skitter():
+    x = np.zeros(int(0.8 * SR))
+    for k in range(12):
+        place(x, wood_knock(RNG.uniform(1800, 2600), 0.04, 9000) * RNG.uniform(0.3, 0.7), k * 0.06 + RNG.uniform(0, 0.02))
+    return x
+
+
+def spider_drop():
+    x = np.zeros(int(0.9 * SR))
+    place(x, whoosh(0.4, 3000, 600, 1.5) * 0.7, 0.0)
+    place(x, piece_step(2) * 1.2, 0.4)
+    place(x, spider_skitter()[: int(0.3 * SR)] * 0.6, 0.45)
+    return x
+
+
+def spider_hiss():
+    n = int(0.8 * SR)
+    return bp(noise(n), 2500, 9000) * adsr(n, 0.05, 0.1, 0.7, 0.3) * (1 + 0.4 * np.sin(2 * np.pi * 30 * tt(0.8)))
+
 # ----------------------------------------------------------------------------------- main
 
 SOUND_EVENTS = {
@@ -1037,6 +1248,28 @@ SOUND_EVENTS = {
     "chess.grade_good": ["chess/grade_good"],
     "chess.grade_bad": ["chess/grade_bad"],
     "chess.grade_secret": ["chess/grade_secret"],
+    # v3
+    "grade.rook_sacrifice": [("grade/sacraficestherook", {"attenuation_distance": 64})],
+    "music.extreme_brilliant": [("music/musicforbril", {"stream": True})],
+    "grade.checkwave": ["grade/checkwave"],
+    "grade.pop": ["grade/pop"],
+    "infection.ambient": [("infection/ambient", {"attenuation_distance": 24})],
+    "infection.spread": ["infection/spread"],
+    "infection.hurt": ["infection/hurt"],
+    "crystal.hum": [("crystal/hum", {"attenuation_distance": 32})],
+    "cannon.fire": [("cannon/fire", {"attenuation_distance": 48})],
+    "cannon.impact": ["cannon/impact"],
+    "glue.place": ["glue/place"],
+    "miner.dig": ["miner/dig"],
+    "knight_miner.bonk": ["knight_miner/bonk"],
+    "bishop_miner.alert": [("bishop_miner/alert", {"attenuation_distance": 32})],
+    "bishop_miner.crash": ["bishop_miner/crash"],
+    "rook_miner.ambient": ["rook_miner/ambient"],
+    "bird.screech": [("bird/screech", {"attenuation_distance": 64})],
+    "bird.flap": ["bird/flap"],
+    "spider.skitter": ["spider/skitter"],
+    "spider.drop": ["spider/drop"],
+    "spider.hiss": ["spider/hiss"],
 }
 
 
@@ -1106,6 +1339,18 @@ def main():
                              ("monster/fall", monster_fall, 0.92), ("monster/traitor", monster_traitor, 0.9),
                              ("queen/shadow_summon", queen_shadow_summon, 0.9), ("chess/grade_good", chess_grade_good, 0.7),
                              ("chess/grade_bad", chess_grade_bad, 0.7), ("chess/grade_secret", chess_grade_secret, 0.8)]:
+            write_ogg(name, fn(), peak=pk)
+    if want("v3"):
+        for name, fn, pk in [("grade/sacraficestherook", rook_sacrifice_shout, 0.95), ("grade/checkwave", grade_checkwave, 0.7),
+                             ("grade/pop", grade_pop, 0.6), ("infection/ambient", infection_ambient, 0.6),
+                             ("infection/spread", infection_spread, 0.7), ("infection/hurt", infection_hurt, 0.85),
+                             ("crystal/hum", crystal_hum, 0.6), ("cannon/fire", cannon_fire, 0.95),
+                             ("cannon/impact", cannon_impact, 0.85), ("glue/place", glue_place, 0.7),
+                             ("miner/dig", miner_dig, 0.7), ("knight_miner/bonk", knight_miner_bonk, 0.85),
+                             ("bishop_miner/alert", bishop_miner_alert, 0.8), ("bishop_miner/crash", bishop_miner_crash, 0.9),
+                             ("rook_miner/ambient", rook_miner_ambient, 0.7), ("bird/screech", bird_screech, 0.85),
+                             ("bird/flap", bird_flap, 0.7), ("spider/skitter", spider_skitter, 0.6),
+                             ("spider/drop", spider_drop, 0.8), ("spider/hiss", spider_hiss, 0.6)]:
             write_ogg(name, fn(), peak=pk)
     if want("music"):
         write_ogg("music/kocmoc", music_placeholder(), quality=4, peak=0.9)

@@ -296,5 +296,152 @@
     "sounds": [
       "thechesspeadoor:chess/grade_secret"
     ]
+  },
+  "grade.rook_sacrifice": {
+    "subtitle": "subtitles.thechesspeadoor.grade.rook_sacrifice",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:grade/sacraficestherook",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "music.extreme_brilliant": {
+    "subtitle": "subtitles.thechesspeadoor.music.extreme_brilliant",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:music/musicforbril",
+        "stream": true
+      }
+    ]
+  },
+  "grade.checkwave": {
+    "subtitle": "subtitles.thechesspeadoor.grade.checkwave",
+    "sounds": [
+      "thechesspeadoor:grade/checkwave"
+    ]
+  },
+  "grade.pop": {
+    "subtitle": "subtitles.thechesspeadoor.grade.pop",
+    "sounds": [
+      "thechesspeadoor:grade/pop"
+    ]
+  },
+  "infection.ambient": {
+    "subtitle": "subtitles.thechesspeadoor.infection.ambient",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:infection/ambient",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "infection.spread": {
+    "subtitle": "subtitles.thechesspeadoor.infection.spread",
+    "sounds": [
+      "thechesspeadoor:infection/spread"
+    ]
+  },
+  "infection.hurt": {
+    "subtitle": "subtitles.thechesspeadoor.infection.hurt",
+    "sounds": [
+      "thechesspeadoor:infection/hurt"
+    ]
+  },
+  "crystal.hum": {
+    "subtitle": "subtitles.thechesspeadoor.crystal.hum",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:crystal/hum",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "cannon.fire": {
+    "subtitle": "subtitles.thechesspeadoor.cannon.fire",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:cannon/fire",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "cannon.impact": {
+    "subtitle": "subtitles.thechesspeadoor.cannon.impact",
+    "sounds": [
+      "thechesspeadoor:cannon/impact"
+    ]
+  },
+  "glue.place": {
+    "subtitle": "subtitles.thechesspeadoor.glue.place",
+    "sounds": [
+      "thechesspeadoor:glue/place"
+    ]
+  },
+  "miner.dig": {
+    "subtitle": "subtitles.thechesspeadoor.miner.dig",
+    "sounds": [
+      "thechesspeadoor:miner/dig"
+    ]
+  },
+  "knight_miner.bonk": {
+    "subtitle": "subtitles.thechesspeadoor.knight_miner.bonk",
+    "sounds": [
+      "thechesspeadoor:knight_miner/bonk"
+    ]
+  },
+  "bishop_miner.alert": {
+    "subtitle": "subtitles.thechesspeadoor.bishop_miner.alert",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:bishop_miner/alert",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "bishop_miner.crash": {
+    "subtitle": "subtitles.thechesspeadoor.bishop_miner.crash",
+    "sounds": [
+      "thechesspeadoor:bishop_miner/crash"
+    ]
+  },
+  "rook_miner.ambient": {
+    "subtitle": "subtitles.thechesspeadoor.rook_miner.ambient",
+    "sounds": [
+      "thechesspeadoor:rook_miner/ambient"
+    ]
+  },
+  "bird.screech": {
+    "subtitle": "subtitles.thechesspeadoor.bird.screech",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:bird/screech",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "bird.flap": {
+    "subtitle": "subtitles.thechesspeadoor.bird.flap",
+    "sounds": [
+      "thechesspeadoor:bird/flap"
+    ]
+  },
+  "spider.skitter": {
+    "subtitle": "subtitles.thechesspeadoor.spider.skitter",
+    "sounds": [
+      "thechesspeadoor:spider/skitter"
+    ]
+  },
+  "spider.drop": {
+    "subtitle": "subtitles.thechesspeadoor.spider.drop",
+    "sounds": [
+      "thechesspeadoor:spider/drop"
+    ]
+  },
+  "spider.hiss": {
+    "subtitle": "subtitles.thechesspeadoor.spider.hiss",
+    "sounds": [
+      "thechesspeadoor:spider/hiss"
+    ]
   }
 }
