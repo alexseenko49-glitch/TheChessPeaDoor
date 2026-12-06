@@ -27,10 +27,15 @@ public abstract class ChessPieceRenderer<T extends AbstractChessPieceEntity, S e
     private final Map<AbstractChessPieceEntity, Tracker> trackers = new WeakHashMap<>();
 
     protected ChessPieceRenderer(EntityRendererProvider.Context context, M model, float shadowRadius, String name) {
+        this(context, model, shadowRadius, "piece", name);
+    }
+
+    /** Textures under {@code textures/entity/<folder>/<name>{,_eyes,_glow}.png}. */
+    protected ChessPieceRenderer(EntityRendererProvider.Context context, M model, float shadowRadius, String folder, String name) {
         super(context, model, shadowRadius);
-        this.texture = TheChessPeaDoor.id("textures/entity/piece/" + name + ".png");
-        this.eyesTexture = TheChessPeaDoor.id("textures/entity/piece/" + name + "_eyes.png");
-        this.glowTexture = TheChessPeaDoor.id("textures/entity/piece/" + name + "_glow.png");
+        this.texture = TheChessPeaDoor.id("textures/entity/" + folder + "/" + name + ".png");
+        this.eyesTexture = TheChessPeaDoor.id("textures/entity/" + folder + "/" + name + "_eyes.png");
+        this.glowTexture = TheChessPeaDoor.id("textures/entity/" + folder + "/" + name + "_glow.png");
         this.addLayer(new LivingEntityEmissiveLayer<>(
                 this, this::glowTexture, (state, age) -> state.inlayGlow, model, RenderTypes::eyes, false));
         this.addLayer(new LivingEntityEmissiveLayer<>(
