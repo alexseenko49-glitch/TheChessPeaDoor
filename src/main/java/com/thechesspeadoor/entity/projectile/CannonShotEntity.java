@@ -81,6 +81,12 @@ public class CannonShotEntity extends ThrowableProjectile {
 
     @Override
     protected boolean canHitEntity(Entity target) {
+        // A player carried by a Diamond Bird must be able to shoot the bird he is riding: vanilla projectiles
+        // never hit their owner's vehicle, which would make "shoot the bird to get free" impossible.
+        if (target instanceof com.thechesspeadoor.entity.creature.DiamondBirdEntity bird && bird.isCarrying()
+                && getOwner() != null && getOwner().getVehicle() == bird) {
+            return bird.isAlive() && bird.canBeHitByProjectile();
+        }
         return super.canHitEntity(target) && target != getOwner();
     }
 

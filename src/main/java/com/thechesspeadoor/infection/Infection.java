@@ -57,6 +57,8 @@ public final class Infection {
 
     /** dimension -> core position (as long) -> server tick it last ticked. */
     private static final Map<ResourceKey<Level>, Map<Long, Integer>> ACTIVE_CORES = new HashMap<>();
+    /** Consecutive damage ticks per player standing in the infection. */
+    private static final Map<java.util.UUID, Integer> EXPOSURE = new HashMap<>();
 
     private Infection() {}
 
@@ -219,7 +221,13 @@ public final class Infection {
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                 if (!p.isAlive() || p.isSpectator()) continue;
                 if (!damageTick) continue;
-                if (isInInfection(p)) hurt(p.level(), p, PLAYER_DAMAGE);
+                if (isInInfection(p)) {
+                    // escalating: the longer you stay, the faster it eats you, so even Regeneration V cannot outheal it
+                    int n = EXPOSURE.merge(p.getUUID(), 1, Integer::sum);
+                    hurt(p.level(), p, Math.min(40.0F, PLAYER_DAMAGE + 2.0F * (n - 1)));
+                } else {
+                    EXPOSURE.remove(p.getUUID());
+                }
             }
         }
         if (now % 20 == 0) {

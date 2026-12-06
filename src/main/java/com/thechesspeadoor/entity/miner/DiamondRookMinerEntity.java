@@ -49,6 +49,16 @@ public class DiamondRookMinerEntity extends AbstractMinerEntity {
 
     @Override
     protected void tickPiece(ServerLevel level, @Nullable LivingEntity target) {
+        if (target == null && tickCount % 20 == 0) {
+            // A player who walled himself in is invisible to the vanilla (line-of-sight) target goal, but the rook
+            // hears him behind the stone and starts tunnelling: sense survival players within 32 blocks through walls.
+            net.minecraft.world.entity.player.Player p = level.getNearestPlayer(getX(), getY(), getZ(), 32.0,
+                    e -> e instanceof net.minecraft.world.entity.player.Player pl && !pl.isCreative() && !pl.isSpectator() && pl.isAlive());
+            if (p != null) {
+                setTarget(p);
+                target = p;
+            }
+        }
         if (target == null) {
             if (!tickMining(level)) setAction(getNavigation().isInProgress() ? PieceAction.WALK : PieceAction.IDLE);
             return;

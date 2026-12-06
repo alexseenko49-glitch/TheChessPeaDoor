@@ -141,6 +141,11 @@ public abstract class AbstractMinerEntity extends AbstractChessPieceEntity {
         // top first so the miner does not bury itself
         found.sort((x, y) -> Integer.compare(y.getY(), x.getY()));
         for (BlockPos p : found) queueDig(p);
+        if (found.isEmpty() && !isMining()) {
+            // the path ended short of the wall (nothing to dig yet): walk straight at the target until we bump into it
+            getNavigation().stop();
+            getMoveControl().setWantedPosition(target.x, getY(), target.z, 1.0);
+        }
         return isMining();
     }
 

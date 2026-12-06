@@ -29,6 +29,6 @@ public final class RenderHooks {
      * MERGE: wire to {@code return ClientHorrorState.infectionLevel;} (the gameplay side adds the field).
      */
     public static float infectionLevel() {
-        return 0.0F;
+        return com.thechesspeadoor.client.ClientHorrorState.infectionLevel;
     }
 }
