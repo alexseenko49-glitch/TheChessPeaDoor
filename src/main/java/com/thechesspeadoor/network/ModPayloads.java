@@ -148,23 +148,52 @@ public final class ModPayloads {
         }
     }
 
-    /** v2: the grade of the move at {@code ply} (0 = White's first move) of game {@code gameId} ({@code MoveGrade} ordinal). */
-    public record ChessGrade(int gameId, int ply, int grade) implements CustomPacketPayload {
+    /**
+     * The grade of the move at {@code ply} (0 = White's first move) of game {@code gameId} ({@code MoveGrade} ordinal).
+     * v3 {@code variant}: the sacrificed piece type (0 pawn .. 4 queen) for SACRIFICE, the check streak for CHECKWAVE,
+     * otherwise 0.
+     */
+    public record ChessGrade(int gameId, int ply, int grade, int variant) implements CustomPacketPayload {
         public static final Type<ChessGrade> TYPE = payloadType("chess_grade");
         public static final StreamCodec<FriendlyByteBuf, ChessGrade> CODEC = CustomPacketPayload.codec(ChessGrade::write, ChessGrade::new);
 
+        public ChessGrade(int gameId, int ply, int grade) {
+            this(gameId, ply, grade, 0);
+        }
+
         private ChessGrade(FriendlyByteBuf buf) {
-            this(buf.readVarInt(), buf.readVarInt(), buf.readVarInt());
+            this(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt());
         }
 
         private void write(FriendlyByteBuf buf) {
             buf.writeVarInt(gameId);
             buf.writeVarInt(ply);
             buf.writeVarInt(grade);
+            buf.writeVarInt(variant);
         }
 
         @Override
         public Type<ChessGrade> type() {
+            return TYPE;
+        }
+    }
+
+    /** v3: starts ({@code play}) or stops the EXTREME_BRILLIANT music loop of chess game {@code gameId}. */
+    public record GradeMusic(int gameId, boolean play) implements CustomPacketPayload {
+        public static final Type<GradeMusic> TYPE = payloadType("grade_music");
+        public static final StreamCodec<FriendlyByteBuf, GradeMusic> CODEC = CustomPacketPayload.codec(GradeMusic::write, GradeMusic::new);
+
+        private GradeMusic(FriendlyByteBuf buf) {
+            this(buf.readVarInt(), buf.readBoolean());
+        }
+
+        private void write(FriendlyByteBuf buf) {
+            buf.writeVarInt(gameId);
+            buf.writeBoolean(play);
+        }
+
+        @Override
+        public Type<GradeMusic> type() {
             return TYPE;
         }
     }
@@ -278,6 +307,7 @@ public final class ModPayloads {
         PayloadTypeRegistry.playS2C().register(HorrorState.TYPE, HorrorState.CODEC);
         PayloadTypeRegistry.playS2C().register(Music.TYPE, Music.CODEC);
         PayloadTypeRegistry.playS2C().register(ChessGrade.TYPE, ChessGrade.CODEC);
+        PayloadTypeRegistry.playS2C().register(GradeMusic.TYPE, GradeMusic.CODEC);
         PayloadTypeRegistry.playS2C().register(KeypadOpen.TYPE, KeypadOpen.CODEC);
         PayloadTypeRegistry.playS2C().register(KeypadResult.TYPE, KeypadResult.CODEC);
         PayloadTypeRegistry.playC2S().register(KeypadCode.TYPE, KeypadCode.CODEC);

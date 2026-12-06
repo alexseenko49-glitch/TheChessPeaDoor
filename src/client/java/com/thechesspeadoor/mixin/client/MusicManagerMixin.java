@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class MusicManagerMixin {
     @Inject(method = "tick", at = @At("HEAD"), cancellable = true)
     private void thechesspeadoor$suppressDuringKocmoc(CallbackInfo ci) {
-        if (KocmocMusic.isPlaying()) {
+        if (KocmocMusic.isPlaying() || com.thechesspeadoor.client.sound.ExtremeBrilliantMusic.isPlaying()) {
             ci.cancel();
         }
     }

@@ -2,6 +2,8 @@ package com.thechesspeadoor.client.network;
 
 import com.thechesspeadoor.client.ClientHorrorState;
 import com.thechesspeadoor.client.screen.ChessScreen;
+import com.thechesspeadoor.client.sound.ExtremeBrilliantMusic;
+import com.thechesspeadoor.client.sound.InfectionClient;
 import com.thechesspeadoor.client.sound.KocmocMusic;
 import com.thechesspeadoor.network.ModPayloads;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -24,9 +26,17 @@ public final class ClientNetworking {
         ClientPlayNetworking.registerGlobalReceiver(ModPayloads.ChessUpdate.TYPE, (payload, ctx) -> ChessScreen.onUpdate(payload));
         ClientPlayNetworking.registerGlobalReceiver(ModPayloads.ChessClose.TYPE, (payload, ctx) -> {
             ClientHorrorState.inChessGame = false;
+            ExtremeBrilliantMusic.stop(payload.gameId());
             ChessScreen.onClose(payload);
         });
         ClientPlayNetworking.registerGlobalReceiver(ModPayloads.ChessGrade.TYPE, (payload, ctx) -> ChessScreen.onGrade(payload));
+        ClientPlayNetworking.registerGlobalReceiver(ModPayloads.GradeMusic.TYPE, (payload, ctx) -> {
+            if (payload.play()) {
+                ExtremeBrilliantMusic.play(payload.gameId());
+            } else {
+                ExtremeBrilliantMusic.stop(payload.gameId());
+            }
+        });
         ClientPlayNetworking.registerGlobalReceiver(ModPayloads.KeypadOpen.TYPE,
                 (payload, ctx) -> com.thechesspeadoor.client.screen.KeypadScreen.open(payload));
         ClientPlayNetworking.registerGlobalReceiver(ModPayloads.KeypadResult.TYPE,
@@ -48,9 +58,15 @@ public final class ClientNetworking {
                 KocmocMusic.stop(payload.fadeTicks());
             }
         });
-        ClientTickEvents.END_CLIENT_TICK.register(client -> KocmocMusic.tick());
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            KocmocMusic.tick();
+            ExtremeBrilliantMusic.tick();
+            InfectionClient.tick(client);
+        });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
             KocmocMusic.stopNow();
+            ExtremeBrilliantMusic.stopNow();
+            InfectionClient.reset();
             ChessScreen.clear();
             ClientHorrorState.reset();
         }));

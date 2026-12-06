@@ -31,6 +31,8 @@ public final class MonsterLines {
     public static final String GRADE_UNCERTAIN = "Так постой Ка... это BRILIAAAAAANT или очередной зевок? Эм? Как мне решить?!";
     /** "I can take your ..." + accusative piece name. */
     public static final String GRADE_BLUNDER_PREFIX = "Я могу забрать ";
+    /** v3: the commentator shout for {@code MoveGrade.ROOK_SACRIFICE}. */
+    public static final String ROOK_SACRIFICE_SHOUT = "HE SACRIFICES THE ROOOOOOK!";
     public static final String PETRIFY = "Нет нет... только не это... я превращаюсь в статую, НЕЕЕЕЕЕЕЕТ!";
     public static final String TRAITOR = "Ты?! Предатель... Ты помогаешь учёному!";
     public static final String ACCEPT_BUTTON = "[Принять]";
@@ -51,6 +53,14 @@ public final class MonsterLines {
 
     public static void say(ServerPlayer player, String text) {
         player.sendSystemMessage(line(text));
+    }
+
+    /** A loud line: bold gold, also shown above the hotbar. */
+    public static void shout(ServerPlayer player, String text) {
+        Component msg = Component.empty().append(speaker())
+                .append(Component.literal(" " + text).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        player.sendSystemMessage(msg);
+        player.displayClientMessage(Component.literal(text).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), true);
     }
 
     public static void sayRaw(ServerPlayer player, Component message) {

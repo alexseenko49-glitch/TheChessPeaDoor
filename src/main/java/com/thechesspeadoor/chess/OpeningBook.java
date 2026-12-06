@@ -144,4 +144,10 @@ public final class OpeningBook {
     public boolean contains(Position p) {
         return entries.containsKey(p.key);
     }
+
+    /** v3: {@code move} is a theory move of the book in position {@code p} ({@link MoveGrade#BOOK}). */
+    public boolean isBookMove(Position p, int move) {
+        List<Integer> moves = entries.get(p.key);
+        return moves != null && moves.contains(move);
+    }
 }

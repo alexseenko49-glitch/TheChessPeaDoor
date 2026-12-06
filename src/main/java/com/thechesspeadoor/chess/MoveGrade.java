@@ -5,7 +5,8 @@ import java.util.Locale;
 /**
  * Move quality grades, best to worst (ARCHITECTURE.md section 11).
  *
- * CONTRACT: order is fixed (ordinal = column in {@code textures/gui/chess/grades.png}, synced over the network).
+ * CONTRACT: order is fixed (ordinal = column in {@code textures/gui/chess/grades.png} / cell in
+ * {@code grade_icons.png}, synced over the network). v3 constants are appended; use {@link #rank()} for quality.
  */
 public enum MoveGrade {
     /** Forced mate in at most 4 moves that did not exist before (incl. the mating move of a game that ends before move 5). */
@@ -88,12 +89,52 @@ public enum MoveGrade {
         return secret;
     }
 
+    /**
+     * v3 explicit quality rank, higher = better (never rely on the ordinal). Best to worst:
+     * ALIEN &gt; ROOK_SACRIFICE = EXTREME_BRILLIANT &gt; TOTAL_ANNIHILATION &gt; NETHERITE &gt; BRILLIANT &gt; GREAT &gt; EXCELLENT
+     * &gt; INTERESTING &gt; GOOD &gt; AVERAGE &gt; WEAK &gt; MISSED_WIN &gt; BLUNDER &gt; BROKEN &gt; WORST. The conditional grades
+     * get a rank next to the quality they usually stand for (MATE after BRILLIANT, SACRIFICE / ANTI_SACRIFICE / CHECKWAVE
+     * between GREAT and EXCELLENT, BOOK next to EXCELLENT, UNCERTAIN between AVERAGE and GOOD).
+     */
+    public int rank() {
+        return switch (this) {
+            case ALIEN -> 100;
+            case ROOK_SACRIFICE, EXTREME_BRILLIANT -> 95;
+            case TOTAL_ANNIHILATION -> 90;
+            case NETHERITE -> 85;
+            case BRILLIANT -> 80;
+            case MATE -> 75;
+            case GREAT -> 70;
+            case CHECKWAVE -> 68;
+            case SACRIFICE -> 67;
+            case ANTI_SACRIFICE -> 66;
+            case EXCELLENT -> 65;
+            case BOOK -> 63;
+            case INTERESTING -> 60;
+            case GOOD -> 55;
+            case UNCERTAIN -> 50;
+            case AVERAGE -> 45;
+            case WEAK -> 40;
+            case MISSED_WIN -> 30;
+            case BLUNDER -> 20;
+            case BROKEN -> 10;
+            case WORST -> 0;
+        };
+    }
+
+    /** Good or better (GOOD and every grade ranked above it, specials included; UNCERTAIN is neither). */
     public boolean isGood() {
-        return ordinal() <= INTERESTING.ordinal();
+        return rank() >= GOOD.rank();
     }
 
     public boolean isBad() {
-        return this == WEAK || this == MISSED_WIN || this == BLUNDER || this == WORST;
+        return this == WEAK || this == MISSED_WIN || this == BLUNDER || this == BROKEN || this == WORST;
+    }
+
+    /** v3: rare/special grades the GUI pulses and glows (secret grades + the v3 showpieces). */
+    public boolean isSpecial() {
+        return secret || this == ROOK_SACRIFICE || this == EXTREME_BRILLIANT || this == MATE || this == CHECKWAVE
+                || this == SACRIFICE || this == ANTI_SACRIFICE || this == UNCERTAIN;
     }
 
     /** Translation key of the grade name. */

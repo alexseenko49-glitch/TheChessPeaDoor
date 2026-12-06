@@ -15,6 +15,7 @@ import com.thechesspeadoor.story.StoryMemory;
 import com.thechesspeadoor.config.ModConfig;
 import com.thechesspeadoor.entity.ChessMonsterEntity;
 import com.thechesspeadoor.network.ModPayloads;
+import com.thechesspeadoor.registry.ModSounds;
 import com.thechesspeadoor.story.HorrorSync;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -78,6 +79,12 @@ public final class ChessGameManager {
         public int playerGradeMask;
         // grading-thread only: did each colour have a forced mate after its previous move?
         final boolean[] mateAfterLast = new boolean[2];
+        /** v3, server thread: consecutive own moves giving check per colour (for CHECKWAVE). */
+        final int[] checkStreak = new int[2];
+        /** v3, server thread: variant per ply (sacrificed piece / check streak), resent on reopen. */
+        final List<Integer> variants = new ArrayList<>();
+        /** v3: the EXTREME_BRILLIANT music is playing for this game. */
+        boolean extremeMusic;
 
         Session(int gameId, UUID playerId, @Nullable ChessMonsterEntity monster, boolean rematch, boolean graded) {
             this.gameId = gameId;
@@ -180,8 +187,8 @@ public final class ChessGameManager {
         if (old != null) finish(old, Outcome.ABORTED, "chess.thechesspeadoor.reason.aborted");
         if (server == null) server = player.level().getServer();
         boolean rematch = monster != null && monster.getStage() == com.thechesspeadoor.story.NightProgress.REMATCH;
-        // grading always runs for the rematch; other games only when a spare core keeps the engine at full speed
-        boolean graded = rematch || Runtime.getRuntime().availableProcessors() >= 2;
+        // v3: every game is graded (night 2 and night 6 alike); the grader runs on its own low-priority thread
+        boolean graded = true;
         Session s = new Session(GAME_IDS.getAndIncrement(), player.getUUID(), monster, rematch, graded);
         SESSIONS.put(player.getUUID(), s);
         sendOpen(player, s);
@@ -202,7 +209,11 @@ public final class ChessGameManager {
                 List.copyOf(s.game.uciMoves()), s.thinking));
         for (int ply = 0; ply < s.grades.size(); ply++) {
             MoveGrade g = s.grades.get(ply);
-            if (g != null) ServerPlayNetworking.send(player, new ModPayloads.ChessGrade(s.gameId, ply, g.ordinal()));
+            if (g != null) ServerPlayNetworking.send(player, new ModPayloads.ChessGrade(s.gameId, ply, g.ordinal(),
+                    ply < s.variants.size() ? s.variants.get(ply) : 0));
+        }
+        if (s.extremeMusic && ServerPlayNetworking.canSend(player, ModPayloads.GradeMusic.TYPE)) {
+            ServerPlayNetworking.send(player, new ModPayloads.GradeMusic(s.gameId, true));
         }
     }
 
@@ -239,6 +250,10 @@ public final class ChessGameManager {
                 case DRAW -> ModPayloads.ChessClose.DRAW;
                 case ABORTED -> ModPayloads.ChessClose.ABORTED;
             };
+            if (s.extremeMusic && ServerPlayNetworking.canSend(player, ModPayloads.GradeMusic.TYPE)) {
+                ServerPlayNetworking.send(player, new ModPayloads.GradeMusic(s.gameId, false));
+            }
+            s.extremeMusic = false;
             ServerPlayNetworking.send(player, new ModPayloads.ChessClose(s.gameId, code, reasonKey));
             String resultKey = switch (outcome) {
                 case PLAYER_WIN -> "chess.thechesspeadoor.result.win";
@@ -376,6 +391,9 @@ public final class ChessGameManager {
     private static void submitGrade(Session s, Position before, int move, int ply, boolean byPlayer) {
         if (!s.graded) return;
         while (s.grades.size() <= ply) s.grades.add(null);
+        final int color = before.side;
+        final int previousChecks = s.checkStreak[color];
+        s.checkStreak[color] = s.game.position().inCheck() ? previousChecks + 1 : 0;
         final MinecraftServer srv = server;
         gradeExecutor().execute(() -> {
             MoveGrader.Analysis a = null;
@@ -385,8 +403,7 @@ public final class ChessGameManager {
                     graderGameId = s.gameId;
                     grader.newGame();
                 }
-                int color = before.side;
-                a = grader.analyze(before, move, byPlayer, s.mateAfterLast[color]);
+                a = grader.analyze(before, move, new MoveGrader.Context(byPlayer, s.mateAfterLast[color], previousChecks));
                 s.mateAfterLast[color] = a.moverHasMate();
             } catch (Throwable t) {
                 TheChessPeaDoor.LOGGER.error("Move grading failed", t);
@@ -401,14 +418,30 @@ public final class ChessGameManager {
         if (!byPlayer && grade == MoveGrade.UNCERTAIN) grade = MoveGrade.INTERESTING;
         while (s.grades.size() <= ply) s.grades.add(null);
         s.grades.set(ply, grade);
+        int variant = a.grade() == grade ? a.variant() : 0;
+        while (s.variants.size() <= ply) s.variants.add(0);
+        s.variants.set(ply, variant);
         ServerPlayer player = server == null ? null : server.getPlayerList().getPlayer(s.playerId);
         if (player == null) return;
         if (ServerPlayNetworking.canSend(player, ModPayloads.ChessGrade.TYPE)) {
-            ServerPlayNetworking.send(player, new ModPayloads.ChessGrade(s.gameId, ply, grade.ordinal()));
+            ServerPlayNetworking.send(player, new ModPayloads.ChessGrade(s.gameId, ply, grade.ordinal(), variant));
+        }
+        boolean active = SESSIONS.get(s.playerId) == s;
+        // v3: EXTREME_BRILLIANT is silent but starts its music, looping until this game ends
+        if (grade == MoveGrade.EXTREME_BRILLIANT && active && !s.extremeMusic) {
+            s.extremeMusic = true;
+            if (ServerPlayNetworking.canSend(player, ModPayloads.GradeMusic.TYPE)) {
+                ServerPlayNetworking.send(player, new ModPayloads.GradeMusic(s.gameId, true));
+            }
         }
         if (!byPlayer) return;
-        s.playerGradeMask |= grade.bit();
-        boolean active = SESSIONS.get(s.playerId) == s;
+        s.playerGradeMask |= grade.bit() | a.secretBits();
+        if (grade == MoveGrade.ROOK_SACRIFICE) {
+            // "HE SACRIFICES THE ROOOOOOK!" - loud, heard around the board
+            player.level().playSound(null, player.getX(), player.getY(), player.getZ(), ModSounds.GRADE_ROOK_SACRIFICE,
+                    net.minecraft.sounds.SoundSource.MASTER, 4.0F, 1.0F);
+            MonsterLines.shout(player, MonsterLines.ROOK_SACRIFICE_SHOUT);
+        }
         String line = MonsterLines.gradeReaction(grade, a.threatenedPiece());
         if (line != null && (active || grade.isSecret())) {
             MonsterLines.say(player, line);
