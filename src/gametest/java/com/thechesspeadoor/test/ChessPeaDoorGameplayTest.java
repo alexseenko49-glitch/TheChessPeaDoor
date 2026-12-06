@@ -322,8 +322,11 @@ public class ChessPeaDoorGameplayTest implements FabricClientGameTest {
         server.runCommand("tp @p 0.5 -60 0.5 0 0");
         server.runCommand("chesspeadoor night 1 @p");
         server.runCommand("chesspeadoor trigger @p");
-        context.waitTicks(60);
-        MonsterPhase p1 = server.computeOnServer(s -> monster(s) == null ? null : monster(s).getPhase());
+        MonsterPhase p1 = null;
+        for (int w = 0; w < 60 && p1 != MonsterPhase.WATCHING; w++) {   // it may flee once stared at for 3 s
+            context.waitTick();
+            p1 = server.computeOnServer(s -> monster(s) == null ? null : monster(s).getPhase());
+        }
         LOG.info("[RESULT] night 1 phase: {}", p1);
         context.takeScreenshot("g20_night1_watcher");
         check(p1 == MonsterPhase.WATCHING, "night 1: the monster watches from the trees");
