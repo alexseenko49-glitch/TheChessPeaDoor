@@ -3,6 +3,7 @@
   "values": [
     "thechesspeadoor:lab_glass",
     "thechesspeadoor:lab_keypad",
-    "thechesspeadoor:generator_switch"
+    "thechesspeadoor:generator_switch",
+    "thechesspeadoor:chess_crystal_core"
   ]
 }

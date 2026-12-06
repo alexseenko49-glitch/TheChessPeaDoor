@@ -19,6 +19,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -31,8 +32,21 @@ import java.util.List;
 public class ChessScreen extends Screen {
     private static final Identifier BOARD = TheChessPeaDoor.id("textures/gui/chess/board.png");
     private static final Identifier PIECES = TheChessPeaDoor.id("textures/gui/chess/pieces.png");
-    /** 176x16: 11 circles of 16x16 in {@link MoveGrade} order. */
+    /** v2 fallback: 176x16, 11 circles of 16x16 in {@link MoveGrade} order. */
     private static final Identifier GRADES = TheChessPeaDoor.id("textures/gui/chess/grades.png");
+    /**
+     * v3 icon atlas (ARCHITECTURE.md section 20): 256x128 = 8x4 cells of 32x32, cell = {@link MoveGrade#ordinal()};
+     * 24..28 = SACRIFICE variants (pawn, knight, bishop, rook, queen); 29..31 = CHECKWAVE ring frames.
+     */
+    private static final Identifier GRADE_ICONS = TheChessPeaDoor.id("textures/gui/chess/grade_icons.png");
+    private static final int ICON_CELL = 32;
+    private static final int SACRIFICE_CELL = 24;
+    private static final int WAVE_CELL = 29;
+    /** Pop-in animation length (ms). */
+    private static final long POP_MS = 320L;
+    /** null = not checked yet. */
+    @Nullable
+    private static Boolean iconsAvailable;
     private static final int PANEL_WIDTH = 150;
     private static final int[] PROMO_TYPES = {Position.QUEEN, Position.ROOK, Position.BISHOP, Position.KNIGHT};
 
@@ -49,6 +63,10 @@ public class ChessScreen extends Screen {
         @Nullable
         Component result;
         final java.util.Map<Integer, MoveGrade> grades = new java.util.HashMap<>();
+        /** v3: variant per ply (sacrificed piece / check streak). */
+        final java.util.Map<Integer, Integer> variants = new java.util.HashMap<>();
+        /** v3: client time (ms) the grade of each ply arrived, for the pop-in animation. */
+        final java.util.Map<Integer, Long> gradeTimes = new java.util.HashMap<>();
 
         State(int gameId, String startFen, List<String> moves, boolean thinking) {
             this.gameId = gameId;
@@ -117,11 +135,20 @@ public class ChessScreen extends Screen {
         if (s == null || s.gameId != msg.gameId()) return;
         MoveGrade grade = MoveGrade.byId(msg.grade());
         boolean isNew = s.grades.put(msg.ply(), grade) == null;
+        s.variants.put(msg.ply(), msg.variant());
         if (!isNew) return;
-        var sound = grade.isSecret() ? ModSounds.CHESS_GRADE_SECRET
-                : grade == MoveGrade.GREAT ? ModSounds.CHESS_GRADE_GOOD
-                : grade == MoveGrade.BLUNDER || grade == MoveGrade.WORST || grade == MoveGrade.MISSED_WIN ? ModSounds.CHESS_GRADE_BAD
-                : null;
+        boolean latest = msg.ply() >= s.moves.size() - 2;
+        // a grade arriving for an old ply (re-sent on reopen) appears without the animation
+        s.gradeTimes.put(msg.ply(), latest ? System.currentTimeMillis() : 0L);
+        if (!latest) return;
+        var sound = switch (grade) {
+            // silent ones: EXTREME_BRILLIANT starts its music instead, BROKEN is deliberately quiet
+            case EXTREME_BRILLIANT, BROKEN -> null;
+            case CHECKWAVE -> ModSounds.GRADE_CHECKWAVE;
+            case GREAT -> ModSounds.CHESS_GRADE_GOOD;
+            case BLUNDER, WORST, MISSED_WIN -> ModSounds.CHESS_GRADE_BAD;
+            default -> grade.isSecret() ? ModSounds.CHESS_GRADE_SECRET : ModSounds.GRADE_POP;
+        };
         if (sound != null) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, 1.0F));
     }
 
@@ -240,19 +267,120 @@ public class ChessScreen extends Screen {
             g.fill(cx - d / 2, cy - d / 2, cx + d / 2 + 1, cy + d / 2 + 1, color);
         }
         if (last != Move.NONE) {
-            MoveGrade lastGrade = s.grades.get(s.game.uciMoves().size() - 1);
-            if (lastGrade != null) drawBadge(g, lastGrade, squareX(Move.to(last)) + square, squareY(Move.to(last)));
+            int lastPly = s.game.uciMoves().size() - 1;
+            MoveGrade lastGrade = s.grades.get(lastPly);
+            if (lastGrade != null) {
+                if (iconsAvailable()) {
+                    drawBoardIcon(g, s, lastPly, lastGrade, squareX(Move.to(last)) + square, squareY(Move.to(last)));
+                } else {
+                    drawBadge(g, lastGrade, squareX(Move.to(last)) + square, squareY(Move.to(last)));
+                }
+            }
         }
         if (promoTo >= 0) renderPromotionPicker(g, mouseX, mouseY);
         renderPanel(g, s, mouseX, mouseY);
         super.render(g, mouseX, mouseY, partial);
     }
 
-    /** Grade badge whose top-right corner is at (right, top): coloured circle + symbol. */
+    // ------------------------------------------------------------------ v3 grade icons
+
+    private static boolean iconsAvailable() {
+        if (iconsAvailable == null) {
+            iconsAvailable = Minecraft.getInstance().getResourceManager().getResource(GRADE_ICONS).isPresent();
+        }
+        return iconsAvailable;
+    }
+
+    /** Atlas cell of a grade (SACRIFICE uses its per-piece variant). */
+    private static int iconCell(MoveGrade grade, int variant) {
+        if (grade == MoveGrade.SACRIFICE) return SACRIFICE_CELL + Math.max(0, Math.min(4, variant));
+        return grade.ordinal();
+    }
+
+    private static void blitCell(GuiGraphics g, int cell, int x, int y, int size, int argb) {
+        g.blit(RenderPipelines.GUI_TEXTURED, GRADE_ICONS, x, y, (cell % 8) * (float) ICON_CELL, (cell / 8) * (float) ICON_CELL,
+                size, size, ICON_CELL, ICON_CELL, 256, 128, argb);
+    }
+
+    /** Overshooting ease-out for the pop-in (0..1 -> 0..1, peaks at ~1.12). */
+    private static float popScale(float t) {
+        if (t >= 1.0F) return 1.0F;
+        float c1 = 1.70158F, c3 = c1 + 1.0F;
+        float u = t - 1.0F;
+        return 1.0F + c3 * u * u * u + c1 * u * u;
+    }
+
+    /**
+     * The big icon of the latest move, its centre on the top-right corner of the destination square: pop-in scale,
+     * glow + pulse for special grades (rainbow glow for EXTREME_BRILLIANT), expanding rings for CHECKWAVE.
+     */
+    private void drawBoardIcon(GuiGraphics g, State s, int ply, MoveGrade grade, int right, int top) {
+        int variant = s.variants.getOrDefault(ply, 0);
+        long now = System.currentTimeMillis();
+        long born = s.gradeTimes.getOrDefault(ply, 0L);
+        float t = born <= 0L ? 1.0F : Math.min(1.0F, (now - born) / (float) POP_MS);
+        float scale = Math.max(0.0F, popScale(t));
+        int size = Math.max(14, Math.min(28, square * 3 / 4));
+        float cx = right - size * 0.25F, cy = top + size * 0.25F;
+        boolean special = grade.isSpecial();
+        if (special && t >= 1.0F) {
+            scale *= 1.0F + 0.07F * (float) Math.sin(now / 160.0);
+        }
+        // CHECKWAVE: rings expanding from the icon (faster for streaks above 5)
+        if (grade == MoveGrade.CHECKWAVE) {
+            float period = variant > 5 ? 520.0F : 900.0F;
+            for (int k = 0; k < 2; k++) {
+                float ph = ((now + (long) (k * period / 2)) % (long) period) / period;
+                float rs = 1.0F + ph * 2.4F;
+                int alpha = (int) (200 * (1.0F - ph));
+                int cell = WAVE_CELL + Math.min(2, (int) (ph * 3));
+                g.pose().pushMatrix();
+                g.pose().translate(cx, cy);
+                g.pose().scale(rs * scale, rs * scale);
+                blitCell(g, cell, -size / 2, -size / 2, size, (alpha << 24) | 0xFFFFFF);
+                g.pose().popMatrix();
+            }
+        }
+        // glow behind special icons
+        if (special) {
+            int glowRgb = grade == MoveGrade.EXTREME_BRILLIANT
+                    ? Mth.hsvToRgb((now % 2400L) / 2400.0F, 0.7F, 1.0F) & 0xFFFFFF
+                    : (grade == MoveGrade.ROOK_SACRIFICE ? 0xFFF4C0 : grade.color());
+            float glow = 1.35F + 0.12F * (float) Math.sin(now / 220.0);
+            int alpha = (int) (110 + 50 * Math.sin(now / 300.0));
+            g.pose().pushMatrix();
+            g.pose().translate(cx, cy);
+            g.pose().scale(glow * scale, glow * scale);
+            blitCell(g, iconCell(grade, variant), -size / 2, -size / 2, size, (Math.max(0, alpha) << 24) | glowRgb);
+            g.pose().popMatrix();
+        }
+        g.pose().pushMatrix();
+        g.pose().translate(cx, cy);
+        g.pose().scale(scale, scale);
+        blitCell(g, iconCell(grade, variant), -size / 2, -size / 2, size, 0xFFFFFFFF);
+        g.pose().popMatrix();
+    }
+
+    /** Small icon (or the v2 text symbol as a fallback) in the move list / status line. */
+    private int drawSmallIcon(GuiGraphics g, State s, int ply, MoveGrade grade, int x, int y, int size) {
+        if (iconsAvailable()) {
+            blitCell(g, iconCell(grade, s.variants.getOrDefault(ply, 0)), x, y, size, 0xFFFFFFFF);
+            return size;
+        }
+        g.drawString(this.font, grade.symbol(), x, y, 0xFF000000 | gradeTextColor(grade), false);
+        return this.font.width(grade.symbol());
+    }
+
+    /** Grade badge whose top-right corner is at (right, top): coloured circle + symbol (v2 fallback). */
     private void drawBadge(GuiGraphics g, MoveGrade grade, int right, int top) {
         int size = Math.max(10, Math.min(16, square * 2 / 3));
         int x = right - size + size / 4, y = top - size / 4;
-        g.blit(RenderPipelines.GUI_TEXTURED, GRADES, x, y, grade.ordinal() * 16.0F, 0.0F, size, size, 16, 16, 176, 16);
+        if (grade.ordinal() <= MoveGrade.UNCERTAIN.ordinal()) {
+            g.blit(RenderPipelines.GUI_TEXTURED, GRADES, x, y, grade.ordinal() * 16.0F, 0.0F, size, size, 16, 16, 176, 16);
+        } else {
+            g.fill(x + 1, y + 1, x + size - 1, y + size - 1, 0xFF000000 | grade.color());
+            g.renderOutline(x, y, size, size, 0xFF101010);
+        }
         String sym = grade.symbol();
         float scale = Math.min(1.0F, (size - 2) / (float) Math.max(1, this.font.width(sym)));
         scale = Math.max(0.45F, scale);
@@ -318,8 +446,11 @@ public class ChessScreen extends Screen {
         int lastPly = s.game.uciMoves().size() - 1;
         MoveGrade lastGrade = s.grades.get(lastPly);
         if (lastGrade != null) {
-            Component gradeLine = Component.literal(lastGrade.symbol() + " ").append(Component.translatable(lastGrade.translationKey()));
-            g.drawString(this.font, gradeLine, px, py + 38, 0xFF000000 | gradeTextColor(lastGrade), true);
+            int ix = px;
+            if (iconsAvailable()) ix += drawSmallIcon(g, s, lastPly, lastGrade, px, py + 35, 12) + 3;
+            Component gradeLine = (iconsAvailable() ? Component.empty() : Component.literal(lastGrade.symbol() + " "))
+                    .append(Component.translatable(lastGrade.translationKey()));
+            g.drawString(this.font, gradeLine, ix, py + 38, 0xFF000000 | gradeTextColor(lastGrade), true);
         }
         g.drawString(this.font, Component.translatable("gui.thechesspeadoor.chess.moves").withStyle(ChatFormatting.DARK_GRAY),
                 px, py + 50, 0xFFFFFFFF);
@@ -334,14 +465,20 @@ public class ChessScreen extends Screen {
             int y = lineTop + (i - first) * 10;
             g.drawString(this.font, (i + 1) + ".", px, y, 0xFF808080);
             g.drawString(this.font, w, px + 24, y, 0xFFE8E0D0);
-            drawGradeSuffix(g, s.grades.get(i * 2), px + 24 + this.font.width(w) + 1, y);
+            drawGradeSuffix(g, s, i * 2, px + 24 + this.font.width(w) + 1, y);
             g.drawString(this.font, b, px + 86, y, 0xFFC04040);
-            if (!b.isEmpty()) drawGradeSuffix(g, s.grades.get(i * 2 + 1), px + 86 + this.font.width(b) + 1, y);
+            if (!b.isEmpty()) drawGradeSuffix(g, s, i * 2 + 1, px + 86 + this.font.width(b) + 1, y);
         }
     }
 
-    private void drawGradeSuffix(GuiGraphics g, @Nullable MoveGrade grade, int x, int y) {
-        if (grade == null || grade == MoveGrade.INTERESTING) return;
+    private void drawGradeSuffix(GuiGraphics g, State s, int ply, int x, int y) {
+        MoveGrade grade = s.grades.get(ply);
+        if (grade == null) return;
+        if (iconsAvailable()) {
+            drawSmallIcon(g, s, ply, grade, x, y - 1, 9);
+            return;
+        }
+        if (grade == MoveGrade.INTERESTING) return;
         g.drawString(this.font, grade.symbol(), x, y, 0xFF000000 | gradeTextColor(grade), false);
     }
 
@@ -353,6 +490,10 @@ public class ChessScreen extends Screen {
             case GREAT -> 0x6E9BFF;
             case UNCERTAIN -> 0xFF8FA0;
             case WEAK -> 0xC8955A;
+            case ANTI_SACRIFICE -> 0xA77CE0;
+            case CHECKWAVE -> 0x7FA8FF;
+            case ROOK_SACRIFICE, EXTREME_BRILLIANT -> 0xFFF2B0;
+            case BOOK -> 0xD8B48A;
             default -> grade.color();
         };
     }

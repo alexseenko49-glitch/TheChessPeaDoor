@@ -1,0 +1,7 @@
+{
+  "type": "thechesspeadoor:chess_crystal",
+  "biomes": "#thechesspeadoor:has_structure/chess_crystal",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

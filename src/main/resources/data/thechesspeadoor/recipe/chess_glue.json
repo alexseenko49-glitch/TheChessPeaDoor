@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "minecraft:slime_ball",
+    "minecraft:honeycomb",
+    "minecraft:bone_meal"
+  ],
+  "result": {
+    "count": 8,
+    "id": "thechesspeadoor:chess_glue"
+  }
+}

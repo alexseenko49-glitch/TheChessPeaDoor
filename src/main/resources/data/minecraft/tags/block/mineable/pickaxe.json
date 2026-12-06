@@ -8,6 +8,9 @@
     "thechesspeadoor:lab_console",
     "thechesspeadoor:generator_casing",
     "thechesspeadoor:generator_core",
-    "thechesspeadoor:generator_hatch"
+    "thechesspeadoor:generator_hatch",
+    "thechesspeadoor:infected_stone",
+    "thechesspeadoor:chess_crystal",
+    "thechesspeadoor:chess_crystal_core"
   ]
 }

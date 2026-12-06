@@ -94,6 +94,41 @@ public final class ModBlocks {
             BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(-1.0F, 3600000.0F).noLootTable()
                     .sound(SoundType.METAL).noOcclusion().pushReaction(PushReaction.BLOCK));
 
+    // ---------------------------------------------------------------- v3 Chess Infection (ARCHITECTURE.md section 24)
+
+    /** Glue placement sound = {@code glue.place}, the rest is honey. */
+    public static final SoundType GLUE_SOUND = new SoundType(1.0F, 1.0F, net.minecraft.sounds.SoundEvents.HONEY_BLOCK_BREAK,
+            net.minecraft.sounds.SoundEvents.HONEY_BLOCK_STEP, ModSounds.GLUE_PLACE, net.minecraft.sounds.SoundEvents.HONEY_BLOCK_HIT,
+            net.minecraft.sounds.SoundEvents.HONEY_BLOCK_FALL);
+
+    public static final Block INFECTED_GROUND = register("infected_ground", com.thechesspeadoor.block.InfectedBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(0.8F).sound(SoundType.ROOTED_DIRT));
+
+    public static final Block INFECTED_STONE = register("infected_stone", com.thechesspeadoor.block.InfectedBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).instrument(NoteBlockInstrument.BASEDRUM)
+                    .strength(1.8F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.DEEPSLATE));
+
+    public static final Block CHESS_CRYSTAL = register("chess_crystal", com.thechesspeadoor.block.ChessCrystalBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(3.0F, 6.0F).requiresCorrectToolForDrops()
+                    .sound(SoundType.AMETHYST).noOcclusion().lightLevel(s -> 7)
+                    .isValidSpawn((s, l, p, t) -> false).isRedstoneConductor((s, l, p) -> false)
+                    .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false));
+
+    public static final Block CHESS_CRYSTAL_CORE = register("chess_crystal_core", com.thechesspeadoor.block.ChessCrystalCoreBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_MAGENTA).strength(25.0F, 1200.0F).requiresCorrectToolForDrops()
+                    .sound(SoundType.AMETHYST).lightLevel(s -> 15).emissiveRendering((s, l, p) -> true)
+                    .pushReaction(PushReaction.BLOCK));
+
+    public static final BlockEntityType<com.thechesspeadoor.block.entity.ChessCrystalCoreBlockEntity> CHESS_CRYSTAL_CORE_BLOCK_ENTITY =
+            Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, TheChessPeaDoor.id("chess_crystal_core"),
+                    FabricBlockEntityTypeBuilder.create(com.thechesspeadoor.block.entity.ChessCrystalCoreBlockEntity::new,
+                            CHESS_CRYSTAL_CORE).build());
+
+    /** Sticky glue: slows and the infection never crosses it. */
+    public static final Block CHESS_GLUE = register("chess_glue", Block::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).strength(1.0F, 3.0F).speedFactor(0.4F)
+                    .jumpFactor(0.5F).sound(GLUE_SOUND));
+
     private ModBlocks() {}
 
     private static BlockBehaviour.Properties glass() {

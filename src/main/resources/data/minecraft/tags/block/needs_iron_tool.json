@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "thechesspeadoor:lab_console",
-    "thechesspeadoor:generator_hatch"
+    "thechesspeadoor:generator_hatch",
+    "thechesspeadoor:chess_crystal"
   ]
 }

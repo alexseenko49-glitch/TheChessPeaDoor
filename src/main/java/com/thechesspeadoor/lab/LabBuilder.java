@@ -480,6 +480,7 @@ public final class LabBuilder {
         }
         chest(35, 1, 36, Direction.NORTH, List.of(LabDocuments.create(LabDocuments.PROTOCOL_F92),
                 LabDocuments.create(LabDocuments.ARCHIVE_NOTE), LabDocuments.create(LabDocuments.PROJECT_HISTORY),
+                LabDocuments.create(LabDocuments.INFECTION_REPORT),
                 new ItemStack(Items.PAPER, 6)));
         // the head archivist's cabinet: 5 levers on the north wall (LabLayout.LEVERS), hidden chest in the east wall
         for (BlockPos l : LabLayout.LEVERS) {

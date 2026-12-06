@@ -103,6 +103,17 @@ public final class ModItems {
     public static final Item LAB_DOCUMENT = register("lab_document", LabDocumentItem::new,
             new Item.Properties().stacksTo(1));
 
+    // ---------------------------------------------------------------- v3
+    public static final Item DIAMOND_ROOK_MINER_SPAWN_EGG = registerEgg("diamond_rook_miner_spawn_egg", ModEntities.DIAMOND_ROOK_MINER);
+    public static final Item GOLDEN_KNIGHT_MINER_SPAWN_EGG = registerEgg("golden_knight_miner_spawn_egg", ModEntities.GOLDEN_KNIGHT_MINER);
+    public static final Item COPPER_BISHOP_MINER_SPAWN_EGG = registerEgg("copper_bishop_miner_spawn_egg", ModEntities.COPPER_BISHOP_MINER);
+    public static final Item DIAMOND_BIRD_SPAWN_EGG = registerEgg("diamond_bird_spawn_egg", ModEntities.DIAMOND_BIRD);
+    public static final Item CHESS_SPIDER_SPAWN_EGG = registerEgg("chess_spider_spawn_egg", ModEntities.CHESS_SPIDER);
+
+    /** The Chess Cannon: fires a cleansing light shot (ARCHITECTURE.md section 24). */
+    public static final Item CHESS_CANNON = register("chess_cannon", com.thechesspeadoor.item.ChessCannonItem::new,
+            new Item.Properties().durability(256).repairable(ItemTags.IRON_TOOL_MATERIALS).enchantable(1).rarity(Rarity.RARE));
+
     public static final ResourceKey<CreativeModeTab> TAB_KEY =
             ResourceKey.create(Registries.CREATIVE_MODE_TAB, TheChessPeaDoor.id("main"));
 
@@ -141,6 +152,12 @@ public final class ModItems {
                     output.accept(BISHOP_SPAWN_EGG);
                     output.accept(QUEEN_SPAWN_EGG);
                     output.accept(KING_SPAWN_EGG);
+                    output.accept(DIAMOND_ROOK_MINER_SPAWN_EGG);
+                    output.accept(GOLDEN_KNIGHT_MINER_SPAWN_EGG);
+                    output.accept(COPPER_BISHOP_MINER_SPAWN_EGG);
+                    output.accept(DIAMOND_BIRD_SPAWN_EGG);
+                    output.accept(CHESS_SPIDER_SPAWN_EGG);
+                    output.accept(CHESS_CANNON);
                     output.accept(KNIGHT_HELMET);
                     output.accept(KNIGHT_CHESTPLATE);
                     output.accept(KNIGHT_LEGGINGS);

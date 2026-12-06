@@ -3,7 +3,8 @@
   "package": "com.thechesspeadoor.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "MobMixin"
+    "MobMixin",
+    "PlayerMixin"
   ],
   "injectors": {
     "defaultRequire": 1
