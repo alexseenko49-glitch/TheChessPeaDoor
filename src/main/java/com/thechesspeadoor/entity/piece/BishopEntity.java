@@ -53,7 +53,7 @@ public class BishopEntity extends AbstractChessPieceEntity {
     public static final int ARROW_STUN_TICKS = 30;
     public static final double ARROW_KNOCK_HORIZONTAL = 1.6;
     public static final double ARROW_KNOCK_UP = 0.55;
-    public static final double AMBUSH_RANGE = 24.0;
+    public static final double AMBUSH_RANGE = 28.0;   // = the farthest tree it may hide behind
     public static final double AMBUSH_CLOSE_RANGE = 6.0;
     public static final double FREEZE_RANGE = 32.0;
     public static final double FREEZE_DOT = 0.95;
@@ -70,6 +70,9 @@ public class BishopEntity extends AbstractChessPieceEntity {
     private enum State { SEEK, HIDE, PEEK, WINDUP, DASH, RETREAT, STUNNED, DROWNING }
 
     private State state = State.SEEK;
+    @Nullable
+    private Vec3 seekLastPos;
+    private int seekStuck;
     private int stateTicks;
     private int stunTicks;
     private int ambushCooldown = 40;
@@ -147,6 +150,15 @@ public class BishopEntity extends AbstractChessPieceEntity {
 
     @Override
     protected void tickPiece(ServerLevel level, @Nullable LivingEntity target) {
+        if (target == null && !isScout() && tickCount % 20 == 0) {
+            // an ambusher watches its prey even when leaves or a trunk block the direct line of sight
+            Player p = level.getNearestPlayer(getX(), getY(), getZ(), 32.0,
+                    e -> e instanceof Player pl && !pl.isCreative() && !pl.isSpectator() && pl.isAlive());
+            if (p != null) {
+                setTarget(p);
+                target = p;
+            }
+        }
         stateTicks++;
         if (ambushCooldown > 0) ambushCooldown--;
         if (isInDeepWater(level)) {
@@ -225,6 +237,23 @@ public class BishopEntity extends AbstractChessPieceEntity {
             currentTree = chooseTree(target, null);
         }
         if (currentTree != null) {
+            // stuck on the way (spot unreachable behind leaves / a ledge): give up this tree and pick another
+            if (stateTicks % 20 == 0) {
+                if (seekLastPos != null && position().distanceToSqr(seekLastPos) < 0.09) seekStuck += 20;
+                else seekStuck = 0;
+                seekLastPos = position();
+                if (seekStuck >= 60) {
+                    seekStuck = 0;
+                    BlockPos other = chooseTree(target, currentTree);
+                    lastTree = currentTree;
+                    currentTree = other;
+                    if (other == null) {
+                        getNavigation().stop();
+                        stateTicks = 1;   // lurk in the open below; a new tree is chosen again in 2 s
+                    }
+                    return;
+                }
+            }
             spot = WorldHelper.behindTrunk(level, getType(), currentTree, target.getEyePosition(), 1.3, 0.0);
             if (spot == null) {
                 currentTree = null;
@@ -287,6 +316,18 @@ public class BishopEntity extends AbstractChessPieceEntity {
         }
         if (stateTicks >= peekDuration) {
             hideDuration = 40 + random.nextInt(60);
+            if (dist > AMBUSH_RANGE) {
+                // hidden too far away to ever strike: creep to a tree closer to the player (or lurk in the open)
+                BlockPos closer = chooseTree(target, currentTree);
+                if (closer != null && Math.sqrt(closer.distToCenterSqr(target.position())) < dist - 2.0) {
+                    lastTree = currentTree;
+                    currentTree = closer;
+                } else {
+                    currentTree = null;
+                }
+                setState(State.SEEK);
+                return;
+            }
             setState(currentTree != null ? State.HIDE : State.SEEK);
         }
     }
@@ -493,16 +534,20 @@ public class BishopEntity extends AbstractChessPieceEntity {
     private BlockPos chooseTree(LivingEntity target, @Nullable BlockPos exclude) {
         BlockPos best = null;
         double bestScore = Double.MAX_VALUE;
+        // prefer trees from which an ambush is possible (hide spot within ambush range); fall back to farther ones
+        for (int pass = 0; pass < 2 && best == null; pass++) {
+        double maxDp = pass == 0 ? AMBUSH_RANGE - 2.0 : 28.0;
         for (BlockPos t : trees) {
             if (t.equals(exclude)) continue;
             double dp = Math.sqrt(t.distToCenterSqr(target.position()));
-            if (dp < 7.0 || dp > 28.0) continue;
+            if (dp < 7.0 || dp > maxDp) continue;
             double db = Math.sqrt(t.distToCenterSqr(position()));
             double score = db + Math.abs(dp - 14.0) * 0.6;
             if (score < bestScore) {
                 bestScore = score;
                 best = t;
             }
+        }
         }
         return best;
     }

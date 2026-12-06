@@ -185,8 +185,16 @@ public class ChessPeaDoorGameplayTest implements FabricClientGameTest {
             context.waitTick();
             Object[] st = server.computeOnServer(s -> s.overworld().getEntity(id) instanceof BishopEntity b
                     ? new Object[]{b.position(), b.getAction(), s.overworld().getGameTime()} : null);
-            if (st == null) break;
+            if (st == null) {
+                LOG.info("[RESULT] bishop gone at t={}: {}", t, (Object) server.computeOnServer(s -> {
+                    var list = s.overworld().getEntitiesOfClass(BishopEntity.class, new net.minecraft.world.phys.AABB(-100, -70, -100, 100, 0, 100));
+                    return "bishops nearby=" + list.size() + " ids=" + list.stream().map(b -> b.getUUID().equals(id) + "/" + b.getRemovalReason()).toList();
+                }));
+                break;
+            }
             Vec3 pos = (Vec3) st[0];
+            if (st[1] != seen || t % 100 == 0) LOG.info("[RESULT] bishop t={} action {} at {} target {}", t, st[1], pos,
+                    (Object) server.computeOnServer(s -> s.overworld().getEntity(id) instanceof BishopEntity b && b.getTarget() != null ? b.getTarget().getName().getString() : "none"));
             seen = (PieceAction) st[1];
             long time = (long) st[2];
             if (seen == PieceAction.DASH && prev != null && time > prevTime) {
