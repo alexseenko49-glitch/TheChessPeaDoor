@@ -103,8 +103,8 @@ public final class RealmClock extends SavedData {
         long v = Math.floorMod(vanilla, 24000L);
         long t;
         if (v < NIGHT_START) t = v;
-        else if (v < VANILLA_TRIAN_START) t = NIGHT_START + (v - NIGHT_START) * NIGHT / (VANILLA_TRIAN_START - NIGHT_START);
-        else t = TRIAN_START + (v - VANILLA_TRIAN_START) * TRIAN / (24000L - VANILLA_TRIAN_START);
+        else if (v < VANILLA_TRIAN_START) t = NIGHT_START + Math.ceilDiv((v - NIGHT_START) * NIGHT, VANILLA_TRIAN_START - NIGHT_START);
+        else t = TRIAN_START + Math.ceilDiv((v - VANILLA_TRIAN_START) * TRIAN, 24000L - VANILLA_TRIAN_START);
         return day * CYCLE + t;
     }
 
