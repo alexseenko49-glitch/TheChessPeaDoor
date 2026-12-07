@@ -3,7 +3,9 @@
   "package": "com.thechesspeadoor.mixin.client",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "MusicManagerMixin"
+    "MusicManagerMixin",
+    "render.AtmosphericFogEnvironmentMixin",
+    "render.SkyRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
