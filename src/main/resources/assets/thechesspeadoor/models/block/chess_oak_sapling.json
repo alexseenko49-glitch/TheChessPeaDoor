@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "thechesspeadoor:block/chess_oak_sapling"
+  }
+}

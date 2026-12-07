@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "thechesspeadoor:rookite"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "thechesspeadoor:rookite"
+      }
+    ]
+  }
+}

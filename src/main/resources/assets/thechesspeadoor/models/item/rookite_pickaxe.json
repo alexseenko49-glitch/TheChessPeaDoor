@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "thechesspeadoor:item/rookite_pickaxe"
+  }
+}

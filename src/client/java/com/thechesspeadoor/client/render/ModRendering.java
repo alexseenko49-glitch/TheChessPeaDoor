@@ -12,6 +12,9 @@ import com.thechesspeadoor.client.render.model.CopperBishopMinerModel;
 import com.thechesspeadoor.client.render.model.DiamondBirdModel;
 import com.thechesspeadoor.client.render.model.DiamondRookMinerModel;
 import com.thechesspeadoor.client.render.model.GoldenKnightMinerModel;
+import com.thechesspeadoor.client.render.model.GoldenRookModel;
+import com.thechesspeadoor.client.render.model.PawnMinerModel;
+import com.thechesspeadoor.client.render.entity.GoldenRookRenderer;
 import com.thechesspeadoor.client.render.entity.CannonShotRenderer;
 import com.thechesspeadoor.client.render.entity.ChessSpiderRenderer;
 import com.thechesspeadoor.client.render.entity.DiamondBirdRenderer;
@@ -72,6 +75,8 @@ public final class ModRendering {
         EntityModelLayerRegistry.registerModelLayer(ModModelLayers.COPPER_BISHOP_MINER, CopperBishopMinerModel::createBodyLayer);
         EntityModelLayerRegistry.registerModelLayer(ModModelLayers.DIAMOND_BIRD, DiamondBirdModel::createBodyLayer);
         EntityModelLayerRegistry.registerModelLayer(ModModelLayers.CHESS_SPIDER, ChessSpiderModel::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(ModModelLayers.PAWN_MINER, PawnMinerModel::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(ModModelLayers.GOLDEN_ROOK, GoldenRookModel::createBodyLayer);
 
         // entity renderers
         EntityRenderers.register(ModEntities.CHESS_MONSTER, ChessMonsterRenderer::new);
@@ -93,6 +98,10 @@ public final class ModRendering {
         EntityRenderers.register(ModEntities.DIAMOND_BIRD, DiamondBirdRenderer::new);
         EntityRenderers.register(ModEntities.CHESS_SPIDER, ChessSpiderRenderer::new);
         EntityRenderers.register(ModEntities.CANNON_SHOT, CannonShotRenderer::new);
+        // v4
+        EntityRenderers.register(ModEntities.PAWN_MINER, ctx -> new MinerRenderer<>(ctx,
+                new PawnMinerModel(ctx.bakeLayer(ModModelLayers.PAWN_MINER)), 0.35F, "pawn_miner", false, 1.2F));
+        EntityRenderers.register(ModEntities.GOLDEN_ROOK, GoldenRookRenderer::new);
 
         // block entity renderers
         BlockEntityRenderers.register(ModBlocks.CHESS_STATUE_BLOCK_ENTITY, ChessStatueRenderer::new);
@@ -117,6 +126,16 @@ public final class ModRendering {
         blockLayer("infected_stone", ChunkSectionLayer.CUTOUT);
         blockLayer("chess_crystal", ChunkSectionLayer.TRANSLUCENT);
         blockLayer("chess_glue", ChunkSectionLayer.TRANSLUCENT);
+
+        // v4: the realm portal is see-through; the ore's emissive glint overlay and the wood set's
+        // holes (sapling, door window, lattice trapdoor) are cut out. Leaves pick their layer through
+        // LeavesBlock + the graphics setting (vanilla), the entry here only matters for a non-LeavesBlock.
+        blockLayer("chess_portal", ChunkSectionLayer.TRANSLUCENT);
+        blockLayer("rookite_ore", ChunkSectionLayer.CUTOUT);
+        blockLayer("chess_oak_leaves", ChunkSectionLayer.CUTOUT);
+        blockLayer("chess_oak_sapling", ChunkSectionLayer.CUTOUT);
+        blockLayer("chess_oak_door", ChunkSectionLayer.CUTOUT);
+        blockLayer("chess_oak_trapdoor", ChunkSectionLayer.CUTOUT);
 
         // HUD
         HorrorOverlay.register();
