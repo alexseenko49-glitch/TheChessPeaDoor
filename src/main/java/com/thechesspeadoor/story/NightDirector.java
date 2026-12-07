@@ -184,7 +184,10 @@ public final class NightDirector {
             return;
         }
         if (p.level() != overworld || p.isSpectator() || p.isCreative()) return;
-        if (prog.isCompleted() || EVENTS.containsKey(id)) return;
+        boolean extreme = com.thechesspeadoor.extreme.ExtremeMode.isOn(overworld);
+        // v5 Extreme Mode: the monster comes every night, even after the story is over (a stalking night)
+        if ((prog.isCompleted() && !extreme) || EVENTS.containsKey(id)) return;
+        if (com.thechesspeadoor.story.BossDirector.isBossNight(p)) return;
         long day = dayIndex(overworld);
         if (prog.lastEventNight() == day) return;
         long now = overworld.getGameTime();
@@ -192,12 +195,17 @@ public final class NightDirector {
         if (at == null) {
             ModConfig cfg = ModConfig.get();
             int min = cfg.eventDelayMinSeconds * 20, max = cfg.eventDelayMaxSeconds * 20;
+            if (extreme) {
+                // v5 Extreme Mode: the night event starts within 10 s
+                min = 0;
+                max = 200;
+            }
             SCHEDULE.put(id, now + min + RANDOM.nextInt(Math.max(1, max - min + 1)));
             return;
         }
         if (now >= at) {
             SCHEDULE.remove(id);
-            startEvent(p, prog.stage());
+            startEvent(p, prog.isCompleted() ? 3 : prog.stage());
         }
     }
 
@@ -387,6 +395,15 @@ public final class NightDirector {
         return ev;
     }
 
+    /** v5 Extreme Mode: a single daytime sighting (the monster watches from behind a tree, then leaves). */
+    @Nullable
+    public static NightEvent startDaySighting(ServerPlayer p) {
+        if (EVENTS.containsKey(p.getUUID())) return null;
+        NightEvent ev = startEvent(p, 1);
+        ev.sightingsLeft = Math.min(ev.sightingsLeft, 0);
+        return ev;
+    }
+
     /** {@code /chesspeadoor chess}: a monster appears in front of the player and the game starts at once. */
     @Nullable
     public static ChessMonsterEntity startChessNow(ServerPlayer p) {
@@ -513,6 +530,7 @@ public final class NightDirector {
     private static ChessMonsterEntity createMonster(ServerLevel level, Vec3 pos, ServerPlayer facing) {
         ChessMonsterEntity m = ModEntities.CHESS_MONSTER.create(level, EntitySpawnReason.EVENT);
         if (m == null) return null;
+        com.thechesspeadoor.extreme.ExtremeEvents.buffMonster(m);
         float yaw = yawTowards(pos, facing.position());
         m.snapTo(pos.x, pos.y, pos.z, yaw, 0.0F);
         m.setYHeadRot(yaw);

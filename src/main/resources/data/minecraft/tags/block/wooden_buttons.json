@@ -1,6 +1,9 @@
 {
   "replace": false,
   "values": [
-    "thechesspeadoor:chess_oak_button"
+    "thechesspeadoor:chess_oak_button",
+    "thechesspeadoor:ivory_birch_button",
+    "thechesspeadoor:ebony_pine_button",
+    "thechesspeadoor:ebony_willow_button"
   ]
 }

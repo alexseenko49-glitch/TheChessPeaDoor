@@ -300,7 +300,48 @@ public final class ModPayloads {
         }
     }
 
+    /** v5: camera shake ({@code strength} 0..1, decays over {@code ticks}) - boss slams/roars/emerging. */
+    public record Shake(float strength, int ticks) implements CustomPacketPayload {
+        public static final Type<Shake> TYPE = payloadType("shake");
+        public static final StreamCodec<FriendlyByteBuf, Shake> CODEC = CustomPacketPayload.codec(Shake::write, Shake::new);
+
+        private Shake(FriendlyByteBuf buf) {
+            this(buf.readFloat(), buf.readVarInt());
+        }
+
+        private void write(FriendlyByteBuf buf) {
+            buf.writeFloat(strength);
+            buf.writeVarInt(ticks);
+        }
+
+        @Override
+        public Type<Shake> type() {
+            return TYPE;
+        }
+    }
+
+    /** v5: Extreme Mode join title ({@code extreme.sting} + red title), sent once on join when the game rule is on. */
+    public record ExtremeTitle(boolean on) implements CustomPacketPayload {
+        public static final Type<ExtremeTitle> TYPE = payloadType("extreme_title");
+        public static final StreamCodec<FriendlyByteBuf, ExtremeTitle> CODEC = CustomPacketPayload.codec(ExtremeTitle::write, ExtremeTitle::new);
+
+        private ExtremeTitle(FriendlyByteBuf buf) {
+            this(buf.readBoolean());
+        }
+
+        private void write(FriendlyByteBuf buf) {
+            buf.writeBoolean(on);
+        }
+
+        @Override
+        public Type<ExtremeTitle> type() {
+            return TYPE;
+        }
+    }
+
     public static void register() {
+        PayloadTypeRegistry.playS2C().register(Shake.TYPE, Shake.CODEC);
+        PayloadTypeRegistry.playS2C().register(ExtremeTitle.TYPE, ExtremeTitle.CODEC);
         PayloadTypeRegistry.playS2C().register(ChessOpen.TYPE, ChessOpen.CODEC);
         PayloadTypeRegistry.playS2C().register(ChessUpdate.TYPE, ChessUpdate.CODEC);
         PayloadTypeRegistry.playS2C().register(ChessClose.TYPE, ChessClose.CODEC);

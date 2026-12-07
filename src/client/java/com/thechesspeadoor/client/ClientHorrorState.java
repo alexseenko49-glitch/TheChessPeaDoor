@@ -24,7 +24,23 @@ public final class ClientHorrorState {
      */
     public static float infectionLevel = 0.0F;
 
+    /**
+     * v5: camera shake 0..1 (boss slams / roars / emerging), set by the Code side from the {@code shake} packet and decayed
+     * every client tick ({@link #shakeTicks} left of {@link #shakeTotal}). The Code side already jitters the view a
+     * little; the visual side may add its own effect from {@link #shakeNow()}.
+     */
+    public static float shakeStrength = 0.0F;
+    public static int shakeTicks = 0;
+    public static int shakeTotal = 1;
+    /** v5: Extreme Mode is on in this world (synced on join / rule change). */
+    public static boolean extremeMode = false;
+
     private ClientHorrorState() {}
+
+    /** Current (decaying) shake strength 0..1. */
+    public static float shakeNow() {
+        return shakeTicks <= 0 ? 0.0F : shakeStrength * shakeTicks / (float) Math.max(1, shakeTotal);
+    }
 
     public static void reset() {
         night = 0;
@@ -34,5 +50,8 @@ public final class ClientHorrorState {
         intensity = 0.0F;
         flashStartTick = -1L;
         infectionLevel = 0.0F;
+        shakeStrength = 0.0F;
+        shakeTicks = 0;
+        extremeMode = false;
     }
 }

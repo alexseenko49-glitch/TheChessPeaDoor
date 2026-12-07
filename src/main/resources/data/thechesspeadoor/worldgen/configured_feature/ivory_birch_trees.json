@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:random_selector",
+  "config": {
+    "default": "thechesspeadoor:ivory_birch_checked",
+    "features": [
+      {
+        "chance": 0.35,
+        "feature": "thechesspeadoor:ivory_birch_tall_checked"
+      }
+    ]
+  }
+}

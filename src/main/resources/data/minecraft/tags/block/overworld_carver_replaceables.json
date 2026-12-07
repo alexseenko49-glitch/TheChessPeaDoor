@@ -3,6 +3,12 @@
   "values": [
     "thechesspeadoor:chess_stone",
     "thechesspeadoor:chess_dirt",
-    "thechesspeadoor:chess_grass_block"
+    "thechesspeadoor:chess_grass_block",
+    "thechesspeadoor:rook_stone",
+    "thechesspeadoor:rook_gravel",
+    "thechesspeadoor:ivory_sand",
+    "thechesspeadoor:ivory_grass_block",
+    "thechesspeadoor:ebony_mud",
+    "thechesspeadoor:ebony_moss"
   ]
 }

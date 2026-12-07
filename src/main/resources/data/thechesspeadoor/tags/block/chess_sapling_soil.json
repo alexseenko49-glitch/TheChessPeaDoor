@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "thechesspeadoor:rook_stone",
+    "thechesspeadoor:rook_gravel",
+    "thechesspeadoor:ivory_sand",
+    "thechesspeadoor:ivory_grass_block",
+    "thechesspeadoor:ebony_mud",
+    "thechesspeadoor:ebony_moss",
+    "thechesspeadoor:chess_grass_block",
+    "thechesspeadoor:chess_dirt"
+  ]
+}

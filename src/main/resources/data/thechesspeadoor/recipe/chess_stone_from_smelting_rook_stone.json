@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "cookingtime": 200,
+  "experience": 0.1,
+  "group": "chess_stone",
+  "ingredient": "thechesspeadoor:rook_stone",
+  "result": {
+    "id": "thechesspeadoor:chess_stone"
+  }
+}

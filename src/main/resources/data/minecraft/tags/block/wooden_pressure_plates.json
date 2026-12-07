@@ -1,6 +1,9 @@
 {
   "replace": false,
   "values": [
-    "thechesspeadoor:chess_oak_pressure_plate"
+    "thechesspeadoor:chess_oak_pressure_plate",
+    "thechesspeadoor:ivory_birch_pressure_plate",
+    "thechesspeadoor:ebony_pine_pressure_plate",
+    "thechesspeadoor:ebony_willow_pressure_plate"
   ]
 }

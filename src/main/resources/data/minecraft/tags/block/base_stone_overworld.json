@@ -1,1 +1,7 @@
-{"replace": false, "values": ["thechesspeadoor:chess_stone"]}
+{
+  "replace": false,
+  "values": [
+    "thechesspeadoor:chess_stone",
+    "thechesspeadoor:rook_stone"
+  ]
+}

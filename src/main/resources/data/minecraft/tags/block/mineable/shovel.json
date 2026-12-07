@@ -4,6 +4,10 @@
     "thechesspeadoor:infected_ground",
     "thechesspeadoor:chess_glue",
     "thechesspeadoor:chess_grass_block",
-    "thechesspeadoor:chess_dirt"
+    "thechesspeadoor:chess_dirt",
+    "thechesspeadoor:rook_gravel",
+    "thechesspeadoor:ivory_sand",
+    "thechesspeadoor:ivory_grass_block",
+    "thechesspeadoor:ebony_mud"
   ]
 }

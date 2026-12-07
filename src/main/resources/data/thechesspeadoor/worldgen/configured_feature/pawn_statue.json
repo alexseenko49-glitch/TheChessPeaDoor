@@ -1,0 +1,23 @@
+{
+  "type": "thechesspeadoor:chess_spire",
+  "config": {
+    "piece": "pawn",
+    "height": {
+      "type": "minecraft:uniform",
+      "min_inclusive": 7,
+      "max_inclusive": 13
+    },
+    "material": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "thechesspeadoor:chess_tiles"
+      }
+    },
+    "accent": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "thechesspeadoor:chess_stone"
+      }
+    }
+  }
+}

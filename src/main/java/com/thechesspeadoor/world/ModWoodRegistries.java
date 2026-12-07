@@ -31,5 +31,17 @@ public final class ModWoodRegistries {
 
         CompostingChanceRegistry.INSTANCE.add(ModBlocks.CHESS_OAK_LEAVES, 0.3F);
         CompostingChanceRegistry.INSTANCE.add(ModBlocks.CHESS_OAK_SAPLING, 0.3F);
+
+        // v5 realm woods (same values as oak)
+        for (com.thechesspeadoor.registry.ModWoodSet set : ModBlocks.WOOD_SETS) {
+            StrippableBlockRegistry.register(set.log, set.strippedLog);
+            StrippableBlockRegistry.register(set.wood, set.strippedWood);
+            for (net.minecraft.world.level.block.Block b : set.logs()) fire.add(b, 5, 5);
+            for (net.minecraft.world.level.block.Block b : set.plankBlocks()) fire.add(b, 5, 20);
+            fire.add(set.leaves, 30, 60);
+            CompostingChanceRegistry.INSTANCE.add(set.leaves, 0.3F);
+            CompostingChanceRegistry.INSTANCE.add(set.sapling, 0.3F);
+        }
+        CompostingChanceRegistry.INSTANCE.add(ModBlocks.EBONY_MOSS, 0.65F);
     }
 }

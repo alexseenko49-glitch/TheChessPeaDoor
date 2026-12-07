@@ -165,7 +165,19 @@ public abstract class AbstractChessPieceEntity extends Monster {
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
         if (attackCooldown > 0) attackCooldown--;
+        sanitizeMotion();
         tickPiece(level, currentTarget(level));
+    }
+
+    /** v5: never let a NaN/infinite velocity or rotation reach the client (renderers would draw garbage). */
+    protected void sanitizeMotion() {
+        Vec3 v = getDeltaMovement();
+        if (!Double.isFinite(v.x) || !Double.isFinite(v.y) || !Double.isFinite(v.z)) setDeltaMovement(Vec3.ZERO);
+        if (dashDir != null && (!Double.isFinite(dashDir.x) || !Double.isFinite(dashDir.z))) dashDir = null;
+        if (!Float.isFinite(getYRot())) setYRot(0.0F);
+        if (!Float.isFinite(getXRot())) setXRot(0.0F);
+        if (!Float.isFinite(getYHeadRot())) setYHeadRot(getYRot());
+        if (!Float.isFinite(yBodyRot)) setYBodyRot(getYRot());
     }
 
     /** Per-tick unique behaviour (server side). {@code target} may be null. */

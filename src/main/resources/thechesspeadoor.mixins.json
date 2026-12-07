@@ -5,7 +5,11 @@
   "mixins": [
     "MobMixin",
     "PlayerMixin",
-    "LiquidBlockMixin"
+    "LiquidBlockMixin",
+    "ItemStackMixin",
+    "FoodDataMixin",
+    "SleepStatusMixin",
+    "InteractionMixin"
   ],
   "injectors": {
     "defaultRequire": 1

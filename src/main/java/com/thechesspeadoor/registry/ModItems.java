@@ -185,6 +185,14 @@ public final class ModItems {
     public static final Item CHESS_CANNON = register("chess_cannon", com.thechesspeadoor.item.ChessCannonItem::new,
             new Item.Properties().durability(256).repairable(ItemTags.IRON_TOOL_MATERIALS).enchantable(1).rarity(Rarity.RARE));
 
+    // ---------------------------------------------------------------- v5
+    public static final Item GIANT_CHESS_MONSTER_SPAWN_EGG = registerEgg("giant_chess_monster_spawn_egg", ModEntities.GIANT_CHESS_MONSTER);
+    /** Extreme Mode: 2 flint -> knife; scrapes wood chips off logs (12 durability). */
+    public static final Item FLINT_KNIFE = register("flint_knife", com.thechesspeadoor.item.FlintKnifeItem::new,
+            new Item.Properties().durability(12).repairable(net.minecraft.world.item.Items.FLINT));
+    /** Extreme Mode: 4 chips -> 1 oak planks. */
+    public static final Item WOOD_CHIPS = register("wood_chips", Item::new, new Item.Properties());
+
     public static final ResourceKey<CreativeModeTab> TAB_KEY =
             ResourceKey.create(Registries.CREATIVE_MODE_TAB, TheChessPeaDoor.id("main"));
 
@@ -230,6 +238,9 @@ public final class ModItems {
                     output.accept(CHESS_SPIDER_SPAWN_EGG);
                     output.accept(PAWN_MINER_SPAWN_EGG);
                     output.accept(GOLDEN_ROOK_SPAWN_EGG);
+                    output.accept(GIANT_CHESS_MONSTER_SPAWN_EGG);
+                    output.accept(FLINT_KNIFE);
+                    output.accept(WOOD_CHIPS);
                     output.accept(CHESS_CANNON);
                     output.accept(KNIGHT_HELMET);
                     output.accept(KNIGHT_CHESTPLATE);

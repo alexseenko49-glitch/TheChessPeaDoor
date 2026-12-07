@@ -213,7 +213,67 @@ public final class ModBlocks {
                     .strength(50.0F, 1200.0F).requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK),
             BlockItem::new, true);
 
+    // ---------------------------------------------------------------- v5 chess-stone ores (ARCHITECTURE.md section 35)
+
+    public static final Block CHESS_COAL_ORE = ore("chess_coal_ore", net.minecraft.util.valueproviders.UniformInt.of(0, 2), MapColor.COLOR_GRAY);
+    public static final Block CHESS_IRON_ORE = ore("chess_iron_ore", net.minecraft.util.valueproviders.ConstantInt.of(0), MapColor.COLOR_GRAY);
+    public static final Block CHESS_COPPER_ORE = ore("chess_copper_ore", net.minecraft.util.valueproviders.ConstantInt.of(0), MapColor.COLOR_GRAY);
+    public static final Block CHESS_GOLD_ORE = ore("chess_gold_ore", net.minecraft.util.valueproviders.ConstantInt.of(0), MapColor.COLOR_GRAY);
+    /** Like vanilla redstone ore: {@code lit} when touched / clicked, glows 9, random-ticks back off. */
+    public static final Block CHESS_REDSTONE_ORE = register("chess_redstone_ore", net.minecraft.world.level.block.RedStoneOreBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).instrument(NoteBlockInstrument.BASEDRUM)
+                    .requiresCorrectToolForDrops().randomTicks()
+                    .lightLevel(st -> st.getValue(net.minecraft.world.level.block.RedStoneOreBlock.LIT) ? 9 : 0)
+                    .strength(3.0F, 3.0F).sound(SoundType.STONE));
+    public static final Block CHESS_LAPIS_ORE = ore("chess_lapis_ore", net.minecraft.util.valueproviders.UniformInt.of(2, 5), MapColor.COLOR_GRAY);
+    public static final Block CHESS_DIAMOND_ORE = ore("chess_diamond_ore", net.minecraft.util.valueproviders.UniformInt.of(3, 7), MapColor.COLOR_GRAY);
+    public static final Block CHESS_EMERALD_ORE = ore("chess_emerald_ore", net.minecraft.util.valueproviders.UniformInt.of(3, 7), MapColor.COLOR_GRAY);
+
+    // ---------------------------------------------------------------- v5 realm grounds & woods (ARCHITECTURE.md section 34)
+
+    public static final Block ROOK_STONE = register("rook_stone", Block::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GRAY).instrument(NoteBlockInstrument.BASEDRUM)
+                    .strength(1.5F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.STONE));
+    /** Falls like gravel. */
+    public static final Block ROOK_GRAVEL = register("rook_gravel",
+            p -> new net.minecraft.world.level.block.ColoredFallingBlock(new net.minecraft.util.ColorRGBA(0xFF6B6672), p),
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).instrument(NoteBlockInstrument.SNARE).strength(0.6F)
+                    .sound(SoundType.GRAVEL));
+    /** Falls like sand. */
+    public static final Block IVORY_SAND = register("ivory_sand",
+            p -> new net.minecraft.world.level.block.ColoredFallingBlock(new net.minecraft.util.ColorRGBA(0xFFEDE6D2), p),
+            BlockBehaviour.Properties.of().mapColor(MapColor.SAND).instrument(NoteBlockInstrument.SNARE).strength(0.5F)
+                    .sound(SoundType.SAND));
+    /** Plain block (no {@code snowy} property). */
+    public static final Block IVORY_GRASS_BLOCK = register("ivory_grass_block", Block::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(0.6F).sound(SoundType.GRASS));
+    /** Vanilla mud behaviour (slightly sunken collision, no properties). */
+    public static final Block EBONY_MUD = register("ebony_mud", net.minecraft.world.level.block.MudBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(0.5F).sound(SoundType.MUD)
+                    .isValidSpawn((s, l, p, t) -> true).isRedstoneConductor((s, l, p) -> true)
+                    .isViewBlocking((s, l, p) -> true).isSuffocating((s, l, p) -> true));
+    /** Plain block (no properties). */
+    public static final Block EBONY_MOSS = register("ebony_moss", Block::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(0.1F).sound(SoundType.MOSS));
+
+    public static final ModWoodSet IVORY_BIRCH = new ModWoodSet("ivory_birch", MapColor.QUARTZ, MapColor.SAND, MapColor.SNOW,
+            net.minecraft.world.level.block.state.properties.WoodType.BIRCH,
+            net.minecraft.world.level.block.state.properties.BlockSetType.BIRCH);
+    public static final ModWoodSet EBONY_PINE = new ModWoodSet("ebony_pine", MapColor.COLOR_BLACK, MapColor.COLOR_BLACK,
+            MapColor.COLOR_GREEN, net.minecraft.world.level.block.state.properties.WoodType.SPRUCE,
+            net.minecraft.world.level.block.state.properties.BlockSetType.SPRUCE);
+    public static final ModWoodSet EBONY_WILLOW = new ModWoodSet("ebony_willow", MapColor.COLOR_PURPLE, MapColor.TERRACOTTA_PURPLE,
+            MapColor.COLOR_PURPLE, net.minecraft.world.level.block.state.properties.WoodType.MANGROVE,
+            net.minecraft.world.level.block.state.properties.BlockSetType.MANGROVE);
+    public static final java.util.List<ModWoodSet> WOOD_SETS = java.util.List.of(IVORY_BIRCH, EBONY_PINE, EBONY_WILLOW);
+
     private ModBlocks() {}
+
+    private static Block ore(String name, net.minecraft.util.valueproviders.IntProvider xp, MapColor color) {
+        return register(name, p -> new net.minecraft.world.level.block.DropExperienceBlock(xp, p),
+                BlockBehaviour.Properties.of().mapColor(color).instrument(NoteBlockInstrument.BASEDRUM)
+                        .requiresCorrectToolForDrops().strength(3.0F, 3.0F).sound(SoundType.STONE));
+    }
 
     private static BlockBehaviour.Properties log(MapColor color) {
         return BlockBehaviour.Properties.of().mapColor(color).instrument(NoteBlockInstrument.BASS).strength(2.0F)
