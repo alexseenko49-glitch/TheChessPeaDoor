@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:random_selector",
+  "config": {
+    "default": "thechesspeadoor:chess_oak_checked",
+    "features": [
+      {
+        "chance": 0.3,
+        "feature": "thechesspeadoor:chess_oak_tall_checked"
+      }
+    ]
+  }
+}

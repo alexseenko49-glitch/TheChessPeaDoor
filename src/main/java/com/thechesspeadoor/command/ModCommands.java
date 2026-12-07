@@ -102,6 +102,16 @@ public final class ModCommands {
                                         .executes(ctx -> setSecret(ctx, EntityArgument.getPlayer(ctx, "player"))))))
                 .then(admin("lab", ModCommands::buildLab))
                 .then(admin("crystal", ModCommands::buildCrystal))
+                .then(admin("realm", (ctx, p) -> {
+                    boolean back = com.thechesspeadoor.world.ChessRealm.isRealm(p.level());
+                    if (!com.thechesspeadoor.world.ChessRealm.sendThrough(p)) {
+                        ctx.getSource().sendFailure(Component.translatable("commands.thechesspeadoor.realm.failed"));
+                        return 0;
+                    }
+                    ctx.getSource().sendSuccess(() -> Component.translatable(back ? "commands.thechesspeadoor.realm.back"
+                            : "commands.thechesspeadoor.realm.success", p.getDisplayName()), true);
+                    return 1;
+                }))
                 .then(Commands.literal("grade")
                         .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.argument("fen", com.mojang.brigadier.arguments.StringArgumentType.string())

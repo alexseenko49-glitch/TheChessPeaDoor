@@ -339,6 +339,10 @@ public class DiamondBirdEntity extends Monster {
                                               net.minecraft.world.entity.EntitySpawnReason reason, BlockPos pos,
                                               net.minecraft.util.RandomSource random) {
         if (reason != net.minecraft.world.entity.EntitySpawnReason.NATURAL) return true;
+        if (com.thechesspeadoor.world.ChessRealm.isRealm(level.getLevel())) {
+            // v4: the realm's birds may start from the ground
+            return checkMonsterSpawnRules(type, level, reason, pos, random) && random.nextInt(2) == 0;
+        }
         return pos.getY() > level.getSeaLevel() + 40 && checkMonsterSpawnRules(type, level, reason, pos, random)
                 && random.nextInt(4) == 0;
     }

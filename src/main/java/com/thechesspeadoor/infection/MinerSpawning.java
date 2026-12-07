@@ -67,6 +67,17 @@ public final class MinerSpawning {
                 if (level.isLoaded(p) && near.distanceToSqr(p.getX(), p.getY(), p.getZ()) > 10 * 10) spawn(level, ModEntities.CHESS_SPIDER, p);
             }
         }
+        // v4: rarely a golden rook wanders near the crystal (on the surface around it)
+        if (level.random.nextInt(12) == 0 && level.getEntitiesOfClass(com.thechesspeadoor.entity.creature.GoldenRookEntity.class,
+                area, g -> true).isEmpty()) {
+            double ang = level.random.nextDouble() * Math.PI * 2.0;
+            int r = 8 + level.random.nextInt(10);
+            int x = c.getX() + (int) Math.round(Math.cos(ang) * r), z = c.getZ() + (int) Math.round(Math.sin(ang) * r);
+            if (level.isLoaded(new BlockPos(x, c.getY(), z))) {
+                int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                spawn(level, ModEntities.GOLDEN_ROOK, new BlockPos(x, y, z));
+            }
+        }
         int miners = level.getEntitiesOfClass(AbstractChessPieceEntity.class, area, MinerSpawning::isMiner).size();
         if (miners >= MAX_MINERS || level.random.nextInt(3) != 0) return;
         List<BlockPos> points = core.minePoints();
