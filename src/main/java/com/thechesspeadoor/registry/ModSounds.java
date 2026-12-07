@@ -81,6 +81,18 @@ public final class ModSounds {
     public static final SoundEvent SPIDER_DROP = register("spider.drop");
     public static final SoundEvent SPIDER_HISS = register("spider.hiss");
 
+    // v4
+    public static final SoundEvent PAWN_MINER_DIG = register("pawn_miner.dig");
+    public static final SoundEvent PAWN_MINER_AMBIENT = register("pawn_miner.ambient");
+    public static final SoundEvent PORTAL_AMBIENT = register("chess_portal.ambient");
+    public static final SoundEvent PORTAL_OPEN = register("chess_portal.open");
+    public static final SoundEvent PORTAL_TRAVEL = register("chess_portal.travel");
+    public static final SoundEvent GOLDEN_ROOK_AMBIENT = register("golden_rook.ambient");
+    public static final SoundEvent GOLDEN_ROOK_ACCEPT = register("golden_rook.accept");
+    public static final SoundEvent GOLDEN_ROOK_BARTER = register("golden_rook.barter");
+    public static final SoundEvent GOLDEN_ROOK_REFUSE = register("golden_rook.refuse");
+    public static final SoundEvent MUSIC_CHESS_REALM = register("music.chess_realm");
+
     private ModSounds() {}
 
     private static SoundEvent register(String path) {

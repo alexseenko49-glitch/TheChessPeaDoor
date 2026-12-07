@@ -5,6 +5,8 @@ import com.thechesspeadoor.entity.ChessMonsterEntity;
 import com.thechesspeadoor.entity.MonsterArmEntity;
 import com.thechesspeadoor.entity.creature.ChessSpiderEntity;
 import com.thechesspeadoor.entity.creature.DiamondBirdEntity;
+import com.thechesspeadoor.entity.creature.GoldenRookEntity;
+import com.thechesspeadoor.entity.miner.PawnMinerEntity;
 import com.thechesspeadoor.entity.miner.CopperBishopMinerEntity;
 import com.thechesspeadoor.entity.miner.DiamondRookMinerEntity;
 import com.thechesspeadoor.entity.miner.GoldenKnightMinerEntity;
@@ -91,6 +93,14 @@ public final class ModEntities {
             EntityType.Builder.<CannonShotEntity>of(CannonShotEntity::new, MobCategory.MISC)
                     .sized(0.4F, 0.4F).clientTrackingRange(8).updateInterval(1));
 
+    // ---------------------------------------------------------------- v4
+    public static final EntityType<PawnMinerEntity> PAWN_MINER = register("pawn_miner",
+            EntityType.Builder.of(PawnMinerEntity::new, MobCategory.MONSTER)
+                    .sized(0.7F, 1.2F).eyeHeight(1.0F).clientTrackingRange(10));
+    public static final EntityType<GoldenRookEntity> GOLDEN_ROOK = register("golden_rook",
+            EntityType.Builder.of(GoldenRookEntity::new, MobCategory.CREATURE)
+                    .sized(1.0F, 1.9F).eyeHeight(1.6F).clientTrackingRange(10));
+
     private ModEntities() {}
 
     private static <T extends net.minecraft.world.entity.Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
@@ -113,5 +123,7 @@ public final class ModEntities {
         FabricDefaultAttributeRegistry.register(COPPER_BISHOP_MINER, CopperBishopMinerEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(DIAMOND_BIRD, DiamondBirdEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(CHESS_SPIDER, ChessSpiderEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(PAWN_MINER, PawnMinerEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(GOLDEN_ROOK, GoldenRookEntity.createAttributes());
     }
 }

@@ -517,3 +517,76 @@ infection particles (`infection_spore`), cannon light particle, HUD infection ti
 `infection.ambient/spread/hurt`, `crystal.hum`, `cannon.fire/impact`, `glue.place`, `miner.dig`,
 `knight_miner.bonk`, `bishop_miner.alert/crash`, `rook_miner.ambient`, `bird.screech/flap`,
 `spider.skitter/drop/hiss`.
+
+---------------------------------------------------------------------------------------------------
+
+# v4 — Pawn Miner, the Chess Realm dimension, Chess Oak, Rookite, Golden Rook
+
+Everything from v1–v3 stays and must keep working. Ownership rules unchanged.
+
+## 27. Pawn Miner (`pawn_miner`, 0.7×1.2; Code AI, Texture model)
+A pawn with a miner helmet and a small pickaxe; **glowing "??" on its back** (emissive). Spawns
+occasionally in caves and mines **even without infection** (natural spawn underground: dark, below y = 40,
+low weight, groups of 1–2; also inside infected mines and in the Chess Realm). Digs toward the player
+**very fast** (`digSpeed` ×6 vs other miners, hardness cap 3.5, same safe block-breaking rules as §21 —
+never obsidian etc., respects mobGriefing), weak in melee (4 dmg), 16 HP. Uses `PieceAction.MINE/WALK`.
+Sounds `pawn_miner.dig`, `pawn_miner.ambient`.
+
+## 28. The Chess Realm (`thechesspeadoor:chess_realm`; Code: dimension, worldgen, portal; Texture: blocks)
+* **Portal**: a horizontal **4×4 square ring of oak logs** (`minecraft:oak_log`/`oak_wood`/stripped variants;
+  12 logs, the inner 2×2 is the hole) — pour **water** into the 2×2 hole (all 4 cells water) → the water turns
+  into `chess_portal` blocks (`portal.open` sound, particles). Entering a portal block teleports to the
+  realm (`portal.travel`); a matching portal is built at the arrival point (on a small chess-tile platform),
+  and it leads back. Breaking a frame log removes the portal.
+* **Dimension**: `data/thechesspeadoor/dimension/chess_realm.json` + `dimension_type/chess_realm.json`
+  (overworld-like height, eerie violet/ivory fog & sky via the dimension type / biome effects, no
+  bed explosions needed but beds don't set spawn), noise generator with biomes `chess_plains`,
+  `chess_forest`, `chess_wastes` (infected-looking). Surface: `chess_grass_block` (checkered top),
+  `chess_dirt`, underground `chess_stone`; decorative `chess_tiles`. Features: Chess Oak trees (forest dense,
+  plains sparse), `rookite_ore` veins, chess crystals rarely (§24 structure may appear). Music `music.chess_realm`.
+* **Spawns in the realm**: ALL chess mobs (pawn, knight, bishop, rook, queen, king pieces; the 4 miners incl.
+  pawn miner; chess spider; diamond bird; golden rook) — not the Chess Monster.
+
+## 29. Chess Oak wood set (Code: blocks/recipes/tags/loot; Texture: art)
+`chess_oak_log`, `chess_oak_wood`, `stripped_chess_oak_log`, `stripped_chess_oak_wood`, `chess_oak_planks`,
+`chess_oak_leaves`, `chess_oak_sapling` (grows a Chess Oak), `chess_oak_stairs`, `chess_oak_slab`,
+`chess_oak_fence`, `chess_oak_fence_gate`, `chess_oak_door`, `chess_oak_trapdoor`, `chess_oak_button`,
+`chess_oak_pressure_plate`. Vanilla block classes/blockstates (logs `axis`, stairs `facing/half/shape`,
+slab `type`, fence 4 sides, gate `facing/in_wall/open`, door `facing/half/hinge/open`, trapdoor
+`facing/half/open`, button `face/facing/powered`, plate `powered`). Recipes like oak (log → 4 planks, sticks,
+crafting table etc. work via `#planks`/`#logs` tags), all wooden tags (`logs`, `logs_that_burn`, `planks`,
+`wooden_*`, `leaves`, `saplings`, mineable/axe, mineable/hoe for leaves). Look: ebony-black bark with ivory
+checker grain; planks alternate black/ivory boards like a chessboard; leaves dark violet-green with ivory
+flecks.
+
+## 30. Rookite (Code: items/stats/recipes/worldgen; Texture: art)
+`rookite_ore` (in chess stone; needs diamond pickaxe), `raw_rookite`, `rookite_ingot`, `rookite_block`,
+`rookite_nugget`. Smelting/blasting raw → ingot. **Better than netherite**:
+* tools `rookite_sword` (9 dmg), `rookite_pickaxe`, `rookite_axe`, `rookite_shovel`, `rookite_hoe` —
+  ToolMaterial: durability 2600, speed 10, +5 attack bonus, enchantability 18, incorrect-for tag like
+  netherite;
+* armor `rookite_helmet/chestplate/leggings/boots` — protection 4/7/9/4, toughness 4, knockback
+  resistance 0.15, equipment asset `thechesspeadoor:rookite`, fire-resistant item entity;
+* `rookite_shield` — blocks attacks (`BLOCKS_ATTACKS`), 1200 durability, like the v2 rook shield.
+Crafted from ingots with normal tool/armor shapes. Look: deep slate-grey metal with ivory/ebony checker
+inlay and violet sheen; tools with rook-crenellation details.
+
+## 31. Golden Rook (`golden_rook`, 1.0×1.9; Code AI, Texture model)
+Peaceful golden rook of the Chess Realm (also spawns rarely near chess crystals). Admires gold: when a
+**gold ingot** item is thrown near it (or a player right-clicks it with one), it picks it up (`accept`),
+examines it for ~3 s (`isBartering`, shaking, battlements opening), then drops a reward from loot table
+`thechesspeadoor:gameplay/golden_rook_barter`: mostly string (3–9), sometimes gold nuggets, rookite nuggets,
+chess oak saplings, rarely **netherite ingot** (~3 %). Ignores other items. Gets angry if hit (runs away,
+no barter for 60 s). Sounds `golden_rook.ambient/accept/barter/refuse`.
+
+## 32. Assets v4 (Texture) — high quality as before
+Models + textures + emissive layers for `pawn_miner` (glowing "??" on back, helmet + headlamp, pickaxe) and
+`golden_rook` (polished gold rook with face, little arms to hold the gold, shimmering sparkles, bartering
+animation). Blocks/items: portal (animated, translucent, chess-violet swirl with checker pattern), realm
+blocks, the full Chess Oak set (incl. door/trapdoor textures and item sprites), Rookite ore/raw/ingot/nugget/
+block, 5 tools, 4 armor items + equipment layers `rookite` (humanoid + humanoid_leggings), shield item, spawn
+eggs `pawn_miner_spawn_egg`, `golden_rook_spawn_egg`.
+
+## 33. Sounds v4 (Lead)
+`pawn_miner.dig`, `pawn_miner.ambient`, `chess_portal.ambient/open/travel`,
+`golden_rook.ambient/accept/barter/refuse`, `music.chess_realm` (original track).
