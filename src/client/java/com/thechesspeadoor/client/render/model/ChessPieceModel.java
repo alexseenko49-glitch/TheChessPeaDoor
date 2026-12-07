@@ -63,6 +63,10 @@ public abstract class ChessPieceModel<S extends ChessPieceRenderState> extends E
         } else {
             applyAction(s, s.action, s.actionTime);
         }
+        if (!PoseBlender.allFinite(this.allParts())) {
+            // never hand the renderer NaN/Infinity (garbled geometry, section 38): fall back to the rest pose
+            this.resetPose();
+        }
     }
 
     private void applyAction(S s, PieceAction action, float t) {

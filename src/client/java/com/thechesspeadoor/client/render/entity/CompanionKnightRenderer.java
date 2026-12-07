@@ -9,8 +9,6 @@ import com.thechesspeadoor.client.render.model.PoseBlender;
 import com.thechesspeadoor.client.render.state.CompanionKnightRenderState;
 import com.thechesspeadoor.entity.companion.CompanionKnightEntity;
 import com.thechesspeadoor.entity.companion.KnightMood;
-import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.LivingEntityEmissiveLayer;
@@ -30,7 +28,7 @@ public class CompanionKnightRenderer extends MobRenderer<CompanionKnightEntity, 
     /** Lying: shift so the ~1.56-block long body stays centred on the entity position. */
     private static final float LIE_CENTRE = 0.97F;
 
-    private final Map<CompanionKnightEntity, Tracker> trackers = new WeakHashMap<>();
+    private final EntityTrackers<CompanionKnightEntity, Tracker> trackers = new EntityTrackers<>();
 
     public CompanionKnightRenderer(EntityRendererProvider.Context context) {
         super(context, new CompanionKnightModel(context.bakeLayer(ModModelLayers.COMPANION_KNIGHT)), 0.4F);
@@ -52,10 +50,10 @@ public class CompanionKnightRenderer extends MobRenderer<CompanionKnightEntity, 
     public void extractRenderState(CompanionKnightEntity entity, CompanionKnightRenderState state, float partialTick) {
         super.extractRenderState(entity, state, partialTick);
         KnightMood mood = entity.getMood();
-        Tracker tracker = this.trackers.computeIfAbsent(entity, e -> new Tracker(mood, entity.tickCount, state.ageInTicks));
+        Tracker tracker = this.trackers.get(entity, e -> new Tracker(mood, entity.tickCount, state.ageInTicks));
         if (tracker.mood != mood) {
             tracker.previous = tracker.mood;
-            tracker.previousTimeAtSwitch = entity.tickCount - tracker.moodStartTick;
+            tracker.previousTimeAtSwitch = Math.max(0, entity.tickCount - tracker.moodStartTick);
             tracker.mood = mood;
             tracker.moodStartTick = entity.tickCount;
         }

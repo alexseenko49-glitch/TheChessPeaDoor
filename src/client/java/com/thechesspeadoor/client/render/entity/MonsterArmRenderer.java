@@ -6,8 +6,6 @@ import com.thechesspeadoor.client.render.ModModelLayers;
 import com.thechesspeadoor.client.render.model.MonsterArmModel;
 import com.thechesspeadoor.client.render.state.MonsterArmRenderState;
 import com.thechesspeadoor.entity.MonsterArmEntity;
-import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
@@ -30,7 +28,7 @@ public class MonsterArmRenderer extends MobRenderer<MonsterArmEntity, MonsterArm
     };
     private static final int MIN_BLOCK_LIGHT = 7;
 
-    private final Map<MonsterArmEntity, float[]> grabEase = new WeakHashMap<>();
+    private final EntityTrackers<MonsterArmEntity, float[]> grabEase = new EntityTrackers<>();
 
     public MonsterArmRenderer(EntityRendererProvider.Context context) {
         super(context, new MonsterArmModel(context.bakeLayer(ModModelLayers.MONSTER_ARM)), 0.25F);
@@ -56,7 +54,7 @@ public class MonsterArmRenderer extends MobRenderer<MonsterArmEntity, MonsterArm
         state.armPitch = Mth.lerp(partialTick, entity.xRotO, entity.getXRot());
         state.seed = (entity.getId() * 7919) % 1000;
         // ease the claw open/closed instead of snapping (about 4 ticks)
-        float[] ease = this.grabEase.computeIfAbsent(entity, e -> new float[] {0.0F, state.ageInTicks});
+        float[] ease = this.grabEase.get(entity, e -> new float[] {0.0F, state.ageInTicks});
         float dt = Mth.clamp(state.ageInTicks - ease[1], 0.0F, 5.0F);
         ease[1] = state.ageInTicks;
         ease[0] += ((entity.isGrabbing() ? 1.0F : 0.0F) - ease[0]) * Math.min(1.0F, dt * 0.3F);

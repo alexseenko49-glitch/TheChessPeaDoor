@@ -158,7 +158,7 @@ public abstract class MinerModel<S extends MinerRenderState> extends ChessPieceM
     /** Trampoline landing: a deep squash that bounces back and wobbles out ("boing"). */
     private void land(S s) {
         float k = s.sinceLand;
-        if (k < 14.0F && !s.airborne) {
+        if (k >= 0.0F && k < 14.0F && !s.airborne) {
             float decay = (float) Math.exp(-k / 4.0F);
             float wobble = Mth.cos(k * 1.3F) * decay;
             squash(1.0F - 0.28F * wobble);

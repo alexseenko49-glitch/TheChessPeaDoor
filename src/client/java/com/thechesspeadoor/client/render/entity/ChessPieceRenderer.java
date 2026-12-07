@@ -6,8 +6,6 @@ import com.thechesspeadoor.client.render.model.PoseBlender;
 import com.thechesspeadoor.client.render.state.ChessPieceRenderState;
 import com.thechesspeadoor.entity.piece.AbstractChessPieceEntity;
 import com.thechesspeadoor.entity.piece.PieceAction;
-import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.LivingEntityEmissiveLayer;
@@ -24,7 +22,7 @@ public abstract class ChessPieceRenderer<T extends AbstractChessPieceEntity, S e
     private final Identifier texture;
     private final Identifier eyesTexture;
     private final Identifier glowTexture;
-    private final Map<AbstractChessPieceEntity, Tracker> trackers = new WeakHashMap<>();
+    private final EntityTrackers<AbstractChessPieceEntity, Tracker> trackers = new EntityTrackers<>();
 
     protected ChessPieceRenderer(EntityRendererProvider.Context context, M model, float shadowRadius, String name) {
         this(context, model, shadowRadius, "piece", name);
@@ -61,10 +59,10 @@ public abstract class ChessPieceRenderer<T extends AbstractChessPieceEntity, S e
     public void extractRenderState(T entity, S state, float partialTick) {
         super.extractRenderState(entity, state, partialTick);
         PieceAction action = entity.getAction();
-        Tracker tracker = this.trackers.computeIfAbsent(entity, e -> new Tracker(action, entity.tickCount, entity.onGround()));
+        Tracker tracker = this.trackers.get(entity, e -> new Tracker(action, entity.tickCount, entity.onGround()));
         if (tracker.action != action) {
             tracker.previous = tracker.action;
-            tracker.previousTimeAtSwitch = entity.tickCount - tracker.actionStartTick;
+            tracker.previousTimeAtSwitch = Math.max(0, entity.tickCount - tracker.actionStartTick);
             tracker.action = action;
             tracker.actionStartTick = entity.tickCount;
         }

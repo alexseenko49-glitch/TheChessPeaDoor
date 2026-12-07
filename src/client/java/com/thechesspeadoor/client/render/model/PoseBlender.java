@@ -53,6 +53,17 @@ public final class PoseBlender {
         }
     }
 
+    /** True when every transform value of every part is a finite number. */
+    public static boolean allFinite(List<ModelPart> parts) {
+        for (ModelPart p : parts) {
+            float sum = p.x + p.y + p.z + p.xRot + p.yRot + p.zRot + p.xScale + p.yScale + p.zScale;
+            if (!Float.isFinite(sum)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** Hermite smoothstep of x clamped to 0..1. */
     public static float smooth(float x) {
         float c = Mth.clamp(x, 0.0F, 1.0F);

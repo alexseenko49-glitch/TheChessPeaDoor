@@ -50,7 +50,7 @@ public class MinerRenderer<T extends AbstractChessPieceEntity, M extends MinerMo
 
     @Override
     protected void extractPiece(T entity, MinerRenderState state, float partialTick, Tracker tracker) {
-        state.sinceLand = entity.tickCount - tracker.landTick() + partialTick;
+        state.sinceLand = Math.max(0.0F, entity.tickCount - tracker.landTick() + partialTick);
         float lieTarget = state.action == PieceAction.CRASHED ? 1.0F : 0.0F;
         state.lie = tracker.ease(lieTarget, lieTarget > tracker.smoothed ? 0.35F : 0.12F);
         int step = (int) ((state.ageInTicks + state.seed) / 4.0F);

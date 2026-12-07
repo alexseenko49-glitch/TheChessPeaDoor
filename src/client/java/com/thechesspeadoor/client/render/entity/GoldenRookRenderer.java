@@ -5,8 +5,6 @@ import com.thechesspeadoor.client.render.ModModelLayers;
 import com.thechesspeadoor.client.render.model.GoldenRookModel;
 import com.thechesspeadoor.client.render.state.GoldenRookRenderState;
 import com.thechesspeadoor.entity.creature.GoldenRookEntity;
-import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.LivingEntityEmissiveLayer;
@@ -28,7 +26,7 @@ public class GoldenRookRenderer extends MobRenderer<GoldenRookEntity, GoldenRook
             TheChessPeaDoor.id("textures/entity/golden_rook/golden_rook_sparkle_1.png"),
             TheChessPeaDoor.id("textures/entity/golden_rook/golden_rook_sparkle_2.png")};
 
-    private final Map<GoldenRookEntity, Tracker> trackers = new WeakHashMap<>();
+    private final EntityTrackers<GoldenRookEntity, Tracker> trackers = new EntityTrackers<>();
 
     public GoldenRookRenderer(EntityRendererProvider.Context context) {
         super(context, new GoldenRookModel(context.bakeLayer(ModModelLayers.GOLDEN_ROOK)), 0.6F);
@@ -53,7 +51,7 @@ public class GoldenRookRenderer extends MobRenderer<GoldenRookEntity, GoldenRook
     @Override
     public void extractRenderState(GoldenRookEntity entity, GoldenRookRenderState state, float partialTick) {
         super.extractRenderState(entity, state, partialTick);
-        Tracker tr = this.trackers.computeIfAbsent(entity, e -> new Tracker(state.ageInTicks));
+        Tracker tr = this.trackers.get(entity, e -> new Tracker(state.ageInTicks));
         float dt = Mth.clamp(state.ageInTicks - tr.lastAge, 0.0F, 5.0F);
         tr.lastAge = state.ageInTicks;
         boolean bartering = entity.isBartering();

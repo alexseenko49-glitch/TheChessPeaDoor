@@ -8,8 +8,6 @@ import com.thechesspeadoor.client.render.model.PoseBlender;
 import com.thechesspeadoor.client.render.state.ChessMonsterRenderState;
 import com.thechesspeadoor.entity.ChessMonsterEntity;
 import com.thechesspeadoor.entity.MonsterPhase;
-import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.LivingEntityEmissiveLayer;
@@ -50,7 +48,7 @@ public class ChessMonsterRenderer extends MobRenderer<ChessMonsterEntity, ChessM
             MonsterPhase.PETRIFYING, MonsterPhase.EMERGING);
 
     /** Per-entity memory (previous phase, countdown changes) for smooth transitions. */
-    private final Map<ChessMonsterEntity, Tracker> trackers = new WeakHashMap<>();
+    private final EntityTrackers<ChessMonsterEntity, Tracker> trackers = new EntityTrackers<>();
 
     public ChessMonsterRenderer(EntityRendererProvider.Context context) {
         super(context, new ChessMonsterModel(context.bakeLayer(ModModelLayers.CHESS_MONSTER)), 0.55F);
@@ -81,10 +79,10 @@ public class ChessMonsterRenderer extends MobRenderer<ChessMonsterEntity, ChessM
         float phaseTime = entity.getPhaseTicks() + partialTick;
         int countdown = entity.getCountdown();
 
-        Tracker tracker = this.trackers.computeIfAbsent(entity, e -> new Tracker(phase, countdown, entity.tickCount));
+        Tracker tracker = this.trackers.get(entity, e -> new Tracker(phase, countdown, entity.tickCount));
         if (tracker.phase != phase) {
             tracker.previous = tracker.phase;
-            tracker.previousTimeAtSwitch = entity.tickCount - tracker.phaseStartTick;
+            tracker.previousTimeAtSwitch = Math.max(0, entity.tickCount - tracker.phaseStartTick);
             tracker.phase = phase;
             tracker.phaseStartTick = entity.tickCount;
         }
