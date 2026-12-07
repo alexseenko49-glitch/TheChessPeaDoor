@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "thechesspeadoor:chess_stone",
+    "thechesspeadoor:chess_dirt",
+    "thechesspeadoor:chess_grass_block"
+  ]
+}

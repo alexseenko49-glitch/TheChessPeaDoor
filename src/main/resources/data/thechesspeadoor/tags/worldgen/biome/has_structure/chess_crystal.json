@@ -1,4 +1,5 @@
 {
+  "replace": false,
   "values": [
     "#minecraft:is_forest",
     "#minecraft:is_taiga",
@@ -11,6 +12,8 @@
     "minecraft:desert",
     "minecraft:windswept_hills",
     "minecraft:windswept_gravelly_hills",
-    "minecraft:dark_forest"
+    "minecraft:dark_forest",
+    "thechesspeadoor:chess_wastes",
+    "thechesspeadoor:chess_forest"
   ]
 }

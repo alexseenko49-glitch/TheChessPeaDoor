@@ -1,0 +1,160 @@
+{
+  "attributes": {
+    "minecraft:audio/background_music": {
+      "default": {
+        "max_delay": 9000,
+        "min_delay": 2400,
+        "replace_current_music": true,
+        "sound": "thechesspeadoor:music.chess_realm"
+      }
+    },
+    "minecraft:visual/fog_color": "#4b3a66",
+    "minecraft:visual/sky_color": "#5a4380",
+    "minecraft:visual/water_fog_color": "#1c1028",
+    "minecraft:visual/ambient_particles": [
+      {
+        "particle": {
+          "type": "thechesspeadoor:void_mote"
+        },
+        "probability": 0.002
+      }
+    ]
+  },
+  "carvers": [
+    "minecraft:cave",
+    "minecraft:cave_extra_underground",
+    "minecraft:canyon"
+  ],
+  "downfall": 0.3,
+  "effects": {
+    "dry_foliage_color": "#3a2f3f",
+    "foliage_color": "#5d3f6e",
+    "grass_color": "#8c7aa8",
+    "water_color": "#5b3f8f"
+  },
+  "features": [
+    [],
+    [
+      "minecraft:lake_lava_underground"
+    ],
+    [],
+    [],
+    [],
+    [],
+    [
+      "thechesspeadoor:ore_rookite",
+      "thechesspeadoor:ore_rookite_buried",
+      "minecraft:ore_coal_upper",
+      "minecraft:ore_coal_lower",
+      "minecraft:ore_iron_middle",
+      "minecraft:ore_iron_small",
+      "minecraft:ore_gold",
+      "minecraft:ore_redstone",
+      "minecraft:ore_diamond",
+      "minecraft:disk_clay"
+    ],
+    [],
+    [
+      "minecraft:spring_water"
+    ],
+    [
+      "thechesspeadoor:trees_chess_plains",
+      "thechesspeadoor:patch_grass_chess",
+      "thechesspeadoor:flower_chess"
+    ],
+    []
+  ],
+  "has_precipitation": false,
+  "spawn_costs": {},
+  "spawners": {
+    "ambient": [],
+    "axolotls": [],
+    "creature": [
+      {
+        "type": "thechesspeadoor:golden_rook",
+        "maxCount": 2,
+        "minCount": 1,
+        "weight": 10
+      }
+    ],
+    "misc": [],
+    "monster": [
+      {
+        "type": "thechesspeadoor:pawn",
+        "maxCount": 4,
+        "minCount": 2,
+        "weight": 40
+      },
+      {
+        "type": "thechesspeadoor:knight",
+        "maxCount": 2,
+        "minCount": 1,
+        "weight": 18
+      },
+      {
+        "type": "thechesspeadoor:bishop",
+        "maxCount": 2,
+        "minCount": 1,
+        "weight": 14
+      },
+      {
+        "type": "thechesspeadoor:rook",
+        "maxCount": 1,
+        "minCount": 1,
+        "weight": 12
+      },
+      {
+        "type": "thechesspeadoor:queen",
+        "maxCount": 1,
+        "minCount": 1,
+        "weight": 4
+      },
+      {
+        "type": "thechesspeadoor:king",
+        "maxCount": 1,
+        "minCount": 1,
+        "weight": 2
+      },
+      {
+        "type": "thechesspeadoor:pawn_miner",
+        "maxCount": 2,
+        "minCount": 1,
+        "weight": 16
+      },
+      {
+        "type": "thechesspeadoor:diamond_rook_miner",
+        "maxCount": 1,
+        "minCount": 1,
+        "weight": 4
+      },
+      {
+        "type": "thechesspeadoor:golden_knight_miner",
+        "maxCount": 1,
+        "minCount": 1,
+        "weight": 4
+      },
+      {
+        "type": "thechesspeadoor:copper_bishop_miner",
+        "maxCount": 1,
+        "minCount": 1,
+        "weight": 4
+      },
+      {
+        "type": "thechesspeadoor:chess_spider",
+        "maxCount": 2,
+        "minCount": 1,
+        "weight": 18
+      },
+      {
+        "type": "thechesspeadoor:diamond_bird",
+        "maxCount": 1,
+        "minCount": 1,
+        "weight": 5
+      }
+    ],
+    "underground_water_creature": [],
+    "water_ambient": [],
+    "water_creature": []
+  },
+  "temperature": 0.6
+}

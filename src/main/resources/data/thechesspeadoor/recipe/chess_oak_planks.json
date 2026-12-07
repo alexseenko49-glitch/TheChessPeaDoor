@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "planks",
+  "ingredients": [
+    "#thechesspeadoor:chess_oak_logs"
+  ],
+  "result": {
+    "count": 4,
+    "id": "thechesspeadoor:chess_oak_planks"
+  }
+}

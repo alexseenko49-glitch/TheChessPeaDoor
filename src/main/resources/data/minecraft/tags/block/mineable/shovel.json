@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "thechesspeadoor:infected_ground",
-    "thechesspeadoor:chess_glue"
+    "thechesspeadoor:chess_glue",
+    "thechesspeadoor:chess_grass_block",
+    "thechesspeadoor:chess_dirt"
   ]
 }

@@ -129,7 +129,96 @@ public final class ModBlocks {
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).strength(1.0F, 3.0F).speedFactor(0.4F)
                     .jumpFactor(0.5F).sound(GLUE_SOUND));
 
+    // ---------------------------------------------------------------- v4 Chess Realm surface (ARCHITECTURE.md section 28)
+
+    public static final Block CHESS_GRASS_BLOCK = register("chess_grass_block", Block::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(0.6F).sound(SoundType.GRASS));
+
+    public static final Block CHESS_DIRT = register("chess_dirt", Block::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(0.5F).sound(SoundType.ROOTED_DIRT));
+
+    public static final Block CHESS_STONE = register("chess_stone", Block::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).instrument(NoteBlockInstrument.BASEDRUM)
+                    .strength(1.5F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.STONE));
+
+    public static final Block CHESS_TILES = register("chess_tiles", Block::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).instrument(NoteBlockInstrument.BASEDRUM)
+                    .strength(2.0F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.POLISHED_DEEPSLATE));
+
+    /** The oak-log ring portal to/from the realm (no item; created by pouring water into the ring). */
+    public static final Block CHESS_PORTAL = registerNoItem("chess_portal", com.thechesspeadoor.block.ChessPortalBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).noCollision().strength(-1.0F, 3600000.0F)
+                    .noLootTable().sound(SoundType.GLASS).lightLevel(s -> 11).pushReaction(PushReaction.BLOCK)
+                    .isValidSpawn((s, l, p, t) -> false));
+
+    // ---------------------------------------------------------------- v4 Chess Oak (ARCHITECTURE.md section 29)
+
+    public static final Block CHESS_OAK_LOG = register("chess_oak_log", net.minecraft.world.level.block.RotatedPillarBlock::new,
+            log(MapColor.COLOR_BLACK));
+    public static final Block CHESS_OAK_WOOD = register("chess_oak_wood", net.minecraft.world.level.block.RotatedPillarBlock::new,
+            log(MapColor.COLOR_BLACK));
+    public static final Block STRIPPED_CHESS_OAK_LOG = register("stripped_chess_oak_log", net.minecraft.world.level.block.RotatedPillarBlock::new,
+            log(MapColor.QUARTZ));
+    public static final Block STRIPPED_CHESS_OAK_WOOD = register("stripped_chess_oak_wood", net.minecraft.world.level.block.RotatedPillarBlock::new,
+            log(MapColor.QUARTZ));
+    public static final Block CHESS_OAK_PLANKS = register("chess_oak_planks", Block::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).instrument(NoteBlockInstrument.BASS).strength(2.0F, 3.0F)
+                    .sound(SoundType.WOOD).ignitedByLava());
+    public static final Block CHESS_OAK_LEAVES = register("chess_oak_leaves",
+            p -> new net.minecraft.world.level.block.UntintedParticleLeavesBlock(0.01F,
+                    net.minecraft.core.particles.ParticleTypes.PALE_OAK_LEAVES, p),
+            net.minecraft.world.level.block.Blocks.leavesProperties(SoundType.GRASS).mapColor(MapColor.COLOR_PURPLE));
+    public static final Block CHESS_OAK_SAPLING = register("chess_oak_sapling",
+            p -> new net.minecraft.world.level.block.SaplingBlock(com.thechesspeadoor.world.ChessOakGrower.CHESS_OAK, p),
+            BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).noCollision().randomTicks().instabreak()
+                    .sound(SoundType.GRASS).pushReaction(PushReaction.DESTROY));
+    public static final Block CHESS_OAK_STAIRS = register("chess_oak_stairs",
+            p -> new net.minecraft.world.level.block.StairBlock(CHESS_OAK_PLANKS.defaultBlockState(), p),
+            BlockBehaviour.Properties.ofFullCopy(CHESS_OAK_PLANKS));
+    public static final Block CHESS_OAK_SLAB = register("chess_oak_slab", net.minecraft.world.level.block.SlabBlock::new,
+            BlockBehaviour.Properties.ofFullCopy(CHESS_OAK_PLANKS));
+    public static final Block CHESS_OAK_FENCE = register("chess_oak_fence", net.minecraft.world.level.block.FenceBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).forceSolidOn().instrument(NoteBlockInstrument.BASS)
+                    .strength(2.0F, 3.0F).sound(SoundType.WOOD).ignitedByLava());
+    public static final Block CHESS_OAK_FENCE_GATE = register("chess_oak_fence_gate",
+            p -> new net.minecraft.world.level.block.FenceGateBlock(net.minecraft.world.level.block.state.properties.WoodType.OAK, p),
+            BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).forceSolidOn().instrument(NoteBlockInstrument.BASS)
+                    .strength(2.0F, 3.0F).ignitedByLava());
+    public static final Block CHESS_OAK_DOOR = register("chess_oak_door",
+            p -> new net.minecraft.world.level.block.DoorBlock(net.minecraft.world.level.block.state.properties.BlockSetType.OAK, p),
+            BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).instrument(NoteBlockInstrument.BASS).strength(3.0F)
+                    .noOcclusion().ignitedByLava().pushReaction(PushReaction.DESTROY),
+            net.minecraft.world.item.DoubleHighBlockItem::new, false);
+    public static final Block CHESS_OAK_TRAPDOOR = register("chess_oak_trapdoor",
+            p -> new net.minecraft.world.level.block.TrapDoorBlock(net.minecraft.world.level.block.state.properties.BlockSetType.OAK, p),
+            BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).instrument(NoteBlockInstrument.BASS).strength(3.0F)
+                    .noOcclusion().isValidSpawn((s, l, p, t) -> false).ignitedByLava());
+    public static final Block CHESS_OAK_BUTTON = register("chess_oak_button",
+            p -> new net.minecraft.world.level.block.ButtonBlock(net.minecraft.world.level.block.state.properties.BlockSetType.OAK, 30, p),
+            net.minecraft.world.level.block.Blocks.buttonProperties());
+    public static final Block CHESS_OAK_PRESSURE_PLATE = register("chess_oak_pressure_plate",
+            p -> new net.minecraft.world.level.block.PressurePlateBlock(net.minecraft.world.level.block.state.properties.BlockSetType.OAK, p),
+            BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).forceSolidOn().instrument(NoteBlockInstrument.BASS)
+                    .noCollision().strength(0.5F).ignitedByLava().pushReaction(PushReaction.DESTROY));
+
+    // ---------------------------------------------------------------- v4 Rookite (ARCHITECTURE.md section 30)
+
+    public static final Block ROOKITE_ORE = register("rookite_ore",
+            p -> new net.minecraft.world.level.block.DropExperienceBlock(net.minecraft.util.valueproviders.UniformInt.of(4, 8), p),
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).instrument(NoteBlockInstrument.BASEDRUM)
+                    .strength(4.5F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.DEEPSLATE),
+            BlockItem::new, true);
+    public static final Block ROOKITE_BLOCK = register("rookite_block", Block::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).instrument(NoteBlockInstrument.IRON_XYLOPHONE)
+                    .strength(50.0F, 1200.0F).requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK),
+            BlockItem::new, true);
+
     private ModBlocks() {}
+
+    private static BlockBehaviour.Properties log(MapColor color) {
+        return BlockBehaviour.Properties.of().mapColor(color).instrument(NoteBlockInstrument.BASS).strength(2.0F)
+                .sound(SoundType.WOOD).ignitedByLava();
+    }
 
     private static BlockBehaviour.Properties glass() {
         return BlockBehaviour.Properties.of().instrument(NoteBlockInstrument.HAT).sound(SoundType.GLASS).noOcclusion()
@@ -138,13 +227,24 @@ public final class ModBlocks {
     }
 
     public static Block register(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties props) {
-        ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, TheChessPeaDoor.id(name));
-        Block block = Registry.register(BuiltInRegistries.BLOCK, key, factory.apply(props.setId(key)));
+        return register(name, factory, props, BlockItem::new, false);
+    }
+
+    /** Registers a block and its item ({@code itemFactory}, e.g. a double-high door item; optionally fire-resistant). */
+    public static Block register(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties props,
+            java.util.function.BiFunction<Block, Item.Properties, Item> itemFactory, boolean fireResistant) {
+        Block block = registerNoItem(name, factory, props);
         ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, TheChessPeaDoor.id(name));
-        Registry.register(BuiltInRegistries.ITEM, itemKey,
-                new BlockItem(block, new Item.Properties().setId(itemKey).useBlockDescriptionPrefix()));
+        Item.Properties ip = new Item.Properties().setId(itemKey).useBlockDescriptionPrefix();
+        if (fireResistant) ip = ip.fireResistant();
+        Registry.register(BuiltInRegistries.ITEM, itemKey, itemFactory.apply(block, ip));
         ALL.add(block);
         return block;
+    }
+
+    public static Block registerNoItem(String name, Function<BlockBehaviour.Properties, Block> factory, BlockBehaviour.Properties props) {
+        ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, TheChessPeaDoor.id(name));
+        return Registry.register(BuiltInRegistries.BLOCK, key, factory.apply(props.setId(key)));
     }
 
     public static void init() {}

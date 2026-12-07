@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "rookite_ingot",
+  "key": {
+    "#": "thechesspeadoor:rookite_nugget"
+  },
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "result": {
+    "count": 1,
+    "id": "thechesspeadoor:rookite_ingot"
+  }
+}

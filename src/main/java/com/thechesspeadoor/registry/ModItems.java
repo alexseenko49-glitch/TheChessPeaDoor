@@ -110,6 +110,77 @@ public final class ModItems {
     public static final Item DIAMOND_BIRD_SPAWN_EGG = registerEgg("diamond_bird_spawn_egg", ModEntities.DIAMOND_BIRD);
     public static final Item CHESS_SPIDER_SPAWN_EGG = registerEgg("chess_spider_spawn_egg", ModEntities.CHESS_SPIDER);
 
+    // ---------------------------------------------------------------- v4
+    public static final Item PAWN_MINER_SPAWN_EGG = registerEgg("pawn_miner_spawn_egg", ModEntities.PAWN_MINER);
+    public static final Item GOLDEN_ROOK_SPAWN_EGG = registerEgg("golden_rook_spawn_egg", ModEntities.GOLDEN_ROOK);
+
+    // ---------------------------------------------------------------- v4 Rookite (ARCHITECTURE.md section 30)
+
+    public static final net.minecraft.tags.TagKey<Block> INCORRECT_FOR_ROOKITE_TOOL =
+            net.minecraft.tags.TagKey.create(Registries.BLOCK, TheChessPeaDoor.id("incorrect_for_rookite_tool"));
+    public static final net.minecraft.tags.TagKey<Item> ROOKITE_TOOL_MATERIALS =
+            net.minecraft.tags.TagKey.create(Registries.ITEM, TheChessPeaDoor.id("rookite_tool_materials"));
+    public static final net.minecraft.tags.TagKey<Item> REPAIRS_ROOKITE_ARMOR =
+            net.minecraft.tags.TagKey.create(Registries.ITEM, TheChessPeaDoor.id("repairs_rookite_armor"));
+
+    /** Better than netherite (2031 / 9 / +4 / 15): durability 2600, speed 10, +5 attack bonus, enchantability 18. */
+    public static final ToolMaterial ROOKITE_TOOL_MATERIAL = new ToolMaterial(INCORRECT_FOR_ROOKITE_TOOL, 2600, 10.0F, 5.0F, 18,
+            ROOKITE_TOOL_MATERIALS);
+
+    public static final ResourceKey<EquipmentAsset> ROOKITE_EQUIPMENT_ASSET =
+            ResourceKey.create(EquipmentAssets.ROOT_ID, TheChessPeaDoor.id("rookite"));
+
+    /** Netherite is 3/6/8/3 (boots/leggings/chest/helmet), toughness 3, knockback resistance 0.1, factor 37. */
+    public static final ArmorMaterial ROOKITE_ARMOR_MATERIAL = new ArmorMaterial(42, defense(4, 7, 9, 4, 20), 18,
+            SoundEvents.ARMOR_EQUIP_NETHERITE, 4.0F, 0.15F, REPAIRS_ROOKITE_ARMOR, ROOKITE_EQUIPMENT_ASSET);
+
+    public static final Item RAW_ROOKITE = register("raw_rookite", Item::new, new Item.Properties().fireResistant());
+    public static final Item ROOKITE_INGOT = register("rookite_ingot", Item::new, new Item.Properties().fireResistant().rarity(Rarity.RARE));
+    public static final Item ROOKITE_NUGGET = register("rookite_nugget", Item::new, new Item.Properties().fireResistant());
+
+    /** 9 attack damage (1 + 5 + 3), netherite sword: 8. */
+    public static final Item ROOKITE_SWORD = register("rookite_sword", Item::new,
+            new Item.Properties().sword(ROOKITE_TOOL_MATERIAL, 3.0F, -2.4F).fireResistant().rarity(Rarity.RARE));
+    public static final Item ROOKITE_PICKAXE = register("rookite_pickaxe", Item::new,
+            new Item.Properties().pickaxe(ROOKITE_TOOL_MATERIAL, 1.0F, -2.8F).fireResistant().rarity(Rarity.RARE));
+    public static final Item ROOKITE_AXE = register("rookite_axe",
+            p -> new net.minecraft.world.item.AxeItem(ROOKITE_TOOL_MATERIAL, 5.0F, -3.0F, p),
+            new Item.Properties().fireResistant().rarity(Rarity.RARE));
+    public static final Item ROOKITE_SHOVEL = register("rookite_shovel",
+            p -> new net.minecraft.world.item.ShovelItem(ROOKITE_TOOL_MATERIAL, 1.5F, -3.0F, p),
+            new Item.Properties().fireResistant().rarity(Rarity.RARE));
+    public static final Item ROOKITE_HOE = register("rookite_hoe",
+            p -> new net.minecraft.world.item.HoeItem(ROOKITE_TOOL_MATERIAL, -5.0F, 0.0F, p),
+            new Item.Properties().fireResistant().rarity(Rarity.RARE));
+
+    public static final Item ROOKITE_HELMET = register("rookite_helmet", Item::new,
+            new Item.Properties().humanoidArmor(ROOKITE_ARMOR_MATERIAL, ArmorType.HELMET).fireResistant().rarity(Rarity.RARE));
+    public static final Item ROOKITE_CHESTPLATE = register("rookite_chestplate", Item::new,
+            new Item.Properties().humanoidArmor(ROOKITE_ARMOR_MATERIAL, ArmorType.CHESTPLATE).fireResistant().rarity(Rarity.RARE));
+    public static final Item ROOKITE_LEGGINGS = register("rookite_leggings", Item::new,
+            new Item.Properties().humanoidArmor(ROOKITE_ARMOR_MATERIAL, ArmorType.LEGGINGS).fireResistant().rarity(Rarity.RARE));
+    public static final Item ROOKITE_BOOTS = register("rookite_boots", Item::new,
+            new Item.Properties().humanoidArmor(ROOKITE_ARMOR_MATERIAL, ArmorType.BOOTS).fireResistant().rarity(Rarity.RARE));
+
+    /** Rookite shield: like the rook shield but 1200 durability, stronger block, fire-resistant. */
+    public static final Item ROOKITE_SHIELD = register("rookite_shield", ShieldItem::new, new Item.Properties()
+            .durability(1200)
+            .repairable(ROOKITE_TOOL_MATERIALS)
+            .equippableUnswappable(EquipmentSlot.OFFHAND)
+            .fireResistant()
+            .rarity(Rarity.RARE)
+            .component(DataComponents.BLOCKS_ATTACKS, new BlocksAttacks(0.2F, 0.8F,
+                    List.of(new BlocksAttacks.DamageReduction(90.0F, Optional.empty(), 0.0F, 1.0F)),
+                    new BlocksAttacks.ItemDamageFunction(3.0F, 1.0F, 1.0F),
+                    Optional.of(DamageTypeTags.BYPASSES_SHIELD),
+                    Optional.of(SoundEvents.SHIELD_BLOCK),
+                    Optional.of(SoundEvents.SHIELD_BREAK)))
+            .component(DataComponents.BREAK_SOUND, SoundEvents.SHIELD_BREAK)
+            .attributes(ItemAttributeModifiers.builder()
+                    .add(Attributes.KNOCKBACK_RESISTANCE, new AttributeModifier(TheChessPeaDoor.id("rookite_shield"), 0.5,
+                            AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.HAND)
+                    .build()));
+
     /** The Chess Cannon: fires a cleansing light shot (ARCHITECTURE.md section 24). */
     public static final Item CHESS_CANNON = register("chess_cannon", com.thechesspeadoor.item.ChessCannonItem::new,
             new Item.Properties().durability(256).repairable(ItemTags.IRON_TOOL_MATERIALS).enchantable(1).rarity(Rarity.RARE));
@@ -157,6 +228,8 @@ public final class ModItems {
                     output.accept(COPPER_BISHOP_MINER_SPAWN_EGG);
                     output.accept(DIAMOND_BIRD_SPAWN_EGG);
                     output.accept(CHESS_SPIDER_SPAWN_EGG);
+                    output.accept(PAWN_MINER_SPAWN_EGG);
+                    output.accept(GOLDEN_ROOK_SPAWN_EGG);
                     output.accept(CHESS_CANNON);
                     output.accept(KNIGHT_HELMET);
                     output.accept(KNIGHT_CHESTPLATE);
@@ -166,6 +239,19 @@ public final class ModItems {
                     output.accept(BISHOP_SWORD);
                     output.accept(KING_PICKAXE);
                     output.accept(QUEEN_TRIBOW);
+                    output.accept(RAW_ROOKITE);
+                    output.accept(ROOKITE_INGOT);
+                    output.accept(ROOKITE_NUGGET);
+                    output.accept(ROOKITE_SWORD);
+                    output.accept(ROOKITE_PICKAXE);
+                    output.accept(ROOKITE_AXE);
+                    output.accept(ROOKITE_SHOVEL);
+                    output.accept(ROOKITE_HOE);
+                    output.accept(ROOKITE_HELMET);
+                    output.accept(ROOKITE_CHESTPLATE);
+                    output.accept(ROOKITE_LEGGINGS);
+                    output.accept(ROOKITE_BOOTS);
+                    output.accept(ROOKITE_SHIELD);
                     for (ItemStack doc : LabDocuments.all()) output.accept(doc);
                     for (Block b : ModBlocks.ALL) output.accept(b);
                 })

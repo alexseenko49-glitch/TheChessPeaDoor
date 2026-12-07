@@ -11,6 +11,10 @@
     "thechesspeadoor:generator_hatch",
     "thechesspeadoor:infected_stone",
     "thechesspeadoor:chess_crystal",
-    "thechesspeadoor:chess_crystal_core"
+    "thechesspeadoor:chess_crystal_core",
+    "thechesspeadoor:chess_stone",
+    "thechesspeadoor:chess_tiles",
+    "thechesspeadoor:rookite_ore",
+    "thechesspeadoor:rookite_block"
   ]
 }

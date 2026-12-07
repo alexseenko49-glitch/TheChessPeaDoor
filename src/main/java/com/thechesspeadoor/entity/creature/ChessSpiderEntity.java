@@ -392,7 +392,8 @@ public class ChessSpiderEntity extends Monster {
     public static boolean checkSpiderSpawnRules(EntityType<ChessSpiderEntity> type, net.minecraft.world.level.ServerLevelAccessor level,
                                                 net.minecraft.world.entity.EntitySpawnReason reason, BlockPos pos,
                                                 net.minecraft.util.RandomSource random) {
-        if (reason == net.minecraft.world.entity.EntitySpawnReason.NATURAL && pos.getY() > level.getSeaLevel() - 8) return false;
+        if (reason == net.minecraft.world.entity.EntitySpawnReason.NATURAL && pos.getY() > level.getSeaLevel() - 8
+                && !com.thechesspeadoor.world.ChessRealm.isRealm(level.getLevel())) return false; // v4: anywhere in the realm
         return checkMonsterSpawnRules(type, level, reason, pos, random);
     }
 }

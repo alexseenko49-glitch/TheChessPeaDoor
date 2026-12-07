@@ -39,6 +39,27 @@ public final class ModSpawns {
         SpawnPlacements.register(ModEntities.COPPER_BISHOP_MINER, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 Monster::checkMonsterSpawnRules);
 
+        // v4: the chess pieces themselves spawn naturally only in the Chess Realm (its biomes list them)
+        SpawnPlacements.register(ModEntities.PAWN, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                Monster::checkMonsterSpawnRules);
+        SpawnPlacements.register(ModEntities.KNIGHT, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                Monster::checkMonsterSpawnRules);
+        SpawnPlacements.register(ModEntities.BISHOP, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                Monster::checkMonsterSpawnRules);
+        SpawnPlacements.register(ModEntities.ROOK, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                Monster::checkMonsterSpawnRules);
+        SpawnPlacements.register(ModEntities.QUEEN, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                Monster::checkMonsterSpawnRules);
+        SpawnPlacements.register(ModEntities.KING, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                Monster::checkMonsterSpawnRules);
+        SpawnPlacements.register(ModEntities.GOLDEN_ROOK, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.thechesspeadoor.entity.creature.GoldenRookEntity::checkGoldenRookSpawnRules);
+
+        // v4: the pawn miner digs through overworld caves even without infection (dark, below y 40, rare)
+        SpawnPlacements.register(ModEntities.PAWN_MINER, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                com.thechesspeadoor.entity.miner.PawnMinerEntity::checkPawnMinerSpawnRules);
+        BiomeModifications.addSpawn(BiomeSelectors.foundInOverworld(), MobCategory.MONSTER, ModEntities.PAWN_MINER, 6, 1, 2);
+
         BiomeModifications.addSpawn(BiomeSelectors.foundInOverworld(), MobCategory.MONSTER, ModEntities.CHESS_SPIDER, 12, 1, 2);
         BiomeModifications.addSpawn(BiomeSelectors.tag(BiomeTags.IS_MOUNTAIN), MobCategory.MONSTER, ModEntities.DIAMOND_BIRD, 4, 1, 1);
 

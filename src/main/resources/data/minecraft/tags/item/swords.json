@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "thechesspeadoor:bishop_sword"
+    "thechesspeadoor:bishop_sword",
+    "thechesspeadoor:rookite_sword"
   ]
 }
