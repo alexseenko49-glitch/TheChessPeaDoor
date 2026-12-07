@@ -81,14 +81,16 @@ public final class MinerSpawning {
     }
 
     public static boolean isMiner(Object e) {
-        return e instanceof DiamondRookMinerEntity || e instanceof GoldenKnightMinerEntity || e instanceof CopperBishopMinerEntity;
+        return e instanceof DiamondRookMinerEntity || e instanceof GoldenKnightMinerEntity || e instanceof CopperBishopMinerEntity
+                || e instanceof com.thechesspeadoor.entity.miner.PawnMinerEntity;
     }
 
     private static EntityType<? extends Mob> randomType(ServerLevel level) {
-        return switch (level.random.nextInt(3)) {
+        return switch (level.random.nextInt(5)) {
             case 0 -> ModEntities.DIAMOND_ROOK_MINER;
             case 1 -> ModEntities.GOLDEN_KNIGHT_MINER;
-            default -> ModEntities.COPPER_BISHOP_MINER;
+            case 2 -> ModEntities.COPPER_BISHOP_MINER;
+            default -> ModEntities.PAWN_MINER; // v4: the pawn miners are the most common
         };
     }
 

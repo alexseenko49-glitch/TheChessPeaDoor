@@ -110,6 +110,10 @@ public final class ModItems {
     public static final Item DIAMOND_BIRD_SPAWN_EGG = registerEgg("diamond_bird_spawn_egg", ModEntities.DIAMOND_BIRD);
     public static final Item CHESS_SPIDER_SPAWN_EGG = registerEgg("chess_spider_spawn_egg", ModEntities.CHESS_SPIDER);
 
+    // ---------------------------------------------------------------- v4
+    public static final Item PAWN_MINER_SPAWN_EGG = registerEgg("pawn_miner_spawn_egg", ModEntities.PAWN_MINER);
+    public static final Item GOLDEN_ROOK_SPAWN_EGG = registerEgg("golden_rook_spawn_egg", ModEntities.GOLDEN_ROOK);
+
     /** The Chess Cannon: fires a cleansing light shot (ARCHITECTURE.md section 24). */
     public static final Item CHESS_CANNON = register("chess_cannon", com.thechesspeadoor.item.ChessCannonItem::new,
             new Item.Properties().durability(256).repairable(ItemTags.IRON_TOOL_MATERIALS).enchantable(1).rarity(Rarity.RARE));
@@ -157,6 +161,8 @@ public final class ModItems {
                     output.accept(COPPER_BISHOP_MINER_SPAWN_EGG);
                     output.accept(DIAMOND_BIRD_SPAWN_EGG);
                     output.accept(CHESS_SPIDER_SPAWN_EGG);
+                    output.accept(PAWN_MINER_SPAWN_EGG);
+                    output.accept(GOLDEN_ROOK_SPAWN_EGG);
                     output.accept(CHESS_CANNON);
                     output.accept(KNIGHT_HELMET);
                     output.accept(KNIGHT_CHESTPLATE);

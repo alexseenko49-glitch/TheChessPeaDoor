@@ -34,6 +34,8 @@ public abstract class AbstractMinerEntity extends AbstractChessPieceEntity {
     private final List<BlockPos> digQueue = new ArrayList<>();
     private Vec3 lastProgressPos = Vec3.ZERO;
     private int stuckTicks;
+    /** v4: spawned by the natural spawner (caves, the Chess Realm) - such miners despawn like normal monsters. */
+    private boolean naturalSpawn;
 
     protected AbstractMinerEntity(EntityType<? extends AbstractMinerEntity> type, Level level) {
         super(type, level);
@@ -52,6 +54,20 @@ public abstract class AbstractMinerEntity extends AbstractChessPieceEntity {
     protected void registerGoals() {
         super.registerGoals();
         this.goalSelector.addGoal(8, new RandomStrollGoal(this, 0.7));
+    }
+
+    /** Sound of one pickaxe hit (v4: the pawn miner has its own). */
+    protected net.minecraft.sounds.SoundEvent digSound() {
+        return ModSounds.MINER_DIG;
+    }
+
+    /** Ticks without progress (path unreachable / stuck) before the miner starts digging. */
+    protected int digPatienceUnreachable() {
+        return 20;
+    }
+
+    protected int digPatienceStuck() {
+        return 40;
     }
 
     public boolean isMining() {
@@ -86,7 +102,7 @@ public abstract class AbstractMinerEntity extends AbstractChessPieceEntity {
         miningTicks++;
         if (miningTicks % 7 == 1) {
             swing(InteractionHand.MAIN_HAND);
-            level.playSound(null, p, ModSounds.MINER_DIG, SoundSource.HOSTILE, 0.9F, 0.85F + random.nextFloat() * 0.3F);
+            level.playSound(null, p, digSound(), SoundSource.HOSTILE, 0.9F, 0.85F + random.nextFloat() * 0.3F);
         }
         int stage = Mth.clamp(miningTicks * 10 / Math.max(1, miningTotal), 0, 9);
         level.destroyBlockProgress(getId(), p, stage);
@@ -167,7 +183,7 @@ public abstract class AbstractMinerEntity extends AbstractChessPieceEntity {
             lastProgressPos = position();
             if (moved < 0.25 && distanceTo(target) > 2.0) stuckTicks += 10;
             else stuckTicks = 0;
-            if (!reachable && stuckTicks >= 20 || stuckTicks >= 40) {
+            if (!reachable && stuckTicks >= digPatienceUnreachable() || stuckTicks >= digPatienceStuck()) {
                 stuckTicks = 0;
                 if (digToward(level, target.position())) return true;
             }
@@ -184,6 +200,33 @@ public abstract class AbstractMinerEntity extends AbstractChessPieceEntity {
 
     @Override
     public boolean removeWhenFarAway(double distSqr) {
-        return false;
+        return naturalSpawn && super.removeWhenFarAway(distSqr);
+    }
+
+    public boolean isNaturalSpawn() {
+        return naturalSpawn;
+    }
+
+    @Override
+    @Nullable
+    public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level,
+            net.minecraft.world.DifficultyInstance difficulty, net.minecraft.world.entity.EntitySpawnReason reason,
+            @Nullable net.minecraft.world.entity.SpawnGroupData data) {
+        if (reason == net.minecraft.world.entity.EntitySpawnReason.NATURAL || reason == net.minecraft.world.entity.EntitySpawnReason.CHUNK_GENERATION) {
+            naturalSpawn = true;
+        }
+        return super.finalizeSpawn(level, difficulty, reason, data);
+    }
+
+    @Override
+    protected void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putBoolean("NaturalSpawn", naturalSpawn);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
+        super.readAdditionalSaveData(input);
+        naturalSpawn = input.getBooleanOr("NaturalSpawn", false);
     }
 }
