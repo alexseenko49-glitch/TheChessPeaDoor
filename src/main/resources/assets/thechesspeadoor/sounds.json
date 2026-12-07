@@ -443,5 +443,74 @@
     "sounds": [
       "thechesspeadoor:spider/hiss"
     ]
+  },
+  "pawn_miner.dig": {
+    "subtitle": "subtitles.thechesspeadoor.pawn_miner.dig",
+    "sounds": [
+      "thechesspeadoor:pawn_miner/dig"
+    ]
+  },
+  "pawn_miner.ambient": {
+    "subtitle": "subtitles.thechesspeadoor.pawn_miner.ambient",
+    "sounds": [
+      "thechesspeadoor:pawn_miner/ambient"
+    ]
+  },
+  "chess_portal.ambient": {
+    "subtitle": "subtitles.thechesspeadoor.chess_portal.ambient",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:chess_portal/ambient",
+        "attenuation_distance": 16
+      }
+    ]
+  },
+  "chess_portal.open": {
+    "subtitle": "subtitles.thechesspeadoor.chess_portal.open",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:chess_portal/open",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "chess_portal.travel": {
+    "subtitle": "subtitles.thechesspeadoor.chess_portal.travel",
+    "sounds": [
+      "thechesspeadoor:chess_portal/travel"
+    ]
+  },
+  "golden_rook.ambient": {
+    "subtitle": "subtitles.thechesspeadoor.golden_rook.ambient",
+    "sounds": [
+      "thechesspeadoor:golden_rook/ambient"
+    ]
+  },
+  "golden_rook.accept": {
+    "subtitle": "subtitles.thechesspeadoor.golden_rook.accept",
+    "sounds": [
+      "thechesspeadoor:golden_rook/accept"
+    ]
+  },
+  "golden_rook.barter": {
+    "subtitle": "subtitles.thechesspeadoor.golden_rook.barter",
+    "sounds": [
+      "thechesspeadoor:golden_rook/barter"
+    ]
+  },
+  "golden_rook.refuse": {
+    "subtitle": "subtitles.thechesspeadoor.golden_rook.refuse",
+    "sounds": [
+      "thechesspeadoor:golden_rook/refuse"
+    ]
+  },
+  "music.chess_realm": {
+    "subtitle": "subtitles.thechesspeadoor.music.chess_realm",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:music/chess_realm",
+        "stream": true
+      }
+    ]
   }
 }

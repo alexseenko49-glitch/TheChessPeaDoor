@@ -1202,6 +1202,115 @@ def spider_hiss():
     n = int(0.8 * SR)
     return bp(noise(n), 2500, 9000) * adsr(n, 0.05, 0.1, 0.7, 0.3) * (1 + 0.4 * np.sin(2 * np.pi * 30 * tt(0.8)))
 
+
+# ----------------------------------------------------------------------------------- v4 sounds
+
+def pawn_miner_dig():
+    x = np.zeros(int(0.32 * SR))
+    for k in range(3):
+        place(x, wood_knock(2200 + 300 * k, 0.08, 9000) * 0.7, k * 0.07)
+        place(x, bp(noise(int(0.08 * SR)), 400, 3000) * exp_env(int(0.08 * SR), 0.03) * 0.5, k * 0.07)
+    return x
+
+
+def pawn_miner_ambient():
+    n = int(0.9 * SR)
+    t = tt(0.9)
+    f = 520 + 120 * np.sin(2 * np.pi * 3 * t)
+    chirp = (square(f, n, 0.25) * 0.3 + sine(f * 2, n) * 0.2) * adsr(n, 0.02, 0.1, 0.5, 0.2)
+    return lp(chirp, 3000) + miner_dig()[: n] * 0.3 if len(miner_dig()) >= n else lp(chirp, 3000)
+
+
+def portal_ambient():
+    dur = 5.0
+    n = int(dur * SR)
+    t = tt(dur)
+    swirl = varying_bandpass(noise(n), 600 + 400 * np.sin(2 * np.pi * 0.4 * t), 3.0) * 0.6
+    tone = (sine(146.8, n) + 0.6 * sine(220.2, n) + 0.3 * sine(293.6, n)) * (0.6 + 0.4 * np.sin(2 * np.pi * 0.2 * t)) * 0.25
+    return swirl + tone
+
+
+def portal_open():
+    x = np.zeros(int(3.0 * SR))
+    place(x, whoosh(1.2, 200, 3000, 1.0) * 0.8, 0.0)
+    for i, m in enumerate([57, 60, 64, 69, 72, 76]):
+        place(x, pluck(m + 12, 1.6, 0.35), 0.4 + i * 0.09)
+    place(x, bell(220.0, 2.0, 1.6) * 0.3, 0.9)
+    return reverb(x, 0.8, 0.35)
+
+
+def portal_travel():
+    n = int(2.5 * SR)
+    t = tt(2.5)
+    rise = varying_bandpass(noise(n), np.geomspace(200, 6000, n), 2.0) * np.sin(np.linspace(0, np.pi, n)) * 0.8
+    tone = sine(np.geomspace(110, 880, n), n) * np.sin(np.linspace(0, np.pi, n)) ** 2 * 0.3
+    return reverb(rise + tone, 0.7, 0.3)
+
+
+def golden_rook_ambient():
+    n = int(0.8 * SR)
+    clink = sum(a * sine(f, n) for f, a in [(1320, 1), (2650, 0.5), (3960, 0.3)]) * exp_env(n, 0.15, 0.002)
+    hum = sine(196, n) * adsr(n, 0.05, 0.1, 0.5, 0.3) * 0.3
+    return clink * 0.4 + hum
+
+
+def golden_rook_accept():
+    x = np.zeros(int(1.1 * SR))
+    for i, m in enumerate([72, 76, 79]):
+        place(x, pluck(m + 12, 0.8, 0.45), i * 0.08)
+    place(x, golden_rook_ambient() * 0.6, 0.0)
+    return reverb(x, 0.5, 0.25)
+
+
+def golden_rook_barter():
+    """Coins jingling while it examines the gold, then a satisfied 'ding'."""
+    x = np.zeros(int(2.6 * SR))
+    for k in range(18):
+        ln = int(0.12 * SR)
+        f = RNG.uniform(2500, 5200)
+        coin = (sine(f, ln) + 0.5 * sine(f * 1.47, ln)) * exp_env(ln, 0.04, 0.001)
+        place(x, coin, RNG.uniform(0.05, 1.9), RNG.uniform(0.15, 0.4))
+    place(x, bell(523.25, 1.0, 0.8) * 0.4, 2.0)
+    return reverb(x, 0.5, 0.2)
+
+
+def golden_rook_refuse():
+    x = np.zeros(int(0.7 * SR))
+    for i, f in enumerate([330, 247]):
+        n = int(0.25 * SR)
+        place(x, (sine(f, n) + 0.3 * sine(f * 2.7, n)) * exp_env(n, 0.12, 0.002) * 0.6, i * 0.2)
+    return x
+
+
+def music_chess_realm():
+    """Original ambient track for the Chess Realm (~64 s): music-box melody over a dark pad."""
+    total = 64.0
+    n = int(total * SR)
+    L = np.zeros(n)
+    R = np.zeros(n)
+    prog = [[50, 53, 57], [46, 50, 53], [48, 52, 55], [45, 49, 52]]   # Dm Bb C A
+    melody = [74, 72, 69, 70, 69, 65, 67, 69, 72, 70, 69, 67, 65, 64, 62, 61]
+    bar = 4.0
+    for b in range(16):
+        ch = prog[b % 4]
+        pad = pad_chord([c for c in ch], bar, 0.25, 700)
+        place(L, pad[:, 0], b * bar)
+        place(R, pad[:, 1], b * bar)
+        m = melody[b % len(melody)]
+        for k, off in enumerate([0, 1.0, 2.0, 3.0]):
+            note = m if k == 0 else (ch[k % 3] + 24)
+            p = reverb(pluck(note, 2.0, 0.3 if k == 0 else 0.15), 0.8, 0.4)
+            pan = -0.5 + k * 0.33
+            place(L, p * (1 - pan) / 2 * 2, b * bar + off)
+            place(R, p * (1 + pan) / 2 * 2, b * bar + off)
+    drone = sine(36.7, n) * 0.15
+    L += drone
+    R += drone
+    mix = np.stack([L, R], axis=1)
+    mix[: int(3 * SR)] *= np.linspace(0, 1, int(3 * SR))[:, None]
+    mix[-int(4 * SR):] *= np.linspace(1, 0, int(4 * SR))[:, None]
+    return mix
+
 # ----------------------------------------------------------------------------------- main
 
 SOUND_EVENTS = {
@@ -1270,6 +1379,17 @@ SOUND_EVENTS = {
     "spider.skitter": ["spider/skitter"],
     "spider.drop": ["spider/drop"],
     "spider.hiss": ["spider/hiss"],
+    # v4
+    "pawn_miner.dig": ["pawn_miner/dig"],
+    "pawn_miner.ambient": ["pawn_miner/ambient"],
+    "chess_portal.ambient": [("chess_portal/ambient", {"attenuation_distance": 16})],
+    "chess_portal.open": [("chess_portal/open", {"attenuation_distance": 32})],
+    "chess_portal.travel": ["chess_portal/travel"],
+    "golden_rook.ambient": ["golden_rook/ambient"],
+    "golden_rook.accept": ["golden_rook/accept"],
+    "golden_rook.barter": ["golden_rook/barter"],
+    "golden_rook.refuse": ["golden_rook/refuse"],
+    "music.chess_realm": [("music/chess_realm", {"stream": True})],
 }
 
 
@@ -1352,6 +1472,14 @@ def main():
                              ("bird/flap", bird_flap, 0.7), ("spider/skitter", spider_skitter, 0.6),
                              ("spider/drop", spider_drop, 0.8), ("spider/hiss", spider_hiss, 0.6)]:
             write_ogg(name, fn(), peak=pk)
+    if want("v4"):
+        for name, fn, pk in [("pawn_miner/dig", pawn_miner_dig, 0.7), ("pawn_miner/ambient", pawn_miner_ambient, 0.6),
+                             ("chess_portal/ambient", portal_ambient, 0.5), ("chess_portal/open", portal_open, 0.85),
+                             ("chess_portal/travel", portal_travel, 0.8), ("golden_rook/ambient", golden_rook_ambient, 0.6),
+                             ("golden_rook/accept", golden_rook_accept, 0.7), ("golden_rook/barter", golden_rook_barter, 0.75),
+                             ("golden_rook/refuse", golden_rook_refuse, 0.6)]:
+            write_ogg(name, fn(), peak=pk)
+        write_ogg("music/chess_realm", music_chess_realm(), quality=4, peak=0.8)
     if want("music"):
         write_ogg("music/kocmoc", music_placeholder(), quality=4, peak=0.9)
     write_sounds_json()
