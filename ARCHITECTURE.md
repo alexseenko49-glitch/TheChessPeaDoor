@@ -724,14 +724,13 @@ mod gear rarely, Trian shards in Trian shrines).
 **New enemies**:
 * `black_sentinel` (1.1×2.4, 60 HP, 9 dmg, armor 10): castle/outpost guard; shield blocks projectiles from the
   front (`isShielding`), WINDUP → shield bash DASH (strong knockback), slow. Spawns only from structures (persistent)
-  + rarely at realm night. Drops black bricks, iron, sometimes `sentinel_shield_fragment`? — no: drops iron/rookite
-  nuggets.
+  + rarely at realm night. Drops iron ingots and rookite nuggets.
 * `checker_wraith` (0.7×1.9, 24 HP, flying, phases through 1-thick walls of non-hard blocks, touch → Weakness 5 s):
   crypt spawner + realm night in dark places.
 * `trian_hunter` (0.9×1.3) — see §43.
 New blocks (Texture art, Code registration): `black_bricks`, `black_brick_stairs`, `black_brick_slab`,
 `black_brick_wall`, `cracked_black_bricks`, `ivory_bricks` (+ stairs/slab/wall, city walls), `trian_altar`
-(emissive green triangle top, `lit` property during Trian), `chess_banner_block`? — no banners: use vanilla.
+(emissive green triangle top, `lit` property during Trian).
 
 ## 43. Trian gets its own life (Code; Texture art)
 Day = peaceful mobs spawn, night = hostile. **Trian = the time of triangles**:
@@ -760,7 +759,7 @@ The realm now feeds you:
   more in `presensky`) → `chess_berries` (food 2, plant it).
 * Food: `raw_checker_pork` (3) / `cooked_checker_pork` (8, sat 0.8), `raw_ebony_chicken` (2) /
   `cooked_ebony_chicken` (6), `ebony_egg` (ingredient; recipe `ebony_omelette` = egg + berries in a bowl → 7),
-  `chess_berry_pie` (berries + ebony egg + sugar → 8), `chessboard_cake`? no. Smelting/smoking/campfire recipes.
+  `chess_berry_pie` (berries + ebony egg + sugar → 8). Smelting/smoking/campfire recipes.
   Item tags `c:foods/*`.
 
 ## 45. Chess City (Code: structure/AI/trades; Texture: art)
@@ -816,8 +815,7 @@ and buttons:
 Networking: C2S `army_command` (order, target), S2C `army_status` (counts, order, base, raid status); opening via
 the server interaction (`mobInteract` with shift). The screen uses `textures/gui/army_command.png` (Texture,
 256×200 frame with a chessboard border, crown header, button slots) if present, else a plain panel.
-Items: `black_crown` (trophy, also tames a white king 100 % if you have it — reward for the first raid
-without a king? no: just trophy + 1 diamond-like value for trades), spawn eggs for all new mobs.
+Items: `black_crown` (raid trophy; jeweller citizens buy it for lots of emeralds), spawn eggs for all new mobs.
 
 ## 48. Assets v7 (Texture) — high quality, original, as before
 Models + renderers + textures (+ emissive layers where glowing) for: `black_sentinel`, `checker_wraith`
