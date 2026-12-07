@@ -42,6 +42,37 @@ public final class ModCommands {
                         .executes(ctx -> action.run(ctx, EntityArgument.getPlayer(ctx, "player"))));
     }
 
+    /** v6 {@code /chesspeadoor trian}: jumps the Chess Realm clock to the start of the Trian of the current cycle. */
+    private static int startTrian(CommandContext<CommandSourceStack> ctx) {
+        var realm = com.thechesspeadoor.world.RealmClock.realm(ctx.getSource().getServer());
+        if (realm == null) {
+            ctx.getSource().sendFailure(Component.translatable("commands.thechesspeadoor.realm.failed"));
+            return 0;
+        }
+        var clock = com.thechesspeadoor.world.RealmClock.get(realm);
+        long t = clock.time();
+        clock.setTime(t - com.thechesspeadoor.world.RealmClock.inCycle(t) + com.thechesspeadoor.world.RealmClock.TRIAN_START);
+        com.thechesspeadoor.world.RealmClock.syncAll(realm);
+        ctx.getSource().sendSuccess(() -> Component.translatable("commands.thechesspeadoor.trian.success"), true);
+        return 1;
+    }
+
+    /** v6 {@code /chesspeadoor realmtime}: prints the realm clock (phase, ticks into the cycle, mapped vanilla time). */
+    private static int realmTime(CommandContext<CommandSourceStack> ctx) {
+        var realm = com.thechesspeadoor.world.RealmClock.realm(ctx.getSource().getServer());
+        if (realm == null) {
+            ctx.getSource().sendFailure(Component.translatable("commands.thechesspeadoor.realm.failed"));
+            return 0;
+        }
+        var clock = com.thechesspeadoor.world.RealmClock.get(realm);
+        long t = clock.time();
+        long inCycle = com.thechesspeadoor.world.RealmClock.inCycle(t);
+        ctx.getSource().sendSuccess(() -> Component.translatable("commands.thechesspeadoor.realmtime",
+                Component.translatable(clock.phase().key()), inCycle, com.thechesspeadoor.world.RealmClock.CYCLE,
+                t / com.thechesspeadoor.world.RealmClock.CYCLE, Math.floorMod(clock.vanillaTime(), 24000L)), false);
+        return (int) inCycle;
+    }
+
     private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("chesspeadoor")
                 .then(admin("status", (ctx, p) -> {
@@ -112,6 +143,12 @@ public final class ModCommands {
                             : "commands.thechesspeadoor.realm.success", p.getDisplayName()), true);
                     return 1;
                 }))
+                .then(Commands.literal("trian")
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        .executes(ModCommands::startTrian))
+                .then(Commands.literal("realmtime")
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        .executes(ModCommands::realmTime))
                 .then(admin("boss", (ctx, p) -> {
                     var boss = com.thechesspeadoor.story.BossDirector.spawnFor(p);
                     if (boss == null) {

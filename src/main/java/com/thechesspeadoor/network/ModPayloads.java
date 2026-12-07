@@ -339,7 +339,32 @@ public final class ModPayloads {
         }
     }
 
+    /**
+     * v6 the Chess Realm clock ({@code world.RealmClock}): {@code inRealm} false = the player is outside the realm (the
+     * client resets {@code RealmSkyState}); {@code advancing} = the advance_time game rule (client extrapolates).
+     */
+    public record RealmTime(boolean inRealm, long realmTime, boolean advancing) implements CustomPacketPayload {
+        public static final Type<RealmTime> TYPE = payloadType("realm_time");
+        public static final StreamCodec<FriendlyByteBuf, RealmTime> CODEC = CustomPacketPayload.codec(RealmTime::write, RealmTime::new);
+
+        private RealmTime(FriendlyByteBuf buf) {
+            this(buf.readBoolean(), buf.readVarLong(), buf.readBoolean());
+        }
+
+        private void write(FriendlyByteBuf buf) {
+            buf.writeBoolean(inRealm);
+            buf.writeVarLong(realmTime);
+            buf.writeBoolean(advancing);
+        }
+
+        @Override
+        public Type<RealmTime> type() {
+            return TYPE;
+        }
+    }
+
     public static void register() {
+        PayloadTypeRegistry.playS2C().register(RealmTime.TYPE, RealmTime.CODEC);
         PayloadTypeRegistry.playS2C().register(Shake.TYPE, Shake.CODEC);
         PayloadTypeRegistry.playS2C().register(ExtremeTitle.TYPE, ExtremeTitle.CODEC);
         PayloadTypeRegistry.playS2C().register(ChessOpen.TYPE, ChessOpen.CODEC);

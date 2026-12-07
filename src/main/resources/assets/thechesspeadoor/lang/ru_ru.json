@@ -462,5 +462,15 @@
   "title.thechesspeadoor.extreme": "ЭКСТРЕМАЛЬНЫЙ РЕЖИМ",
   "title.thechesspeadoor.extreme.sub": "Он наблюдает. Ближе, чем когда-либо.",
   "title.thechesspeadoor.survived": "Вы пережили TheChessPeaDoor",
-  "title.thechesspeadoor.survived.subtitle": "Он не вернётся... пока."
+  "title.thechesspeadoor.survived.subtitle": "Он не вернётся... пока.",
+  "realm.thechesspeadoor.trian": "Триан",
+  "realm.thechesspeadoor.phase.day": "День",
+  "realm.thechesspeadoor.phase.night": "Ночь",
+  "realm.thechesspeadoor.phase.trian": "Триан",
+  "realm.thechesspeadoor.trian.begin": "Восходит Триан...",
+  "realm.thechesspeadoor.sleep.into_trian": "Вы просыпаетесь в зелёном свете Триана",
+  "realm.thechesspeadoor.sleep.into_day": "Триан угасает. Над доской наступает день",
+  "block.thechesspeadoor.bed.realm_no_sleep": "В Шахматном измерении спать можно только ночью или во время Триана",
+  "commands.thechesspeadoor.trian.success": "Часы Шахматного измерения переведены на начало Триана.",
+  "commands.thechesspeadoor.realmtime": "Шахматное измерение: %s, тик %s / %s цикла %s (ванильное время суток %s)"
 }
