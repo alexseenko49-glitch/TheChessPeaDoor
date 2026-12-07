@@ -34,6 +34,12 @@ LIGHT = tuple(c / _n for c in LIGHT)
 
 BANG = ["##", "##", "##", "##", "##", "..", "##", "##"]
 QUESTION = [".##.", "#..#", "...#", "..#.", ".#..", ".#..", "....", ".#.."]
+QUESTION_S = ["###", "..#", ".##", ".#.", "...", ".#."]     # 3x6, for the pawn miner's small tablet
+EBONY = ramp("#030205", "#09070c", "#110e15", "#1a1520", "#25202d", "#332c3e", "#4a4158", "#6c6380", "#a49cb6",
+             "#e6e0f0")
+IVORY = ramp("#6e6553", "#958b74", "#bcb197", "#d9d0b6", "#efe9d6")
+SLATE = ramp("#16151b", "#211f28", "#2d2b36", "#3a3845", "#4a4756", "#5d5a6a")
+LEATHER = ramp("#1e120a", "#2e1c10", "#432a18", "#5a3a22")
 
 SPECS = {
     "diamond_rook_miner": dict(cls="DiamondRookMinerModel", mat="diamond", hat="yellow", eye=(255, 60, 40),
@@ -42,6 +48,9 @@ SPECS = {
                                 symbol=("!?", "neck", 0, 2, "#C9C9C9")),
     "copper_bishop_miner": dict(cls="CopperBishopMinerModel", mat="copper", hat="yellow", eye=(120, 255, 210),
                                 symbol=("!", "stem_upper", 1, 0, "#1F4FB5")),
+    "pawn_miner": dict(cls="PawnMinerModel", mat="ebony", hat="yellow", eye=(255, 50, 40),
+                       symbol=("??", "pack", 0, 0, "#FF2A2A"), small_glyph=True, sparkle=False, pick="steel",
+                       glyph_alpha=255, glyph_body="#ff5a48", glyph_glow=(255, 40, 30)),
 }
 
 
@@ -159,7 +168,31 @@ def _copper(t, wp, wn, extra=0.0):
     return col, vein, d
 
 
-MATERIAL = {"diamond": _diamond, "gold": _gold, "copper": _copper}
+def _ebony(t, wp, wn, extra=0.0):
+    """Black lacquer: deep black with a hard turned-surface specular band, ivory inlay rings, hairline cracks."""
+    x, y, z = wp
+    d = max(0.0, _dot(wn, LIGHT))
+    v = 0.28 + 0.3 * d + _bevel(t) + extra
+    spec = 0.0
+    if t.is_side:
+        theta = math.atan2(x, -z)
+        c = math.cos(theta + 0.6)
+        spec = c
+        if c > 0.97:
+            v = 0.82                                    # glossy highlight streak
+        elif c > 0.9:
+            v += 0.18
+    v += (fbm(x * 0.5, y * 0.5, z * 0.5, seed=561) - 0.5) * 0.06
+    col = pick(EBONY, v, t.tx, t.ty, 0.15)
+    inlay = t.is_side and t.cube.name in ("base_ring", "collar") and t.j == 0
+    if inlay:
+        col = pick(IVORY, 0.55 + 0.3 * d, t.tx, t.ty, 0)
+    if t.is_side and t.cube.name in ("stem", "ball") and hash3(t.tx, t.ty, 7, 562) > 0.965:
+        col = EBONY[6]                                  # chips / scratches in the lacquer
+    return col, inlay, spec
+
+
+MATERIAL = {"diamond": _diamond, "gold": _gold, "copper": _copper, "ebony": _ebony}
 
 
 # ------------------------------------------------------------------------------- parts
@@ -185,9 +218,9 @@ def _wood(t, extra=0.0):
     return pick(WOOD, v, t.tx, t.ty, 0.0)
 
 
-def _glyph_pixels(text):
+def _glyph_pixels(text, small=False):
     rows = []
-    glyphs = [BANG if ch == "!" else QUESTION for ch in text]
+    glyphs = [BANG if ch == "!" else (QUESTION_S if small else QUESTION) for ch in text]
     h = max(len(g) for g in glyphs)
     for j in range(h):
         row = ""
@@ -213,10 +246,12 @@ def generate_one(name):
     mat = MATERIAL[spec["mat"]]
     hat = HAT[spec["hat"]]
     sym_text, sym_cube, sym_x, sym_y, sym_col = spec["symbol"]
-    glyph = _glyph_pixels(sym_text)
+    glyph = _glyph_pixels(sym_text, spec.get("small_glyph", False))
     outline = {(x + 1, y + 1) for x, y in glyph} - glyph      # 1 px drop shadow
     er, eg, eb = spec["eye"]
-    glow_col = {"diamond": (150, 245, 255), "gold": (255, 226, 130), "copper": (110, 255, 200)}[spec["mat"]]
+    glow_col = {"diamond": (150, 245, 255), "gold": (255, 226, 130), "copper": (110, 255, 200),
+                "ebony": (230, 210, 255)}[spec["mat"]]
+    sparkle_on = spec.get("sparkle", spec["mat"] != "copper")
     for t, wp, wn in r.texels():
         n = t.cube.name
         col = None
@@ -241,6 +276,18 @@ def generate_one(name):
             e = (255, 238, 190, int(255 * a))
         elif n == "pick_handle":
             col = _wood(t)
+        elif n.startswith("pick_") and spec.get("pick") == "steel":
+            d = max(0.0, _dot(wn, LIGHT))
+            col = pick(STEEL, 0.35 + 0.6 * d + _bevel(t), t.tx, t.ty, 0)
+            if n.startswith("pick_tip"):
+                col = mix(col, hexc("#e8ecf4"), 0.35)
+        elif n == "pack":
+            d = max(0.0, _dot(wn, LIGHT))
+            col = pick(SLATE, 0.35 + 0.5 * d + _bevel(t) + (hash3(t.tx, t.ty, 1, 571) - 0.5) * 0.1, t.tx, t.ty, 0.2)
+        elif n == "strap":
+            col = pick(LEATHER, 0.45 + 0.4 * max(0.0, _dot(wn, LIGHT)), t.tx, t.ty, 0.2)
+            if t.face == "front" and t.i == 3:
+                col = hexc("#b8a060")                  # buckle
         elif n.startswith("pick_"):
             col, flag, hi = mat(t, (wp[0] + 40.0, wp[1] - 40.0, wp[2]), wn, 0.12)
         else:
@@ -251,6 +298,9 @@ def generate_one(name):
         if n == "tower" and t.face == "front" and t.i in (2, 7) and 3 <= t.j <= 6:
             col = hexc("#0a0204")
             e = (er, eg, eb, 255) if t.j in (4, 5) else (er, eg // 2, eb // 2, 200)
+        if n == "ball_wide" and t.face == "front" and t.i in (1, 5) and t.j in (1, 2):
+            col = hexc("#0a0204")
+            e = (er, eg, eb, 255) if t.j == 1 else (er, eg // 2, eb // 2, 210)
         if n == "skull" and t.face in ("left", "right"):
             front_col = t.fw - 2 if t.face == "right" else 1
             if t.i in (front_col, front_col + (1 if t.face == "right" else -1) * 0) and t.j in (2, 3):
@@ -267,9 +317,11 @@ def generate_one(name):
         if n == sym_cube and t.face == "back":
             p = (t.i - sym_x, t.j - sym_y)
             if p in glyph:
-                col = hexc("#fbfbff")
+                col = hexc(spec.get("glyph_body", "#fbfbff"))
                 sc = hexc(sym_col)
-                e = (min(255, sc[0] + 90), min(255, sc[1] + 90), min(255, sc[2] + 90), 170)
+                e = (min(255, sc[0] + 90), min(255, sc[1] + 90), min(255, sc[2] + 90), spec.get("glyph_alpha", 170))
+                if "glyph_glow" in spec:
+                    e = spec["glyph_glow"] + (spec.get("glyph_alpha", 170),)
             elif p in outline:
                 col = mix(col, hexc("#000000"), 0.55)
         body.putpixel((t.tx, t.ty), col)
@@ -277,7 +329,7 @@ def generate_one(name):
             eyes.putpixel((t.tx, t.ty), e)
         if flag and not n.startswith("beam"):
             glow.putpixel((t.tx, t.ty), glow_col + (220,))
-        if spec["mat"] != "copper" and not n.startswith(("helmet", "lamp", "beam")) and n != "pick_handle":
+        if sparkle_on and not n.startswith(("helmet", "lamp", "beam")) and n != "pick_handle":
             for f in range(3):
                 h = hash3(t.tx, t.ty, f, 551)
                 if (hi > 0.85 and h > 0.72) or h > 0.992:
@@ -288,7 +340,7 @@ def generate_one(name):
                             sparkles[f].putpixel((xx, yy), glow_col + (90,))
     base = f"textures/entity/miner/{name}"
     out = {base + ".png": body, base + "_eyes.png": eyes, base + "_glow.png": glow}
-    if spec["mat"] != "copper":
+    if sparkle_on:
         for f in range(3):
             out[f"{base}_sparkle_{f}.png"] = sparkles[f]
     return out, r
