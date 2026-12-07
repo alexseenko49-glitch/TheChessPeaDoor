@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "thechesspeadoor:chess_iron_ore",
+    "thechesspeadoor:chess_copper_ore",
+    "thechesspeadoor:chess_lapis_ore"
+  ]
+}

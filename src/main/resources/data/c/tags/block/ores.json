@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "thechesspeadoor:chess_coal_ore",
+    "thechesspeadoor:chess_iron_ore",
+    "thechesspeadoor:chess_copper_ore",
+    "thechesspeadoor:chess_gold_ore",
+    "thechesspeadoor:chess_redstone_ore",
+    "thechesspeadoor:chess_lapis_ore",
+    "thechesspeadoor:chess_diamond_ore",
+    "thechesspeadoor:chess_emerald_ore",
+    "thechesspeadoor:rookite_ore"
+  ]
+}

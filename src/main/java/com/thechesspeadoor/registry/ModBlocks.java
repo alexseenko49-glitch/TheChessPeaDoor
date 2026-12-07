@@ -213,7 +213,29 @@ public final class ModBlocks {
                     .strength(50.0F, 1200.0F).requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK),
             BlockItem::new, true);
 
+    // ---------------------------------------------------------------- v5 chess-stone ores (ARCHITECTURE.md section 35)
+
+    public static final Block CHESS_COAL_ORE = ore("chess_coal_ore", net.minecraft.util.valueproviders.UniformInt.of(0, 2), MapColor.COLOR_GRAY);
+    public static final Block CHESS_IRON_ORE = ore("chess_iron_ore", net.minecraft.util.valueproviders.ConstantInt.of(0), MapColor.COLOR_GRAY);
+    public static final Block CHESS_COPPER_ORE = ore("chess_copper_ore", net.minecraft.util.valueproviders.ConstantInt.of(0), MapColor.COLOR_GRAY);
+    public static final Block CHESS_GOLD_ORE = ore("chess_gold_ore", net.minecraft.util.valueproviders.ConstantInt.of(0), MapColor.COLOR_GRAY);
+    /** Like vanilla redstone ore: {@code lit} when touched / clicked, glows 9, random-ticks back off. */
+    public static final Block CHESS_REDSTONE_ORE = register("chess_redstone_ore", net.minecraft.world.level.block.RedStoneOreBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).instrument(NoteBlockInstrument.BASEDRUM)
+                    .requiresCorrectToolForDrops().randomTicks()
+                    .lightLevel(st -> st.getValue(net.minecraft.world.level.block.RedStoneOreBlock.LIT) ? 9 : 0)
+                    .strength(3.0F, 3.0F).sound(SoundType.STONE));
+    public static final Block CHESS_LAPIS_ORE = ore("chess_lapis_ore", net.minecraft.util.valueproviders.UniformInt.of(2, 5), MapColor.COLOR_GRAY);
+    public static final Block CHESS_DIAMOND_ORE = ore("chess_diamond_ore", net.minecraft.util.valueproviders.UniformInt.of(3, 7), MapColor.COLOR_GRAY);
+    public static final Block CHESS_EMERALD_ORE = ore("chess_emerald_ore", net.minecraft.util.valueproviders.UniformInt.of(3, 7), MapColor.COLOR_GRAY);
+
     private ModBlocks() {}
+
+    private static Block ore(String name, net.minecraft.util.valueproviders.IntProvider xp, MapColor color) {
+        return register(name, p -> new net.minecraft.world.level.block.DropExperienceBlock(xp, p),
+                BlockBehaviour.Properties.of().mapColor(color).instrument(NoteBlockInstrument.BASEDRUM)
+                        .requiresCorrectToolForDrops().strength(3.0F, 3.0F).sound(SoundType.STONE));
+    }
 
     private static BlockBehaviour.Properties log(MapColor color) {
         return BlockBehaviour.Properties.of().mapColor(color).instrument(NoteBlockInstrument.BASS).strength(2.0F)

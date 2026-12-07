@@ -3,6 +3,10 @@
   "values": [
     "thechesspeadoor:lab_console",
     "thechesspeadoor:generator_hatch",
-    "thechesspeadoor:chess_crystal"
+    "thechesspeadoor:chess_crystal",
+    "thechesspeadoor:chess_gold_ore",
+    "thechesspeadoor:chess_redstone_ore",
+    "thechesspeadoor:chess_diamond_ore",
+    "thechesspeadoor:chess_emerald_ore"
   ]
 }

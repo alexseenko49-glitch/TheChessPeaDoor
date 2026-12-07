@@ -42,6 +42,8 @@ public class CopperBishopMinerEntity extends AbstractMinerEntity {
     private int chargeCooldown = 40;
     @Nullable
     private java.util.UUID sensed;
+    /** v5 (ARCHITECTURE.md section 38): true while it hunts a living target; cleared (with all charge state) when it is lost. */
+    private boolean hunting;
 
     public CopperBishopMinerEntity(EntityType<? extends CopperBishopMinerEntity> type, Level level) {
         super(type, level);
@@ -80,6 +82,14 @@ public class CopperBishopMinerEntity extends AbstractMinerEntity {
             return;
         }
         if (tickCount % 20 == 0) target = sense(level, target);
+        if (target == null || !target.isAlive()) {
+            // v5 fix: the target died (e.g. we just killed the player) or left - drop every bit of hunt/charge state so
+            // nothing keeps pointing at a removed entity (stale WINDUP/DASH action, dash direction, look target, lock-on)
+            if (hunting || dashDir != null || windup > 0) resetHunt(level);
+            target = null;
+        } else {
+            hunting = true;
+        }
         if (chargeCooldown > 0) chargeCooldown--;
         if (dashDir != null) {
             tickCharge(level);
@@ -110,6 +120,25 @@ public class CopperBishopMinerEntity extends AbstractMinerEntity {
             return;
         }
         chaseOrDig(level, target, 1.1);
+    }
+
+    /** Forgets the target and every charge-related state (back to IDLE, facing where it stands). */
+    private void resetHunt(ServerLevel level) {
+        hunting = false;
+        windup = 0;
+        if (dashDir != null) stopDash();
+        dashDir = null;
+        dashTraveled = 0;
+        dashTicks = 0;
+        sensed = null;
+        chargeCooldown = Math.max(chargeCooldown, 40);
+        setTarget(null);
+        getNavigation().stop();
+        getLookControl().setLookAt(getX() + Math.cos(Math.toRadians(getYRot() + 90.0F)), getEyeY(),
+                getZ() + Math.sin(Math.toRadians(getYRot() + 90.0F)));
+        setXRot(0.0F);
+        setYHeadRot(getYRot());
+        setAction(PieceAction.IDLE);
     }
 
     /** Locks on to the nearest survival player within {@link #SENSE_RANGE} (through walls). */
