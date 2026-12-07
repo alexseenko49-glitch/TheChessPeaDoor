@@ -1,0 +1,8 @@
+{
+  "type": "thechesspeadoor:realm_structure",
+  "kind": "black_outpost",
+  "biomes": "#thechesspeadoor:has_structure/black_outpost",
+  "step": "top_layer_modification",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

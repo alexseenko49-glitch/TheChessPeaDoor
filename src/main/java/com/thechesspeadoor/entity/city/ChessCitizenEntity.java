@@ -44,6 +44,11 @@ public class ChessCitizenEntity extends AbstractVillager {
 
     public boolean isUnhappy() { return getUnhappyCounter() > 0; }
 
+    @org.jetbrains.annotations.Nullable
+    private net.minecraft.core.BlockPos home;
+
+    public void setHome(net.minecraft.core.BlockPos pos) { this.home = pos == null ? null : pos.immutable(); }
+
     @Override
     protected void rewardTradeXp(MerchantOffer offer) {}
 

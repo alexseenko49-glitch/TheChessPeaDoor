@@ -24,6 +24,17 @@
     "thechesspeadoor:chess_lapis_ore",
     "thechesspeadoor:chess_diamond_ore",
     "thechesspeadoor:chess_emerald_ore",
-    "thechesspeadoor:rook_stone"
+    "thechesspeadoor:rook_stone",
+    "thechesspeadoor:black_bricks",
+    "thechesspeadoor:black_brick_stairs",
+    "thechesspeadoor:black_brick_slab",
+    "thechesspeadoor:black_brick_wall",
+    "thechesspeadoor:cracked_black_bricks",
+    "thechesspeadoor:ivory_bricks",
+    "thechesspeadoor:ivory_brick_stairs",
+    "thechesspeadoor:ivory_brick_slab",
+    "thechesspeadoor:ivory_brick_wall",
+    "thechesspeadoor:trian_altar",
+    "thechesspeadoor:trian_lantern"
   ]
 }

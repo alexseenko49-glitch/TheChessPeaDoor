@@ -44,6 +44,11 @@ public final class ModComponents {
             TheChessPeaDoor.id("lab_document"),
             DataComponentType.<String>builder().persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8).build());
 
+    /** v7: which structure a {@code trian_compass} tracks: 0 chess city, 1 black castle. */
+    public static final DataComponentType<Integer> COMPASS_TARGET = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+            TheChessPeaDoor.id("compass_target"),
+            DataComponentType.<Integer>builder().persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT).build());
+
     private ModComponents() {}
 
     public static void init() {}

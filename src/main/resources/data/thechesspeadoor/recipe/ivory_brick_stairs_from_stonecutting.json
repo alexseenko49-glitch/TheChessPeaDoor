@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "thechesspeadoor:ivory_bricks",
+  "result": {
+    "count": 1,
+    "id": "thechesspeadoor:ivory_brick_stairs"
+  }
+}

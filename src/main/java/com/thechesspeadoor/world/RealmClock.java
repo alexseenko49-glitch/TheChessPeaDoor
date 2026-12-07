@@ -184,6 +184,19 @@ public final class RealmClock extends SavedData {
         return c;
     }
 
+    /** v7: true while the realm clock is in its Trian (updated every realm tick; read by the chunk generator's spawn lists). */
+    private static volatile boolean trianActive;
+
+    /** v7: is the Chess Realm currently in its Trian? (server side; false before the realm ticked) */
+    public static boolean trianActive() {
+        return trianActive;
+    }
+
+    /** v7: is {@code level} the Chess Realm and in its Trian right now? */
+    public static boolean isTrian(net.minecraft.world.level.Level level) {
+        return level instanceof ServerLevel sl && ChessRealm.isRealm(sl) && get(sl).phase() == Phase.TRIAN;
+    }
+
     @Nullable
     public static ServerLevel realm(net.minecraft.server.MinecraftServer server) {
         return server.getLevel(ChessRealm.REALM);
@@ -198,6 +211,7 @@ public final class RealmClock extends SavedData {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             cached = null;
             cachedLevel = null;
+            trianActive = false;
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> sync(handler.getPlayer()));
         ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> sync(player));
@@ -215,7 +229,9 @@ public final class RealmClock extends SavedData {
             clock.setDirty();
         }
         Phase phase = clock.phase();
+        trianActive = phase == Phase.TRIAN;
         boolean changed = clock.lastPhase != null && clock.lastPhase != phase;
+        if (changed) TrianLife.onPhaseChange(level, clock.lastPhase, phase);
         if (changed && phase == Phase.TRIAN) {
             for (ServerPlayer p : level.players()) {
                 SoundHelper.playTo(p, ModSounds.TRIAN_BEGIN, SoundSource.AMBIENT, p.getX(), p.getY(), p.getZ(), 1.0F, 1.0F);

@@ -51,4 +51,9 @@ public class RookGuardEntity extends PathfinderMob {
     }
 
     public int getActionTicks() { return Math.max(0, tickCount - actionStart); }
+
+    @org.jetbrains.annotations.Nullable
+    private net.minecraft.core.BlockPos post;
+
+    public void setPost(net.minecraft.core.BlockPos pos) { this.post = pos == null ? null : pos.immutable(); }
 }

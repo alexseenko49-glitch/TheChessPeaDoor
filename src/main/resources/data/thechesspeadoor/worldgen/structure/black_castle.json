@@ -1,0 +1,8 @@
+{
+  "type": "thechesspeadoor:realm_structure",
+  "kind": "black_castle",
+  "biomes": "#thechesspeadoor:has_structure/black_castle",
+  "step": "top_layer_modification",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

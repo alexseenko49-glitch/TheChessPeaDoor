@@ -1,0 +1,8 @@
+{
+  "type": "thechesspeadoor:realm_structure",
+  "kind": "fallen_crypt",
+  "biomes": "#thechesspeadoor:has_structure/fallen_crypt",
+  "step": "underground_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

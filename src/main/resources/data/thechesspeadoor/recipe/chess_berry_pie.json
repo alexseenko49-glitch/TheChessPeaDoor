@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "thechesspeadoor:chess_berries",
+    "thechesspeadoor:ebony_egg",
+    "minecraft:sugar"
+  ],
+  "result": {
+    "count": 1,
+    "id": "thechesspeadoor:chess_berry_pie"
+  }
+}
