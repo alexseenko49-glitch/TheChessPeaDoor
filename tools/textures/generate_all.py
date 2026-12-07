@@ -12,7 +12,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from texlib import arm, blocks, chess_oak, realm, companion, gear, grades_v3, gui, gui_v2, infection, items_v3, miners, creatures, icon, items, monster, overlay, particles, pieces, statue, variants  # noqa: E402
+from texlib import arm, blocks, chess_oak, realm, rookite, companion, gear, grades_v3, gui, gui_v2, infection, items_v3, miners, creatures, icon, items, monster, overlay, particles, pieces, statue, variants  # noqa: E402
 from texlib.javamodel import REPO  # noqa: E402
 
 ASSETS = os.path.join(REPO, "src", "main", "resources", "assets", "thechesspeadoor")
@@ -39,6 +39,7 @@ def main():
     outputs.update(infection.particle_textures())
     outputs.update(infection.generate_overlay())
     outputs.update(items_v3.generate())
+    outputs.update(rookite.generate())
     outputs.update(miners.generate())
     outputs.update(creatures.generate())
     for kind in pieces.KINDS:
@@ -68,6 +69,7 @@ def main():
     json_files.update(infection.generate_json())
     json_files.update(infection.particle_json())
     json_files.update(items_v3.json_files())
+    json_files.update(rookite.json_files())
     # v4: Chess Realm blocks, Rookite ore/block, Chess Oak wood set
     for mod in (realm, chess_oak):
         res = mod.generate_textures()
