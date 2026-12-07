@@ -7,8 +7,6 @@ import com.thechesspeadoor.client.render.ModModelLayers;
 import com.thechesspeadoor.client.render.model.DiamondBirdModel;
 import com.thechesspeadoor.client.render.state.DiamondBirdRenderState;
 import com.thechesspeadoor.entity.creature.DiamondBirdEntity;
-import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.LivingEntityEmissiveLayer;
@@ -32,7 +30,7 @@ public class DiamondBirdRenderer extends MobRenderer<DiamondBirdEntity, DiamondB
     /** Height of the body centre above the entity position (pitch/roll pivot), blocks. */
     private static final float PIVOT = 0.5F;
 
-    private final Map<DiamondBirdEntity, Tracker> trackers = new WeakHashMap<>();
+    private final EntityTrackers<DiamondBirdEntity, Tracker> trackers = new EntityTrackers<>();
 
     public DiamondBirdRenderer(EntityRendererProvider.Context context) {
         super(context, new DiamondBirdModel(context.bakeLayer(ModModelLayers.DIAMOND_BIRD)), 0.6F);
@@ -56,7 +54,7 @@ public class DiamondBirdRenderer extends MobRenderer<DiamondBirdEntity, DiamondB
     @Override
     public void extractRenderState(DiamondBirdEntity entity, DiamondBirdRenderState state, float partialTick) {
         super.extractRenderState(entity, state, partialTick);
-        Tracker tr = this.trackers.computeIfAbsent(entity, e -> new Tracker(state.ageInTicks));
+        Tracker tr = this.trackers.get(entity, e -> new Tracker(state.ageInTicks));
         float dt = Mth.clamp(state.ageInTicks - tr.lastAge, 0.0F, 5.0F);
         tr.lastAge = state.ageInTicks;
         Vec3 v = entity.getDeltaMovement();

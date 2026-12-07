@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "thechesspeadoor:block/ebony_willow_planks",
+    "side": "thechesspeadoor:block/ebony_willow_planks",
+    "top": "thechesspeadoor:block/ebony_willow_planks"
+  }
+}

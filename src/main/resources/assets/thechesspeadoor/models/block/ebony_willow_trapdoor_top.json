@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/template_trapdoor_top",
+  "textures": {
+    "texture": "thechesspeadoor:block/ebony_willow_trapdoor"
+  }
+}

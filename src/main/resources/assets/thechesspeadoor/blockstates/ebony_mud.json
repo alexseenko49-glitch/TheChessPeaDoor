@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "thechesspeadoor:block/ebony_mud"
+      },
+      {
+        "model": "thechesspeadoor:block/ebony_mud",
+        "y": 90
+      },
+      {
+        "model": "thechesspeadoor:block/ebony_mud",
+        "y": 180
+      },
+      {
+        "model": "thechesspeadoor:block/ebony_mud",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -19,10 +19,31 @@ COMMON = {
     "P": hexc("#ddd5c6"), "p": hexc("#9d9486"),          # porcelain
     "g": hexc("#5c5762"), "G": hexc("#9b95a0"),          # claw grey
     "e": hexc("#28212f"), "E": hexc("#54486a"),          # ebony fill / highlight
+    "D": hexc("#3a2b33"), "d": hexc("#1c1419"),          # churned earth (v5 giant boss)
+    "S": hexc("#b9a3c9"),                                 # dust
 }
 
 # Each egg: body ramp and a 16x16 feature overlay drawn on top of the shaded egg ('.' = keep).
 EGGS = {
+    # v5: the giant rising from the earth: battlement crown, huge red eyes, teeth, claws gripping the ground
+    "giant_chess_monster": (ASH, [
+        "...o.o.o.o.o....",
+        "...oIoIoIoIo....",
+        "...obbbbbbbo....",
+        "...oPPPPPPPo....",
+        "...oPRRPRRPo....",
+        "...oPrKPKrPo....",
+        "...opPPPPPpo....",
+        "...oKWKWKWKo....",
+        "...oKKWKWKKo....",
+        "g..oppppppp...g.",
+        "Gg..........gG..",
+        "GgG........GgG..",
+        "DDDDSDDDDDSDDDDD",
+        "dDdDdDdDdDdDdDdD",
+        "................",
+        "................",
+    ]),
     "chess_monster": (ASH, [
         "....o..o..o.....",
         "....oIoIoIo.....",

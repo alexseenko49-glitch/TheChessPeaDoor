@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "thechesspeadoor:block/stripped_ivory_birch_log_top",
+    "side": "thechesspeadoor:block/stripped_ivory_birch_log"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/door_bottom_left_open",
+  "textures": {
+    "bottom": "thechesspeadoor:block/ivory_birch_door_bottom",
+    "top": "thechesspeadoor:block/ivory_birch_door_top"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "thechesspeadoor:block/ivory_sand"
+      },
+      {
+        "model": "thechesspeadoor:block/ivory_sand",
+        "y": 90
+      },
+      {
+        "model": "thechesspeadoor:block/ivory_sand",
+        "y": 180
+      },
+      {
+        "model": "thechesspeadoor:block/ivory_sand",
+        "y": 270
+      }
+    ]
+  }
+}

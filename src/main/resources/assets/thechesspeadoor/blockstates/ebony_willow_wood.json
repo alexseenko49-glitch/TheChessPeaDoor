@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "thechesspeadoor:block/ebony_willow_wood",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "thechesspeadoor:block/ebony_willow_wood"
+    },
+    "axis=z": {
+      "model": "thechesspeadoor:block/ebony_willow_wood",
+      "x": 90
+    }
+  }
+}

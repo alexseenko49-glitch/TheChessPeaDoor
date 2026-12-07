@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "thechesspeadoor:block/ebony_moss"
+      },
+      {
+        "model": "thechesspeadoor:block/ebony_moss",
+        "y": 90
+      },
+      {
+        "model": "thechesspeadoor:block/ebony_moss",
+        "y": 180
+      },
+      {
+        "model": "thechesspeadoor:block/ebony_moss",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "thechesspeadoor:block/rook_gravel"
+      },
+      {
+        "model": "thechesspeadoor:block/rook_gravel",
+        "y": 90
+      },
+      {
+        "model": "thechesspeadoor:block/rook_gravel",
+        "y": 180
+      },
+      {
+        "model": "thechesspeadoor:block/rook_gravel",
+        "y": 270
+      }
+    ]
+  }
+}

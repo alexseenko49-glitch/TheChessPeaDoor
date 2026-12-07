@@ -7,8 +7,6 @@ import com.thechesspeadoor.client.render.ModModelLayers;
 import com.thechesspeadoor.client.render.model.ChessSpiderModel;
 import com.thechesspeadoor.client.render.state.ChessSpiderRenderState;
 import com.thechesspeadoor.entity.creature.ChessSpiderEntity;
-import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.LivingEntityEmissiveLayer;
@@ -29,7 +27,7 @@ public class ChessSpiderRenderer extends MobRenderer<ChessSpiderEntity, ChessSpi
     public static final Identifier TEXTURE = TheChessPeaDoor.id("textures/entity/chess_spider/chess_spider.png");
     public static final Identifier EYES = TheChessPeaDoor.id("textures/entity/chess_spider/chess_spider_eyes.png");
 
-    private final Map<ChessSpiderEntity, Tracker> trackers = new WeakHashMap<>();
+    private final EntityTrackers<ChessSpiderEntity, Tracker> trackers = new EntityTrackers<>();
 
     public ChessSpiderRenderer(EntityRendererProvider.Context context) {
         super(context, new ChessSpiderModel(context.bakeLayer(ModModelLayers.CHESS_SPIDER)), 0.5F);
@@ -51,7 +49,7 @@ public class ChessSpiderRenderer extends MobRenderer<ChessSpiderEntity, ChessSpi
     @Override
     public void extractRenderState(ChessSpiderEntity entity, ChessSpiderRenderState state, float partialTick) {
         super.extractRenderState(entity, state, partialTick);
-        Tracker tr = this.trackers.computeIfAbsent(entity, e -> new Tracker(state.ageInTicks));
+        Tracker tr = this.trackers.get(entity, e -> new Tracker(state.ageInTicks));
         float dt = Mth.clamp(state.ageInTicks - tr.lastAge, 0.0F, 5.0F);
         tr.lastAge = state.ageInTicks;
         Direction face = entity.getClingFace();

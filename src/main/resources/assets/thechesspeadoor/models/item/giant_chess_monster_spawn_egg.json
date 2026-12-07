@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "thechesspeadoor:item/giant_chess_monster_spawn_egg"
+  }
+}

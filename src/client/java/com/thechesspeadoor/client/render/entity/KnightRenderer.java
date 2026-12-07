@@ -5,6 +5,7 @@ import com.thechesspeadoor.client.render.model.KnightModel;
 import com.thechesspeadoor.client.render.state.KnightRenderState;
 import com.thechesspeadoor.entity.piece.KnightEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.util.Mth;
 
 public class KnightRenderer extends ChessPieceRenderer<KnightEntity, KnightRenderState, KnightModel> {
     public KnightRenderer(EntityRendererProvider.Context context) {
@@ -18,6 +19,6 @@ public class KnightRenderer extends ChessPieceRenderer<KnightEntity, KnightRende
 
     @Override
     protected void extractPiece(KnightEntity entity, KnightRenderState state, float partialTick, Tracker tracker) {
-        state.ticksSinceLanding = Math.min(100.0F, entity.tickCount - tracker.landTick() + partialTick);
+        state.ticksSinceLanding = Mth.clamp(entity.tickCount - tracker.landTick() + partialTick, 0.0F, 100.0F);
     }
 }
