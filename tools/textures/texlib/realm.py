@@ -479,8 +479,8 @@ def generate_json():
         # single "" variant: matches every state (the portal works with or without an axis property)
         files[f"blockstates/{name}.json"] = {"variants": {"": {"model": _b(name)}}}
     files["blockstates/chess_grass_block.json"] = {"variants": {
-        "snowy=false": [{"model": _b("chess_grass_block")}, {"model": _b("chess_grass_block"), "y": 180}],
-        "snowy=true": {"model": _b("chess_grass_block_snow")},
+        # the block is registered without a "snowy" property (plain Block), so a single variant
+        "": [{"model": _b("chess_grass_block")}, {"model": _b("chess_grass_block"), "y": 180}],
     }}
     for name in ("chess_dirt", "chess_stone", "chess_tiles", "rookite_block", "rookite_ore", "chess_grass_block"):
         files[f"items/{name}.json"] = {"model": {"type": "minecraft:model", "model": _b(name)}}

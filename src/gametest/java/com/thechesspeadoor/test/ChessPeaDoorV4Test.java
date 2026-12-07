@@ -60,6 +60,7 @@ public class ChessPeaDoorV4Test implements FabricClientGameTest {
             server.runCommand("time set 6000");
             server.runCommand("difficulty normal");
             server.runCommand("gamerule mob_griefing true");
+            server.runCommand("gamerule spawn_mobs true");
             pawnMiner(context, sp, server);
             gear(context, server);
             portal(context, sp, server);
@@ -221,6 +222,12 @@ public class ChessPeaDoorV4Test implements FabricClientGameTest {
                 context.waitTick();
                 bartered |= server.computeOnServer(s -> player(s).level().getEntity(rook) instanceof GoldenRookEntity r && r.isBartering());
                 if (bartered && t % 10 == 0 && round == 0 && t < 60) context.takeScreenshot("v4_07_golden_rook_bartering");
+                if (round == 0 && t % 20 == 0) LOG.info("[RESULT] rook dbg t={} {}", t, (Object) server.computeOnServer(s -> {
+                    var e = player(s).level().getEntity(rook);
+                    var golds = player(s).level().getEntitiesOfClass(ItemEntity.class, new AABB(player(s).blockPosition()).inflate(12));
+                    return e == null ? "rook gone" : (e.position() + " bartering=" + ((GoldenRookEntity) e).isBartering() + " hand=" + ((GoldenRookEntity) e).getMainHandItem()
+                            + " items=" + golds.stream().map(g -> g.getItem() + "@" + g.blockPosition().toShortString()).toList() + " player=" + player(s).blockPosition().toShortString());
+                }));
             }
             List<String> drops = server.computeOnServer(s -> {
                 ServerPlayer p = player(s);

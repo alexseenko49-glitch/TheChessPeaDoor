@@ -95,7 +95,12 @@ public final class ChessRealm {
     private static BlockPos surfaceSpot(ServerLevel level, BlockPos target) {
         int x = target.getX(), z = target.getZ();
         if (!level.getWorldBorder().isWithinBounds(new BlockPos(x, 0, z))) return null;
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        // Level#getHeight returns the bottom of the world for chunks that are not loaded yet: make sure the
+        // destination chunk (and the ones the platform touches) exist and are fully generated first.
+        for (int cx = (x - 4) >> 4; cx <= (x + 7) >> 4; cx++) {
+            for (int cz = (z - 4) >> 4; cz <= (z + 7) >> 4; cz++) level.getChunk(cx, cz);
+        }
+        int y = level.getChunk(x >> 4, z >> 4).getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15) + 1;
         y = Mth.clamp(y, level.getMinY() + 6, level.getMaxY() - 8);
         if (level.dimensionType().hasCeiling()) y = Mth.clamp(target.getY(), level.getMinY() + 6, level.getMaxY() - 8);
         return new BlockPos(x, y, z);
