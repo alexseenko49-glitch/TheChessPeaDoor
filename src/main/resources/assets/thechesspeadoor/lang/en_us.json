@@ -462,5 +462,15 @@
   "title.thechesspeadoor.extreme": "EXTREME MODE",
   "title.thechesspeadoor.extreme.sub": "It is watching. Closer than ever.",
   "title.thechesspeadoor.survived": "You survived TheChessPeaDoor",
-  "title.thechesspeadoor.survived.subtitle": "It will not come back... for now."
+  "title.thechesspeadoor.survived.subtitle": "It will not come back... for now.",
+  "realm.thechesspeadoor.trian": "Trian",
+  "realm.thechesspeadoor.phase.day": "Day",
+  "realm.thechesspeadoor.phase.night": "Night",
+  "realm.thechesspeadoor.phase.trian": "Trian",
+  "realm.thechesspeadoor.trian.begin": "The Trian rises...",
+  "realm.thechesspeadoor.sleep.into_trian": "You wake into the green light of the Trian",
+  "realm.thechesspeadoor.sleep.into_day": "The Trian fades. Day breaks over the board",
+  "block.thechesspeadoor.bed.realm_no_sleep": "In the Chess Realm you can only sleep at night or during the Trian",
+  "commands.thechesspeadoor.trian.success": "The Chess Realm clock jumped to the start of the Trian.",
+  "commands.thechesspeadoor.realmtime": "Chess Realm: %s, tick %s / %s of cycle %s (vanilla time of day %s)"
 }

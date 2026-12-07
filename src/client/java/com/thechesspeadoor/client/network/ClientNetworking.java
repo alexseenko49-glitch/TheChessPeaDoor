@@ -98,11 +98,16 @@ public final class ClientNetworking {
             KocmocMusic.tick();
             ExtremeBrilliantMusic.tick();
             InfectionClient.tick(client);
+            RealmSkySync.tick(client);
+            com.thechesspeadoor.client.sound.TrianMusic.tick(client);
         });
+        ClientPlayNetworking.registerGlobalReceiver(ModPayloads.RealmTime.TYPE, (payload, ctx) -> RealmSkySync.onPayload(payload));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
             KocmocMusic.stopNow();
             ExtremeBrilliantMusic.stopNow();
             com.thechesspeadoor.client.sound.BossMusic.stopNow();
+            com.thechesspeadoor.client.sound.TrianMusic.stopNow();
+            RealmSkySync.reset();
             com.thechesspeadoor.extreme.ExtremeMode.clientFlag = false;
             InfectionClient.reset();
             ChessScreen.clear();

@@ -13,13 +13,34 @@ public final class RealmSkyState {
     public static float trianBlend = 0.0F;
     /** Realm clock in ticks within the full realm cycle (day 12000 + night 12000 + Trian 4800 = 28800). */
     public static long realmTime = 0L;
+    /** v6 (Code): the realm clock is running (advance_time game rule); false = frozen, do not interpolate. */
+    public static boolean advancing = true;
+    /** v6 (Code): the local player is in the Chess Realm and the realm clock has been received. */
+    public static boolean inRealm = false;
 
     private RealmSkyState() {}
+
+    /**
+     * v6 (Code): {@link #trianBlend} interpolated with the frame's partial tick (smooth at high frame rates).
+     * Same smoothstep curve as the server clock ({@code world.RealmClock#trianBlend}).
+     */
+    public static float trianBlend(float partialTick) {
+        if (!inRealm) return 0.0F;
+        return com.thechesspeadoor.world.RealmClock.trianBlend(realmTime + (advancing ? partialTick : 0.0F));
+    }
+
+    /** v6 (Code): {@link #trianProgress} interpolated with the frame's partial tick. */
+    public static float trianProgress(float partialTick) {
+        if (!inTrian) return 0.0F;
+        return com.thechesspeadoor.world.RealmClock.trianProgress(realmTime + (advancing ? partialTick : 0.0F));
+    }
 
     public static void reset() {
         inTrian = false;
         trianProgress = 0.0F;
         trianBlend = 0.0F;
         realmTime = 0L;
+        advancing = true;
+        inRealm = false;
     }
 }

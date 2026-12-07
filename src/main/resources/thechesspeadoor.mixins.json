@@ -9,7 +9,10 @@
     "ItemStackMixin",
     "FoodDataMixin",
     "SleepStatusMixin",
-    "InteractionMixin"
+    "InteractionMixin",
+    "LevelDayTimeMixin",
+    "ServerLevelTimeMixin",
+    "BedRuleMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -41,6 +41,7 @@ public class TheChessPeaDoor implements ModInitializer {
         com.thechesspeadoor.infection.Infection.init();
         com.thechesspeadoor.world.gen.ModWorldgen.init();
         com.thechesspeadoor.world.ChessRealm.init();
+        com.thechesspeadoor.world.RealmClock.init();
         com.thechesspeadoor.world.ModWoodRegistries.init();
         com.thechesspeadoor.registry.ModSpawns.init();
         com.thechesspeadoor.item.GearEvents.init();

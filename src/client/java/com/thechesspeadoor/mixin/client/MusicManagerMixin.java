@@ -13,7 +13,8 @@ public abstract class MusicManagerMixin {
     @Inject(method = "tick", at = @At("HEAD"), cancellable = true)
     private void thechesspeadoor$suppressDuringKocmoc(CallbackInfo ci) {
         if (KocmocMusic.isPlaying() || com.thechesspeadoor.client.sound.ExtremeBrilliantMusic.isPlaying()
-                || com.thechesspeadoor.client.sound.BossMusic.isPlaying()) {
+                || com.thechesspeadoor.client.sound.BossMusic.isPlaying()
+                || com.thechesspeadoor.client.sound.TrianMusic.isPlaying()) {
             ci.cancel();
         }
     }
