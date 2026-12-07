@@ -96,12 +96,15 @@ public final class ChessRealm {
         int x = target.getX(), z = target.getZ();
         if (!level.getWorldBorder().isWithinBounds(new BlockPos(x, 0, z))) return null;
         // v5: the realm's chessboard has bottomless chasms and pools - pick the nearest solid cell (no chunk generation
-        // needed to choose it; the platform then covers exactly that 8x8 cell)
+        // needed to choose it; the platform then covers exactly that 8x8 cell, at the plateau's own height so that a
+        // tree or spire standing on the cell cannot lift the portal)
+        Integer plateau = null;
         if (level.getChunkSource().getGenerator() instanceof com.thechesspeadoor.world.gen.ChessboardChunkGenerator gen) {
             BlockPos cell = gen.safeCellSpot(x, z);
             if (cell != null && level.getWorldBorder().isWithinBounds(cell)) {
                 x = cell.getX();
                 z = cell.getZ();
+                plateau = cell.getY();
             }
         }
         // Level#getHeight returns the bottom of the world for chunks that are not loaded yet: make sure the
@@ -112,7 +115,26 @@ public final class ChessRealm {
         int y = level.getChunk(x >> 4, z >> 4).getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15) + 1;
         y = Mth.clamp(y, level.getMinY() + 6, level.getMaxY() - 8);
         if (level.dimensionType().hasCeiling()) y = Mth.clamp(target.getY(), level.getMinY() + 6, level.getMaxY() - 8);
+        if (plateau != null) {
+            y = plateau;
+            clearTreesAbove(level, new BlockPos(x, y, z));
+        }
         return new BlockPos(x, y, z);
+    }
+
+    /** Removes logs/leaves/statue stone above the arrival cell's platform (8x8, up to 24 blocks up). */
+    private static void clearTreesAbove(ServerLevel level, BlockPos min) {
+        for (int dx = -3; dx <= 4; dx++) {
+            for (int dz = -3; dz <= 4; dz++) {
+                for (int dy = 4; dy <= 24; dy++) {
+                    BlockPos p = min.offset(dx, dy, dz);
+                    BlockState s = level.getBlockState(p);
+                    if (s.is(net.minecraft.tags.BlockTags.LOGS) || s.is(net.minecraft.tags.BlockTags.LEAVES)) {
+                        level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+                    }
+                }
+            }
+        }
     }
 
     /** A free spot right outside the ring (2 blocks of air on a solid floor), else on top of the ring. */

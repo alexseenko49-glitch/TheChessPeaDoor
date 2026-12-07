@@ -21,7 +21,13 @@ public enum BossPhase {
     /** Weak point hit: reels back, head dropped. */
     STAGGER,
     /** Defeated: sinks back into the earth. */
-    DYING;
+    DYING,
+    /**
+     * v5 Code addition: sinking back into the ground to re-emerge near the player (followed by {@link #EMERGING} at the
+     * new spot). {@link GiantChessMonsterEntity#getEmergeProgress(float)} goes 1 -> 0 over
+     * {@link GiantChessMonsterEntity#SINK_TICKS}.
+     */
+    SINKING;
 
     private static final BossPhase[] VALUES = values();
 

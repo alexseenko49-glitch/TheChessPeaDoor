@@ -18,6 +18,18 @@ import net.minecraft.client.Minecraft;
 public final class ClientNetworking {
     private ClientNetworking() {}
 
+    /** Camera shake: small random view jolts that fade out. */
+    private static void tickShake(Minecraft mc) {
+        if (ClientHorrorState.shakeTicks <= 0) return;
+        float s = ClientHorrorState.shakeNow();
+        ClientHorrorState.shakeTicks--;
+        if (mc.player == null || mc.isPaused()) return;
+        java.util.concurrent.ThreadLocalRandom r = java.util.concurrent.ThreadLocalRandom.current();
+        float amp = 1.6F * s;
+        mc.player.setYRot(mc.player.getYRot() + (float) (r.nextDouble() - 0.5) * amp);
+        mc.player.setXRot(net.minecraft.util.Mth.clamp(mc.player.getXRot() + (float) (r.nextDouble() - 0.5) * amp, -90.0F, 90.0F));
+    }
+
     public static void init() {
         ClientPlayNetworking.registerGlobalReceiver(ModPayloads.ChessOpen.TYPE, (payload, ctx) -> {
             ClientHorrorState.inChessGame = true;
@@ -58,7 +70,31 @@ public final class ClientNetworking {
                 KocmocMusic.stop(payload.fadeTicks());
             }
         });
+        ClientPlayNetworking.registerGlobalReceiver(ModPayloads.Shake.TYPE, (payload, ctx) -> {
+            float s = Math.max(0.0F, Math.min(1.0F, payload.strength()));
+            if (s >= ClientHorrorState.shakeNow()) {
+                ClientHorrorState.shakeStrength = s;
+                ClientHorrorState.shakeTicks = Math.max(1, payload.ticks());
+                ClientHorrorState.shakeTotal = ClientHorrorState.shakeTicks;
+            }
+        });
+        ClientPlayNetworking.registerGlobalReceiver(ModPayloads.ExtremeTitle.TYPE, (payload, ctx) -> {
+            ClientHorrorState.extremeMode = payload.on();
+            com.thechesspeadoor.extreme.ExtremeMode.clientFlag = payload.on();
+            if (payload.on()) {
+                Minecraft mc = ctx.client();
+                mc.gui.setTimes(10, 70, 25);
+                mc.gui.setSubtitle(net.minecraft.network.chat.Component.translatable("title.thechesspeadoor.extreme.sub")
+                        .withStyle(net.minecraft.ChatFormatting.DARK_RED));
+                mc.gui.setTitle(net.minecraft.network.chat.Component.translatable("title.thechesspeadoor.extreme")
+                        .withStyle(net.minecraft.ChatFormatting.RED, net.minecraft.ChatFormatting.BOLD));
+                mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                        com.thechesspeadoor.registry.ModSounds.EXTREME_STING, 1.0F, 1.0F));
+            }
+        });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            com.thechesspeadoor.client.sound.BossMusic.tick(client);
+            tickShake(client);
             KocmocMusic.tick();
             ExtremeBrilliantMusic.tick();
             InfectionClient.tick(client);
@@ -66,6 +102,8 @@ public final class ClientNetworking {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
             KocmocMusic.stopNow();
             ExtremeBrilliantMusic.stopNow();
+            com.thechesspeadoor.client.sound.BossMusic.stopNow();
+            com.thechesspeadoor.extreme.ExtremeMode.clientFlag = false;
             InfectionClient.reset();
             ChessScreen.clear();
             ClientHorrorState.reset();

@@ -99,7 +99,9 @@ public class ChessCrystalCoreBlockEntity extends BlockEntity {
         be.age++;
         if (be.age % 20 == 1) Infection.markCoreActive(sl, pos);
         if (com.thechesspeadoor.config.ModConfig.get().infectionSpreadEnabled) {
-            if (be.age % SPREAD_INTERVAL == 0) be.spreadStep(sl);
+            int interval = com.thechesspeadoor.extreme.ExtremeMode.isOn(sl)
+                    ? Math.max(1, SPREAD_INTERVAL / com.thechesspeadoor.extreme.ExtremeMode.INFECTION_FACTOR) : SPREAD_INTERVAL;
+            if (be.age % interval == 0) be.spreadStep(sl);
             // the frontier ran dry (cleansed, chunks unloaded, everything nearby infected): look for the edge again
             if (be.age % 40 == 0 && be.frontier.size() < 8) be.seedRing(sl);
         }

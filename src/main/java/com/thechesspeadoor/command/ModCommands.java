@@ -112,6 +112,15 @@ public final class ModCommands {
                             : "commands.thechesspeadoor.realm.success", p.getDisplayName()), true);
                     return 1;
                 }))
+                .then(admin("boss", (ctx, p) -> {
+                    var boss = com.thechesspeadoor.story.BossDirector.spawnFor(p);
+                    if (boss == null) {
+                        ctx.getSource().sendFailure(Component.translatable("commands.thechesspeadoor.boss.failed", p.getDisplayName()));
+                        return 0;
+                    }
+                    ctx.getSource().sendSuccess(() -> Component.translatable("commands.thechesspeadoor.boss.success", p.getDisplayName()), true);
+                    return 1;
+                }))
                 .then(Commands.literal("grade")
                         .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.argument("fen", com.mojang.brigadier.arguments.StringArgumentType.string())
