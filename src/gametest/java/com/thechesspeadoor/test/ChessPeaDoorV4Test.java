@@ -232,7 +232,7 @@ public class ChessPeaDoorV4Test implements FabricClientGameTest {
             List<String> drops = server.computeOnServer(s -> {
                 ServerPlayer p = player(s);
                 List<String> out = new ArrayList<>();
-                for (ItemEntity e : p.level().getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(12))) {
+                for (ItemEntity e : p.level().getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(24))) {
                     if (!e.getItem().is(Items.GOLD_INGOT)) out.add(BuiltInRegistries.ITEM.getKey(e.getItem().getItem()).getPath() + "x" + e.getItem().getCount());
                     e.discard();
                 }
