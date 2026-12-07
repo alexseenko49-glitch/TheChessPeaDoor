@@ -118,6 +118,16 @@ public final class ModRendering {
         blockLayer("chess_crystal", ChunkSectionLayer.TRANSLUCENT);
         blockLayer("chess_glue", ChunkSectionLayer.TRANSLUCENT);
 
+        // v4: the realm portal is see-through; the ore's emissive glint overlay and the wood set's
+        // holes (sapling, door window, lattice trapdoor) are cut out. Leaves pick their layer through
+        // LeavesBlock + the graphics setting (vanilla), the entry here only matters for a non-LeavesBlock.
+        blockLayer("chess_portal", ChunkSectionLayer.TRANSLUCENT);
+        blockLayer("rookite_ore", ChunkSectionLayer.CUTOUT);
+        blockLayer("chess_oak_leaves", ChunkSectionLayer.CUTOUT);
+        blockLayer("chess_oak_sapling", ChunkSectionLayer.CUTOUT);
+        blockLayer("chess_oak_door", ChunkSectionLayer.CUTOUT);
+        blockLayer("chess_oak_trapdoor", ChunkSectionLayer.CUTOUT);
+
         // HUD
         HorrorOverlay.register();
     }

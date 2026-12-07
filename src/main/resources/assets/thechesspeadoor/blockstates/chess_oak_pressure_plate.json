@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "thechesspeadoor:block/chess_oak_pressure_plate"
+    },
+    "powered=true": {
+      "model": "thechesspeadoor:block/chess_oak_pressure_plate_down"
+    }
+  }
+}

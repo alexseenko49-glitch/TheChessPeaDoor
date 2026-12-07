@@ -1,0 +1,88 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "thechesspeadoor:block/rookite_ore",
+    "all": "thechesspeadoor:block/rookite_ore",
+    "glint": "thechesspeadoor:block/rookite_ore_glint"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#all",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#all",
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#all",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#all",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#all",
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#all",
+          "cullface": "east"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "light_emission": 9,
+      "shade": false,
+      "faces": {
+        "down": {
+          "texture": "#glint",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#glint",
+          "cullface": "up"
+        },
+        "north": {
+          "texture": "#glint",
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#glint",
+          "cullface": "south"
+        },
+        "west": {
+          "texture": "#glint",
+          "cullface": "west"
+        },
+        "east": {
+          "texture": "#glint",
+          "cullface": "east"
+        }
+      }
+    }
+  ]
+}

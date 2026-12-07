@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "thechesspeadoor:block/chess_oak_log",
+    "side": "thechesspeadoor:block/chess_oak_log"
+  }
+}

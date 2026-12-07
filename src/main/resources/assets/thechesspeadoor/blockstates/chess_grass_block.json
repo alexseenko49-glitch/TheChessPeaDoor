@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "snowy=false": [
+      {
+        "model": "thechesspeadoor:block/chess_grass_block"
+      },
+      {
+        "model": "thechesspeadoor:block/chess_grass_block",
+        "y": 180
+      }
+    ],
+    "snowy=true": {
+      "model": "thechesspeadoor:block/chess_grass_block_snow"
+    }
+  }
+}

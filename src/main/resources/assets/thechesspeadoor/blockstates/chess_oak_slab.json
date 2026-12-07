@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "thechesspeadoor:block/chess_oak_slab"
+    },
+    "type=double": {
+      "model": "thechesspeadoor:block/chess_oak_planks"
+    },
+    "type=top": {
+      "model": "thechesspeadoor:block/chess_oak_slab_top"
+    }
+  }
+}
