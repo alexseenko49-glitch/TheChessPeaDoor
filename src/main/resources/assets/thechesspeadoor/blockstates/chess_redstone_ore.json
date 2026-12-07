@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "thechesspeadoor:block/chess_redstone_ore"
+    },
+    "lit=true": {
+      "model": "thechesspeadoor:block/chess_redstone_ore_on"
+    }
+  }
+}
