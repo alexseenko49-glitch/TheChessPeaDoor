@@ -15,6 +15,7 @@ import com.thechesspeadoor.client.render.model.GoldenKnightMinerModel;
 import com.thechesspeadoor.client.render.model.GoldenRookModel;
 import com.thechesspeadoor.client.render.model.PawnMinerModel;
 import com.thechesspeadoor.client.render.entity.GoldenRookRenderer;
+import com.thechesspeadoor.client.render.entity.GiantChessMonsterRenderer;
 import com.thechesspeadoor.client.render.entity.CannonShotRenderer;
 import com.thechesspeadoor.client.render.entity.ChessSpiderRenderer;
 import com.thechesspeadoor.client.render.entity.DiamondBirdRenderer;
@@ -102,6 +103,8 @@ public final class ModRendering {
         EntityRenderers.register(ModEntities.PAWN_MINER, ctx -> new MinerRenderer<>(ctx,
                 new PawnMinerModel(ctx.bakeLayer(ModModelLayers.PAWN_MINER)), 0.35F, "pawn_miner", false, 1.2F));
         EntityRenderers.register(ModEntities.GOLDEN_ROOK, GoldenRookRenderer::new);
+        // v5
+        EntityRenderers.register(ModEntities.GIANT_CHESS_MONSTER, GiantChessMonsterRenderer::new);
 
         // block entity renderers
         BlockEntityRenderers.register(ModBlocks.CHESS_STATUE_BLOCK_ENTITY, ChessStatueRenderer::new);
