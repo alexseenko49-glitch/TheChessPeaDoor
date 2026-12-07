@@ -104,6 +104,10 @@ public final class ModSounds {
     public static final SoundEvent EXTREME_STING = register("extreme.sting");
     public static final SoundEvent KNIFE_SCRAPE = register("knife.scrape");
 
+    // v6
+    public static final SoundEvent TRIAN_BEGIN = register("trian.begin");
+    public static final SoundEvent MUSIC_TRIAN = register("music.trian");
+
     private ModSounds() {}
 
     private static SoundEvent register(String path) {

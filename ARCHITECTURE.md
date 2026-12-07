@@ -671,3 +671,30 @@ BossPhase, emissive eyes, dust at the waistline, culling box enlarged), fix §38
 
 ## 40. Sounds v5 (Lead)
 `boss.emerge/roar/slam/sweep/hurt/death`, `music.boss`, `extreme.sting`, `knife.scrape`.
+
+---------------------------------------------------------------------------------------------------
+
+# v6 — Trian: a new time of day in the Chess Realm
+
+## 41. Trian (Code: realm clock, sleep, sync; Texture: sky visuals)
+* The Chess Realm gets **its own clock** with a cycle **day (12000) → night (12000) → Trian (4800 ticks ≈ 4 min)
+  → day**, total 28800 ticks, persisted (SavedData), independent of the overworld. Inside the realm everything
+  that asks the level for the time of day (sky light, mob spawning, `isDarkOutside`, beds, the night director if
+  relevant) must see this clock mapped to vanilla time: day/night map linearly to vanilla 0..23999; during
+  Trian vanilla time is held at the early-dawn value (≈ 23000–23999, light rising slowly) so lighting is a
+  dim, eerie half-light. `/time` in the realm should still work sensibly; `/chesspeadoor trian` jumps the realm
+  clock to the start of Trian (op, for testing); `/chesspeadoor realmtime` prints phase + ticks.
+* **Sleeping**: beds work in the realm (no explosion; enable in the dimension type; respawn point may be set).
+  You can sleep **at night and during Trian**. When all players in the realm sleep (vanilla sleep percentage
+  rule): **sleeping at night wakes you into Trian (not day)**; sleeping during Trian wakes you at the start of
+  day. Overworld sleeping is unchanged.
+* **Sync**: S2C payload with the realm clock (on join/dimension change + every second) → the Code side writes
+  `client/RealmSkyState` (`inTrian`, `trianProgress`, `trianBlend` (fade ~600 ticks at both ends), `realmTime`).
+* **Look** (Texture side, client): during Trian the sky, fog and horizon are **green** (not day yellow/white,
+  not night black/grey: deep emerald → pale mint near the horizon, faint green haze), the sun and moon are
+  hidden and instead a **big green triangle** crosses the sky (rises at Trian start, sets at the end) with
+  **three smaller green triangles at its three corners**; soft glow halo; optional green shimmering "stars".
+  Implement with the 1.21.11 sky rendering hooks (check what exists: `SkyRenderer`, `LevelRenderer`,
+  DimensionSpecialEffects / environment attributes, Fabric `DimensionRenderingRegistry` if present, else a
+  mixin) — blend by `trianBlend`. Texture `textures/environment/trian.png` (+ halo). Lang «Триан» / "Trian".
+* Sounds (Lead): `trian.begin` (a chime when Trian starts), `music.trian` (ambient).
