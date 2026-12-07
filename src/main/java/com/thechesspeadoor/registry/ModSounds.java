@@ -108,6 +108,42 @@ public final class ModSounds {
     public static final SoundEvent TRIAN_BEGIN = register("trian.begin");
     public static final SoundEvent MUSIC_TRIAN = register("music.trian");
 
+    // v7
+    public static final SoundEvent BLACK_SENTINEL_AMBIENT = register("black_sentinel.ambient");
+    public static final SoundEvent BLACK_SENTINEL_BASH = register("black_sentinel.bash");
+    public static final SoundEvent BLACK_SENTINEL_HURT = register("black_sentinel.hurt");
+    public static final SoundEvent BLACK_SENTINEL_DEATH = register("black_sentinel.death");
+    public static final SoundEvent CHECKER_WRAITH_AMBIENT = register("checker_wraith.ambient");
+    public static final SoundEvent CHECKER_WRAITH_CHARGE = register("checker_wraith.charge");
+    public static final SoundEvent CHECKER_WRAITH_HURT = register("checker_wraith.hurt");
+    public static final SoundEvent CHECKER_WRAITH_DEATH = register("checker_wraith.death");
+    public static final SoundEvent TRIAN_HUNTER_AMBIENT = register("trian_hunter.ambient");
+    public static final SoundEvent TRIAN_HUNTER_POUNCE = register("trian_hunter.pounce");
+    public static final SoundEvent TRIAN_HUNTER_HURT = register("trian_hunter.hurt");
+    public static final SoundEvent TRIAN_HUNTER_DEATH = register("trian_hunter.death");
+    public static final SoundEvent TRIGON_AMBIENT = register("trigon.ambient");
+    public static final SoundEvent TRIGON_DISSOLVE = register("trigon.dissolve");
+    public static final SoundEvent CHECKER_BOAR_AMBIENT = register("checker_boar.ambient");
+    public static final SoundEvent CHECKER_BOAR_HURT = register("checker_boar.hurt");
+    public static final SoundEvent CHECKER_BOAR_DEATH = register("checker_boar.death");
+    public static final SoundEvent EBONY_HEN_AMBIENT = register("ebony_hen.ambient");
+    public static final SoundEvent EBONY_HEN_HURT = register("ebony_hen.hurt");
+    public static final SoundEvent EBONY_HEN_DEATH = register("ebony_hen.death");
+    public static final SoundEvent EBONY_HEN_LAY = register("ebony_hen.lay");
+    public static final SoundEvent CHESS_CITIZEN_AMBIENT = register("chess_citizen.ambient");
+    public static final SoundEvent CHESS_CITIZEN_TRADE = register("chess_citizen.trade");
+    public static final SoundEvent CHESS_CITIZEN_NO = register("chess_citizen.no");
+    public static final SoundEvent CHESS_CITIZEN_HURT = register("chess_citizen.hurt");
+    public static final SoundEvent ROOK_GUARD_AMBIENT = register("rook_guard.ambient");
+    public static final SoundEvent ROOK_GUARD_SWING = register("rook_guard.swing");
+    public static final SoundEvent CITY_BELL = register("city.bell");
+    public static final SoundEvent WHITE_PIECE_TAME = register("white_piece.tame");
+    public static final SoundEvent WHITE_PIECE_TAME_FAIL = register("white_piece.tame_fail");
+    public static final SoundEvent WHITE_PIECE_AMBIENT = register("white_piece.ambient");
+    public static final SoundEvent ARMY_COMMAND = register("army.command");
+    public static final SoundEvent ARMY_HORN = register("army.horn");
+    public static final SoundEvent CHEST_CASTLE_OPEN = register("chest.castle_open");
+
     private ModSounds() {}
 
     private static SoundEvent register(String path) {

@@ -698,3 +698,137 @@ BossPhase, emissive eyes, dust at the waistline, culling box enlarged), fix §38
   DimensionSpecialEffects / environment attributes, Fabric `DimensionRenderingRegistry` if present, else a
   mixin) — blend by `trianBlend`. Texture `textures/environment/trian.png` (+ halo). Lang «Триан» / "Trian".
 * Sounds (Lead): `trian.begin` (a chime when Trian starts), `music.trian` (ambient).
+
+---------------------------------------------------------------------------------------------------
+
+# v7 — Realm structures & new enemies, Trian spawns, food mobs, the Chess City, the White Army
+
+Everything from v1–v6 stays and must keep working. Ownership rules unchanged. Entity classes / synced getters
+already exist as stubs (`entity/army`, `entity/city`, `entity/hostile`, `entity/creature/{CheckerBoar,EbonyHen,
+Trigon}Entity`), types are registered in `ModEntities`, sounds in `ModSounds` (v7 block). The Code side fills the
+behaviour (may add, never rename contract getters); the Texture side makes models/renderers/art.
+
+## 42. New realm structures & enemies (Code: structures/AI/loot; Texture: art)
+Structures are generated in the Chess Realm only (same programmatic approach as the v2 lab: a `Structure` +
+`StructurePiece` builder, registered `structure`, `structure_set`, biome tags; spacing so a player meets one every
+few hundred blocks). Every structure has **loot chests** with `loot_table/chests/<id>.json` (realm resources:
+rookite nuggets/ingots, gold, iron, diamonds rarely, chess berries, food, chess-oak saplings, enchanted books,
+mod gear rarely, Trian shards in Trian shrines).
+| id | ru | where | contents |
+|---|---|---|---|
+| `black_outpost` | Чёрный аванпост | all biomes | small dark watchtower (`black_brick`), 2–4 black pieces + 1 `black_sentinel`, 1 chest at the top |
+| `black_castle` | Замок Чёрных | `ladvosye`, `zashakhmatye` (rare) | walled keep with 4 corner towers, gatehouse, courtyard, throne hall; garrison = black pieces (pawns, knights, bishops, rooks, a queen) + 3–4 sentinels + a **black King** (the existing `king`, persistent) in the throne hall; 4–6 chests + a treasure chest (`chests/black_castle_treasure`) behind the throne. **Raid target** (§47). |
+| `fallen_crypt` | Склеп павших фигур | underground, all biomes | corridors of `black_brick`/`chess_tiles` with broken piece statues, a `checker_wraith` mob spawner, 2–3 chests |
+| `trian_shrine` | Трианское святилище | `posland`, `presensky` | ruined ring of green-veined pillars around a triangle altar (`trian_altar`); 1 chest; during Trian the altar glows and Trigons gather there |
+| `chess_city` | Город шахмат | `posland`, `zashakhmatye` (rare, flat area) | §45 |
+**New enemies**:
+* `black_sentinel` (1.1×2.4, 60 HP, 9 dmg, armor 10): castle/outpost guard; shield blocks projectiles from the
+  front (`isShielding`), WINDUP → shield bash DASH (strong knockback), slow. Spawns only from structures (persistent)
+  + rarely at realm night. Drops black bricks, iron, sometimes `sentinel_shield_fragment`? — no: drops iron/rookite
+  nuggets.
+* `checker_wraith` (0.7×1.9, 24 HP, flying, phases through 1-thick walls of non-hard blocks, touch → Weakness 5 s):
+  crypt spawner + realm night in dark places.
+* `trian_hunter` (0.9×1.3) — see §43.
+New blocks (Texture art, Code registration): `black_bricks`, `black_brick_stairs`, `black_brick_slab`,
+`black_brick_wall`, `cracked_black_bricks`, `ivory_bricks` (+ stairs/slab/wall, city walls), `trian_altar`
+(emissive green triangle top, `lit` property during Trian), `chess_banner_block`? — no banners: use vanilla.
+
+## 43. Trian gets its own life (Code; Texture art)
+Day = peaceful mobs spawn, night = hostile. **Trian = the time of triangles**:
+* Normal spawning of both peaceful (creature) and hostile (monster) mobs is **paused** in the realm during Trian;
+  instead only Trian creatures spawn:
+  * `trigon` (0.8×0.8, AMBIENT, flying, passive, flees players; glowing green triangle with 3 orbiting little
+    triangles) — drops 1–2 `trian_shard`; gathers at trian shrines.
+  * `trian_hunter` (hostile, fast, cloaked = near-invisible shimmer while still, pounces from 6 blocks; 30 HP).
+  Both **dissolve** (green particles, `trigon.dissolve`) when Trian ends.
+* **Trian bloom**: during Trian crops, saplings and chess berry bushes in the realm grow ×4 (extra random ticks
+  near players), and every existing **white piece** is easier to tame (chance ×2) — "белые фигуры выходят в Trian".
+* **Trian shard** uses: `trian_lantern` (light 15, green glow; 4 shards + lantern), `trian_tonic` (drinkable:
+  Night Vision 2 min + Speed I 1 min; shard + water bottle + chess berries), `trian_compass` (points to the nearest
+  `chess_city` or `black_castle`, toggles on use; 4 shards + compass).
+* Short action-bar message when Trian starts: «Наступил Триан: время треугольников» (lang).
+
+## 44. Peaceful food mobs & food (Code; Texture art)
+The realm now feeds you:
+* `checker_boar` (Шашечный кабан, 0.95×0.9, 14 HP): checkerboard-hide boar, herds of 2–4 in all biomes (more in
+  `posland`/`zashakhmatye`). Adults charge back once when hit (3 dmg) then flee. Breed/tempt with `chess_berries`.
+  Drops `raw_checker_pork` 1–3 (`cooked_checker_pork` when on fire), `checker_hide` 0–1 (crafts into leather 1:1).
+* `ebony_hen` (Эбеновая курица, 0.45×0.75, 6 HP): black hen with an ivory crown-comb; flocks of 2–4; slow
+  falling flap like a chicken; lays `ebony_egg` every 5–10 min; drops `raw_ebony_chicken`, feathers.
+  Tempt/breed with `chess_berries` or seeds.
+* `chess_berry_bush` block (like sweet berries: 4 ages, no thorn damage; generated in all realm biomes,
+  more in `presensky`) → `chess_berries` (food 2, plant it).
+* Food: `raw_checker_pork` (3) / `cooked_checker_pork` (8, sat 0.8), `raw_ebony_chicken` (2) /
+  `cooked_ebony_chicken` (6), `ebony_egg` (ingredient; recipe `ebony_omelette` = egg + berries in a bowl → 7),
+  `chess_berry_pie` (berries + ebony egg + sugar → 8), `chessboard_cake`? no. Smelting/smoking/campfire recipes.
+  Item tags `c:foods/*`.
+
+## 45. Chess City (Code: structure/AI/trades; Texture: art)
+A walled **castle-town**: square curtain wall of `ivory_bricks` with crenellations (rook-style), four towers,
+a big gate with **two `rook_guard`s** standing at the gate (persistent, return to their post), streets of
+`chess_tiles`, 6–10 small **houses** (chess-oak/ivory-birch planks, roofs of black/ivory stairs, beds, a chest in
+each, lanterns), a central plaza with a big chess statue, a market (barrels, chests), a bell (vanilla bell rings
+`city.bell` when the player enters first time). Inhabitants: 6–12 `chess_citizen`s (persistent), 4 trades
+(`getTrade()`): farmer, smith, scribe, jeweller — vanilla merchant UI, emeralds **and gold** as currency
+(offers: chess berries, food, rookite nuggets, trian shards, chess oak saplings, enchanted books, maps
+(`trian_compass`), gold ↔ emeralds, the mod's tame items…). Citizens flee hostiles and go inside at night.
+`rook_guard` (1.2×2.8, 120 HP, halberd 12 dmg): attacks hostile mobs (incl. black pieces) near the city; attacks a
+player only if he hurts a guard or a citizen (then all guards of that city are angry at him for 5 min).
+Hostile mobs don't spawn inside city bounds.
+
+## 46. White pieces (Code: AI/taming; Texture: white variants)
+Rare **white** versions of all six pieces roam the realm (`white_pawn`…`white_king`, CREATURE category, low
+weight; king and queen very rare; more often during Trian). Untamed: wander, **never attack a player** unless that
+player hit them (then fight back like neutral mobs). **Tame with gold**: right-click with a gold ingot (or gold
+block = ×4 chance): pawn 33 %, knight/bishop 20 %, rook 15 %, queen 10 %, king 8 % per ingot (×2 in Trian);
+hearts / smoke particles, sounds `white_piece.tame/tame_fail`. Tamed pieces: follow the owner, sit/stay toggle by
+right-click (no item), fight what attacks the owner and what the owner attacks (never the owner, never other tamed
+white pieces or the owner's pets), heal with gold nuggets / chess berries. **Equipment**: right-click a tamed piece
+with a **pickaxe** or **sword** (any tier) → it takes it into its main hand (old one dropped); Shift+right-click with
+an empty hand takes it back. Sword = +sword damage; pickaxe = may mine (§47). Piece-specific movement as the black
+ones (knight leaps, bishop dashes diagonally, rook charges, queen dash). White pieces never take damage from the
+owner's attacks/arrows.
+
+## 47. The White King & army command (Code: screen + server logic; Texture: GUI art)
+Only the owner of a **tamed white King** can command; the army = all tamed white pieces of that owner within
+96 blocks of the king (loaded). **Shift + right-click the king** (empty hand) → `ArmyCommandScreen` (Code,
+`client/screen`): shows the army (count per kind; how many have pickaxes / swords; current order; base position)
+and buttons:
+* **Следовать** (FOLLOW) / **Стоять** (STAY);
+* **Охранять базу** (GUARD) — base = where the king stands now (radius 24; shown in the menu); pieces patrol it and
+  attack every hostile mob inside; the base is remembered;
+* **Добывать ресурсы** (MINE) — only pieces **holding a pickaxe** go (others keep guarding/following, menu says how
+  many have pickaxes; with zero, the button is disabled with the hint «Дайте фигурам кирки»). Miners walk to a spot
+  near the base, dig a staircase/branch tunnel down to y≈20 (vanilla tool rules: a stone pickaxe can't mine
+  diamond etc.; never break chests/beds/doors/the base area/blocks containing water flow), pick up the drops of
+  ores they break (+ some cobble), wear the pickaxe (it can break → the piece comes back empty-handed), come back
+  every ~3 min or when their 9-slot bag is full and **deposit into a chest at the base** (nearest chest within the
+  base radius; if none, drop at the king). Mining progress is not simulated in unloaded chunks (keep it near).
+* **Налёт** (RAID) with a target choice: **«Ближайший замок Чёрных»** (black_castle or black_outpost, located with
+  the structure lookup within 2000 blocks in the realm), **«Ближайшая деревня»** (vanilla village, overworld). The
+  army marches there (whole army incl. the king; pieces without swords fight with base damage, the menu
+  recommends swords: «Рекомендуется дать фигурам мечи»), fights all hostile/black pieces (castle) or villagers'
+  defenders (village: iron golems attack them, villagers flee), then **loots** the structure's chests into their
+  bags and returns to the base to deposit; status line in the menu (marching / fighting / looting / returning,
+  surviving count). A raid on a castle ends when its black King is dead (drops `black_crown` trophy).
+  Chunk-loading: while marching the army keeps its chunks loaded (ticket like an ender pearl), max 1 active raid.
+* **Отставить** — cancel and come back.
+Networking: C2S `army_command` (order, target), S2C `army_status` (counts, order, base, raid status); opening via
+the server interaction (`mobInteract` with shift). The screen uses `textures/gui/army_command.png` (Texture,
+256×200 frame with a chessboard border, crown header, button slots) if present, else a plain panel.
+Items: `black_crown` (trophy, also tames a white king 100 % if you have it — reward for the first raid
+without a king? no: just trophy + 1 diamond-like value for trades), spawn eggs for all new mobs.
+
+## 48. Assets v7 (Texture) — high quality, original, as before
+Models + renderers + textures (+ emissive layers where glowing) for: `black_sentinel`, `checker_wraith`
+(translucent), `trian_hunter` (cloak shimmer, emissive triangle mask), `trigon` (emissive, spinning with orbiting
+triangles, fade), `checker_boar` (+ baby), `ebony_hen` (+ baby, flap), `chess_citizen` (4 outfit variants),
+`rook_guard` (white armoured rook with halberd), the **six white pieces** (ivory/marble versions of the existing
+piece models, gold trim; tamed = small gold collar/crest; held pickaxe/sword rendered in hand; order indicator
+optional). Blocks: black bricks set, cracked black bricks, ivory bricks set, `trian_altar` (+ lit), `trian_lantern`,
+`chess_berry_bush` (4 ages). Items: all foods, `chess_berries`, `checker_hide`, `trian_shard`, `trian_tonic`,
+`trian_compass` (animated needle like the vanilla compass if feasible, else static), `black_crown`, spawn eggs.
+GUI `textures/gui/army_command.png`. Preview sheets as before.
+
+## 49. Sounds v7 (Lead)
+Every id in the `ModSounds` v7 block.

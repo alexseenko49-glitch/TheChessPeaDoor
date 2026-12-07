@@ -7,6 +7,17 @@ import com.thechesspeadoor.entity.creature.ChessSpiderEntity;
 import com.thechesspeadoor.entity.creature.DiamondBirdEntity;
 import com.thechesspeadoor.entity.creature.GoldenRookEntity;
 import com.thechesspeadoor.entity.boss.GiantChessMonsterEntity;
+import com.thechesspeadoor.entity.army.WhiteKingEntity;
+import com.thechesspeadoor.entity.army.WhitePieceEntity;
+import com.thechesspeadoor.entity.city.ChessCitizenEntity;
+import com.thechesspeadoor.entity.city.RookGuardEntity;
+import com.thechesspeadoor.entity.creature.CheckerBoarEntity;
+import com.thechesspeadoor.entity.creature.EbonyHenEntity;
+import com.thechesspeadoor.entity.creature.TrigonEntity;
+import com.thechesspeadoor.entity.hostile.BlackSentinelEntity;
+import com.thechesspeadoor.entity.hostile.CheckerWraithEntity;
+import com.thechesspeadoor.entity.hostile.TrianHunterEntity;
+import com.thechesspeadoor.entity.piece.PieceKind;
 import com.thechesspeadoor.entity.miner.PawnMinerEntity;
 import com.thechesspeadoor.entity.miner.CopperBishopMinerEntity;
 import com.thechesspeadoor.entity.miner.DiamondRookMinerEntity;
@@ -108,6 +119,50 @@ public final class ModEntities {
             EntityType.Builder.of(GiantChessMonsterEntity::new, MobCategory.MONSTER)
                     .sized(6.0F, 18.0F).eyeHeight(16.0F).clientTrackingRange(16).fireImmune());
 
+    // ---------------------------------------------------------------- v7 (ARCHITECTURE.md §42–§47)
+    public static final EntityType<BlackSentinelEntity> BLACK_SENTINEL = register("black_sentinel",
+            EntityType.Builder.of(BlackSentinelEntity::new, MobCategory.MONSTER)
+                    .sized(1.1F, 2.4F).eyeHeight(2.1F).clientTrackingRange(10));
+    public static final EntityType<CheckerWraithEntity> CHECKER_WRAITH = register("checker_wraith",
+            EntityType.Builder.of(CheckerWraithEntity::new, MobCategory.MONSTER)
+                    .sized(0.7F, 1.9F).eyeHeight(1.6F).clientTrackingRange(10));
+    public static final EntityType<TrianHunterEntity> TRIAN_HUNTER = register("trian_hunter",
+            EntityType.Builder.of(TrianHunterEntity::new, MobCategory.MONSTER)
+                    .sized(0.9F, 1.3F).eyeHeight(1.0F).clientTrackingRange(10));
+    public static final EntityType<TrigonEntity> TRIGON = register("trigon",
+            EntityType.Builder.of(TrigonEntity::new, MobCategory.AMBIENT)
+                    .sized(0.8F, 0.8F).eyeHeight(0.4F).clientTrackingRange(10));
+    public static final EntityType<CheckerBoarEntity> CHECKER_BOAR = register("checker_boar",
+            EntityType.Builder.of(CheckerBoarEntity::new, MobCategory.CREATURE)
+                    .sized(0.95F, 0.9F).eyeHeight(0.7F).clientTrackingRange(10));
+    public static final EntityType<EbonyHenEntity> EBONY_HEN = register("ebony_hen",
+            EntityType.Builder.of(EbonyHenEntity::new, MobCategory.CREATURE)
+                    .sized(0.45F, 0.75F).eyeHeight(0.65F).clientTrackingRange(10));
+    public static final EntityType<ChessCitizenEntity> CHESS_CITIZEN = register("chess_citizen",
+            EntityType.Builder.of(ChessCitizenEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 1.6F).eyeHeight(1.4F).clientTrackingRange(10));
+    public static final EntityType<RookGuardEntity> ROOK_GUARD = register("rook_guard",
+            EntityType.Builder.of(RookGuardEntity::new, MobCategory.MISC)
+                    .sized(1.2F, 2.8F).eyeHeight(2.4F).clientTrackingRange(10));
+    public static final EntityType<WhitePieceEntity> WHITE_PAWN = register("white_pawn",
+            EntityType.Builder.<WhitePieceEntity>of((t, l) -> new WhitePieceEntity(t, l, PieceKind.PAWN), MobCategory.CREATURE)
+                    .sized(0.7F, 1.2F).eyeHeight(1.0F).clientTrackingRange(10));
+    public static final EntityType<WhitePieceEntity> WHITE_KNIGHT = register("white_knight",
+            EntityType.Builder.<WhitePieceEntity>of((t, l) -> new WhitePieceEntity(t, l, PieceKind.KNIGHT), MobCategory.CREATURE)
+                    .sized(0.8F, 1.8F).eyeHeight(1.6F).clientTrackingRange(10));
+    public static final EntityType<WhitePieceEntity> WHITE_BISHOP = register("white_bishop",
+            EntityType.Builder.<WhitePieceEntity>of((t, l) -> new WhitePieceEntity(t, l, PieceKind.BISHOP), MobCategory.CREATURE)
+                    .sized(1.0F, 2.0F).eyeHeight(1.8F).clientTrackingRange(10));
+    public static final EntityType<WhitePieceEntity> WHITE_ROOK = register("white_rook",
+            EntityType.Builder.<WhitePieceEntity>of((t, l) -> new WhitePieceEntity(t, l, PieceKind.ROOK), MobCategory.CREATURE)
+                    .sized(1.0F, 2.2F).eyeHeight(2.0F).clientTrackingRange(10));
+    public static final EntityType<WhitePieceEntity> WHITE_QUEEN = register("white_queen",
+            EntityType.Builder.<WhitePieceEntity>of((t, l) -> new WhitePieceEntity(t, l, PieceKind.QUEEN), MobCategory.CREATURE)
+                    .sized(0.9F, 2.6F).eyeHeight(2.4F).clientTrackingRange(10));
+    public static final EntityType<WhiteKingEntity> WHITE_KING = register("white_king",
+            EntityType.Builder.of(WhiteKingEntity::new, MobCategory.CREATURE)
+                    .sized(1.0F, 3.0F).eyeHeight(2.7F).clientTrackingRange(10));
+
     private ModEntities() {}
 
     private static <T extends net.minecraft.world.entity.Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
@@ -133,5 +188,19 @@ public final class ModEntities {
         FabricDefaultAttributeRegistry.register(PAWN_MINER, PawnMinerEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(GOLDEN_ROOK, GoldenRookEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(GIANT_CHESS_MONSTER, GiantChessMonsterEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(BLACK_SENTINEL, BlackSentinelEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(CHECKER_WRAITH, CheckerWraithEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(TRIAN_HUNTER, TrianHunterEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(TRIGON, TrigonEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(CHECKER_BOAR, CheckerBoarEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(EBONY_HEN, EbonyHenEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(CHESS_CITIZEN, ChessCitizenEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(ROOK_GUARD, RookGuardEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(WHITE_PAWN, WhitePieceEntity.createAttributes(PieceKind.PAWN));
+        FabricDefaultAttributeRegistry.register(WHITE_KNIGHT, WhitePieceEntity.createAttributes(PieceKind.KNIGHT));
+        FabricDefaultAttributeRegistry.register(WHITE_BISHOP, WhitePieceEntity.createAttributes(PieceKind.BISHOP));
+        FabricDefaultAttributeRegistry.register(WHITE_ROOK, WhitePieceEntity.createAttributes(PieceKind.ROOK));
+        FabricDefaultAttributeRegistry.register(WHITE_QUEEN, WhitePieceEntity.createAttributes(PieceKind.QUEEN));
+        FabricDefaultAttributeRegistry.register(WHITE_KING, WhitePieceEntity.createAttributes(PieceKind.KING));
     }
 }
