@@ -6,6 +6,8 @@
     "thechesspeadoor:lab_floor",
     "thechesspeadoor:generator_casing",
     "thechesspeadoor:generator_core",
-    "thechesspeadoor:chess_crystal_core"
+    "thechesspeadoor:chess_crystal_core",
+    "thechesspeadoor:rookite_ore",
+    "thechesspeadoor:rookite_block"
   ]
 }

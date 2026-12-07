@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "rookite_ingot",
+  "ingredients": [
+    "thechesspeadoor:rookite_block"
+  ],
+  "result": {
+    "count": 9,
+    "id": "thechesspeadoor:rookite_ingot"
+  }
+}

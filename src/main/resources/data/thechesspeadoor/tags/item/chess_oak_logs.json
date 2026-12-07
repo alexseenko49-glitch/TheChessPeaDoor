@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "thechesspeadoor:chess_oak_log",
+    "thechesspeadoor:chess_oak_wood",
+    "thechesspeadoor:stripped_chess_oak_log",
+    "thechesspeadoor:stripped_chess_oak_wood"
+  ]
+}

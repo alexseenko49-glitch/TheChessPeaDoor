@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "W": "thechesspeadoor:rookite_ingot",
+    "o": "thechesspeadoor:rookite_block"
+  },
+  "pattern": [
+    "WoW",
+    "WWW",
+    " W "
+  ],
+  "result": {
+    "count": 1,
+    "id": "thechesspeadoor:rookite_shield"
+  }
+}
