@@ -1,6 +1,9 @@
 {
   "replace": false,
   "values": [
-    "#thechesspeadoor:chess_oak_logs"
+    "#thechesspeadoor:chess_oak_logs",
+    "#thechesspeadoor:ivory_birch_logs",
+    "#thechesspeadoor:ebony_pine_logs",
+    "#thechesspeadoor:ebony_willow_logs"
   ]
 }

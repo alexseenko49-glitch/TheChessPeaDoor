@@ -29,7 +29,7 @@ import java.util.Set;
  * v4 the Chess Realm dimension (ARCHITECTURE.md section 28): dimension key, portal travel (find-or-build the
  * matching portal on the other side, like the vanilla {@code PortalForcer}, using a POI type for the search).
  * The realm itself is data-driven: {@code data/thechesspeadoor/dimension/chess_realm.json},
- * {@code dimension_type/chess_realm.json}, {@code worldgen/noise_settings/chess_realm.json}, three biomes.
+ * {@code dimension_type/chess_realm.json}; since v5 its own chessboard generator ({@code world.gen}) and four biomes.
  */
 public final class ChessRealm {
     public static final ResourceKey<Level> REALM = ResourceKey.create(Registries.DIMENSION, TheChessPeaDoor.id("chess_realm"));
@@ -95,6 +95,15 @@ public final class ChessRealm {
     private static BlockPos surfaceSpot(ServerLevel level, BlockPos target) {
         int x = target.getX(), z = target.getZ();
         if (!level.getWorldBorder().isWithinBounds(new BlockPos(x, 0, z))) return null;
+        // v5: the realm's chessboard has bottomless chasms and pools - pick the nearest solid cell (no chunk generation
+        // needed to choose it; the platform then covers exactly that 8x8 cell)
+        if (level.getChunkSource().getGenerator() instanceof com.thechesspeadoor.world.gen.ChessboardChunkGenerator gen) {
+            BlockPos cell = gen.safeCellSpot(x, z);
+            if (cell != null && level.getWorldBorder().isWithinBounds(cell)) {
+                x = cell.getX();
+                z = cell.getZ();
+            }
+        }
         // Level#getHeight returns the bottom of the world for chunks that are not loaded yet: make sure the
         // destination chunk (and the ones the platform touches) exist and are fully generated first.
         for (int cx = (x - 4) >> 4; cx <= (x + 7) >> 4; cx++) {

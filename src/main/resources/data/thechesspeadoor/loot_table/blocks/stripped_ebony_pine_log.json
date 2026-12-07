@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "thechesspeadoor:stripped_ebony_pine_log"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "thechesspeadoor:blocks/stripped_ebony_pine_log"
+}

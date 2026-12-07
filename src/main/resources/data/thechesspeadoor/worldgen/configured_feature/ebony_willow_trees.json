@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:random_selector",
+  "config": {
+    "default": "thechesspeadoor:ebony_willow_checked",
+    "features": [
+      {
+        "chance": 0.3,
+        "feature": "thechesspeadoor:ebony_willow_tall_checked"
+      }
+    ]
+  }
+}

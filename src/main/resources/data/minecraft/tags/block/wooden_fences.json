@@ -1,6 +1,9 @@
 {
   "replace": false,
   "values": [
-    "thechesspeadoor:chess_oak_fence"
+    "thechesspeadoor:chess_oak_fence",
+    "thechesspeadoor:ivory_birch_fence",
+    "thechesspeadoor:ebony_pine_fence",
+    "thechesspeadoor:ebony_willow_fence"
   ]
 }

@@ -1,0 +1,23 @@
+{
+  "type": "thechesspeadoor:chess_spire",
+  "config": {
+    "piece": "rook",
+    "height": {
+      "type": "minecraft:uniform",
+      "min_inclusive": 12,
+      "max_inclusive": 24
+    },
+    "material": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "thechesspeadoor:rook_stone"
+      }
+    },
+    "accent": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "thechesspeadoor:chess_tiles"
+      }
+    }
+  }
+}
