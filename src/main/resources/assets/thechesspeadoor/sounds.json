@@ -587,5 +587,20 @@
     "sounds": [
       "thechesspeadoor:knife/scrape"
     ]
+  },
+  "trian.begin": {
+    "subtitle": "subtitles.thechesspeadoor.trian.begin",
+    "sounds": [
+      "thechesspeadoor:trian/begin"
+    ]
+  },
+  "music.trian": {
+    "subtitle": "subtitles.thechesspeadoor.music.trian",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:music/trian",
+        "stream": true
+      }
+    ]
   }
 }

@@ -1421,6 +1421,48 @@ def knife_scrape():
         place(chip, wood_knock(RNG.uniform(900, 1600), 0.05, 6000) * 0.4, 0.05 + k * 0.09)
     return scr * 0.6 + chip
 
+
+# ----------------------------------------------------------------------------------- v6 sounds
+
+def trian_begin():
+    """A glassy three-note chime (three triangles) with a green shimmer tail."""
+    x = np.zeros(int(4.0 * SR))
+    for i, m in enumerate([76, 83, 88]):
+        n = int(3.0 * SR)
+        f = mtof(m)
+        note = (sine(f, n) + 0.4 * sine(f * 2.0, n) + 0.2 * sine(f * 3.0, n)) * exp_env(n, 1.0, 0.003)
+        place(x, note * 0.45, i * 0.35)
+    shimmer = hp(noise(len(x)), 6000, 2) * exp_env(len(x), 1.5, 0.3) * 0.06
+    return reverb(x + shimmer, 0.9, 0.45)
+
+
+def music_trian():
+    """Original ~60 s ambient for Trian: slow lydian pads, soft triangle-wave arpeggios."""
+    total = 60.0
+    n = int(total * SR)
+    L = np.zeros(n)
+    R = np.zeros(n)
+    prog = [[53, 57, 60, 64], [55, 59, 62, 66], [52, 57, 59, 64], [53, 57, 60, 67]]
+    bar = 5.0
+    for b in range(12):
+        ch = prog[b % 4]
+        pad = pad_chord(ch, bar, 0.22, 900)
+        place(L, pad[:, 0], b * bar)
+        place(R, pad[:, 1], b * bar)
+        for k in range(8):
+            m = ch[k % 4] + 24
+            nn = int(1.2 * SR)
+            f = mtof(m)
+            ph = osc_phase(f, nn) % 1.0
+            tri = (2 * np.abs(2 * ph - 1) - 1) * exp_env(nn, 0.5, 0.005) * 0.12
+            pan = -0.6 + k * 0.17
+            place(L, tri * (1 - pan), b * bar + k * 0.6)
+            place(R, tri * (1 + pan), b * bar + k * 0.6)
+    mix = np.stack([L, R], axis=1)
+    mix[: int(3 * SR)] *= np.linspace(0, 1, int(3 * SR))[:, None]
+    mix[-int(4 * SR):] *= np.linspace(1, 0, int(4 * SR))[:, None]
+    return mix
+
 # ----------------------------------------------------------------------------------- main
 
 SOUND_EVENTS = {
@@ -1510,6 +1552,9 @@ SOUND_EVENTS = {
     "music.boss": [("music/boss", {"stream": True})],
     "extreme.sting": ["extreme/sting"],
     "knife.scrape": ["knife/scrape"],
+    # v6
+    "trian.begin": ["trian/begin"],
+    "music.trian": [("music/trian", {"stream": True})],
 }
 
 
@@ -1606,6 +1651,9 @@ def main():
                              ("extreme/sting", extreme_sting, 0.9), ("knife/scrape", knife_scrape, 0.7)]:
             write_ogg(name, fn(), peak=pk)
         write_ogg("music/boss", music_boss(), quality=4, peak=0.85)
+    if want("v6"):
+        write_ogg("trian/begin", trian_begin(), peak=0.8)
+        write_ogg("music/trian", music_trian(), quality=4, peak=0.75)
     if want("music"):
         write_ogg("music/kocmoc", music_placeholder(), quality=4, peak=0.9)
     write_sounds_json()
