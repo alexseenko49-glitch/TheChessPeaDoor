@@ -590,3 +590,84 @@ eggs `pawn_miner_spawn_egg`, `golden_rook_spawn_egg`.
 ## 33. Sounds v4 (Lead)
 `pawn_miner.dig`, `pawn_miner.ambient`, `chess_portal.ambient/open/travel`,
 `golden_rook.ambient/accept/barter/refuse`, `music.chess_realm` (original track).
+
+---------------------------------------------------------------------------------------------------
+
+# v5 — Realm biomes & own terrain, chess-stone ores, Giant Chess Monster boss, Extreme Mode, fixes
+
+Everything from v1–v4 stays and must keep working. Ownership rules unchanged.
+
+## 34. Realm terrain & biomes (Code: generator/worldgen; Texture: blocks)
+* **Own terrain, not overworld-like**: a custom `ChunkGenerator` (`thechesspeadoor:chessboard`, codec-registered,
+  used by `dimension/chess_realm.json`). The world is a **broken giant chessboard**: the surface is made of
+  8×8-block cells; each cell is a flat plateau whose height comes from a low-frequency noise quantised to steps
+  (cliffs between cells), cells alternate light/dark top blocks per biome (giant checker pattern visible from
+  above), occasional **floating cells** (islands hovering above), **bottomless chasms** (missing cells down to
+  the void-lit infected bottom), 3D-noise caves below, **no oceans** (only small fresh pools in Пресенский).
+  Giant **chess-piece spires** (huge pawn/rook/bishop statues of chess stone, 20–40 blocks) as features. Biomes
+  are still read from the biome source so features/ores/spawns per biome work (`applyBiomeDecoration`).
+* **Biomes** (replace the v4 three, keep them only if still useful; all chess mobs spawn in all of them):
+  | id | ru name | ground (light / dark cells) | trees |
+  |---|---|---|---|
+  | `zashakhmatye` | Зашахматье | chess_grass_block / chess_dirt, dense fog | Chess Oak (dense, tall) |
+  | `ladvosye` | Ладьвосьий биом | `rook_stone` / `rook_gravel` highlands, rook-tower pillars | sparse Ebony Pine |
+  | `posland` | Послэнд | `ivory_sand` / `ivory_grass_block` open plains, pawn statues | Ivory Birch groves |
+  | `presensky` | Пресенский биом | `ebony_mud` / `ebony_moss` wetland with fresh-water pools | Ebony Willow (drooping) |
+* **New blocks**: grounds `rook_stone`, `rook_gravel` (falls), `ivory_sand` (falls), `ivory_grass_block`,
+  `ebony_mud`, `ebony_moss`; wood sets (log, stripped log, wood, planks, leaves, sapling, stairs, slab, door,
+  trapdoor, fence, fence gate, button, pressure plate) for `ivory_birch`, `ebony_pine`, `ebony_willow`
+  (ids `<wood>_log`, `stripped_<wood>_log`, `<wood>_wood`, `<wood>_planks`, `<wood>_leaves`, `<wood>_sapling`,
+  `<wood>_stairs`, `<wood>_slab`, `<wood>_door`, `<wood>_trapdoor`, `<wood>_fence`, `<wood>_fence_gate`,
+  `<wood>_button`, `<wood>_pressure_plate`) — all recipes/tags like oak.
+
+## 35. Chess-stone ores (Code: blocks/loot/tags/worldgen; Texture: ORIGINAL art, do not copy vanilla pixels)
+`chess_coal_ore`, `chess_iron_ore`, `chess_copper_ore`, `chess_gold_ore`, `chess_redstone_ore` (lit property like
+vanilla redstone ore), `chess_lapis_ore`, `chess_diamond_ore`, `chess_emerald_ore` — chess stone background with
+the familiar ore colours, drops exactly like the vanilla ores (fortune, silk touch, XP), in the matching
+`#c:ores/*` + vanilla `#minecraft:*_ores` tags, mining levels like vanilla. The realm generates these instead of the
+vanilla ores.
+
+## 36. Giant Chess Monster boss (`giant_chess_monster`; Code: fight; Texture: renderer)
+Appears on **night 12** (the 12th night of the world in the overworld, once per player per world; and every 12
+nights after that in Extreme Mode) or with **`/chesspeadoor boss [player]`**. It rises out of the ground (EMERGING)
+~20 blocks from the player: its **waist is at ground level** — legs stay buried in the mines; only torso, head and
+the very long arms are visible (model = ChessMonsterModel × `SCALE` 12, ~18 blocks above ground). Boss bar
+«Шахматный Монстр». Attacks (`BossPhase`): SLAM_LEFT/RIGHT (arm slams at the player's position: shockwave
+damage + knockback in radius 5, breaks soft blocks, camera shake), SWEEP (arm sweeps the ground), GRAB (hand
+closes on the player, lifts and throws), ROAR (shake + summons chess pieces), SUMMON. Moves by sinking and
+re-emerging near the player when far. Vulnerable: full damage on the head when it is low (STAGGER after a
+slam the arm stays down 3 s — hitting the hand/arm also hurts), arrows/cannon to the head. 1000 HP; at 50 % it
+summons a piece wave; DYING sinks back; drops rookite blocks, a `chess_monster_statue` and story XP.
+Music `music.boss` while near.
+
+## 37. Extreme Mode (Code)
+Boolean **game rule** `thechesspeadoor_extreme_mode` (Fabric game-rule API) — default false, editable on the
+Create World → Game Rules screen (category «TheChessPeaDoor»), and via `/gamerule`. When on, everything is
+**MUCH** harder:
+* **No wood by hand**: logs never drop without an axe. Gravel drops flint 100 %; 2 flint in the inventory grid
+  → `flint_knife` (Каменный ножик, 12 durability, breaks very fast). Using/breaking a log with the knife drops
+  `wood_chips` (Частички дерева, 1–2, 25 % chance nothing) and damages the knife; 4 wood chips → 1 planks.
+  So a crafting table costs ~16+ chips and several knives.
+* All tools/armor durability ×0.33; player block-break speed ×0.6; hunger drains ×2; natural regeneration
+  off (healing only from food saturation boost or potions); player max health 14 HP.
+* Ores: 35 % chance an ore crumbles and drops nothing (iron, gold, diamond, emerald, rookite).
+* Hostile mobs (vanilla and chess) +100 % health and +50 % damage; chess-monster night events every night start
+  within 10 s, the monster is 25 % faster; it also stalks in daytime sometimes (sightings).
+* Infection spreads ×3; beds never skip the night (Extreme only, the story sleep hook stays).
+* A red «EXTREME MODE» title + `extreme.sting` sound when a player joins such a world.
+
+## 38. Bug fix: Copper Bishop Miner texture glitch
+After the copper bishop miner kills the player its rendering breaks (unrecognisable geometry) until it is hit.
+Likely cause: renderer math based on the target/charge direction or the headlamp beam becomes NaN/infinite when
+the target is gone (dead player) — the Texture side must make the renderer robust (finite checks, sensible
+defaults, no division by zero) and the Code side must reset its synced/charge state when the target dies.
+
+## 39. Assets v5 (Texture) — high quality, original
+Biome blocks of §34 (3 wood sets with distinct looks: Ivory Birch = ivory bark with black checker marks, pale
+leaves; Ebony Pine = jet-black bark, dark needles; Ebony Willow = twisted dark-violet bark, drooping hanging
+leaves; grounds), 8 chess-stone ores (§35, redstone lit variant), items `flint_knife`, `wood_chips`, spawn egg
+`giant_chess_monster_spawn_egg`, the boss renderer (§36: scaled model, sunk to the waist, arm/slam animations per
+BossPhase, emissive eyes, dust at the waistline, culling box enlarged), fix §38.
+
+## 40. Sounds v5 (Lead)
+`boss.emerge/roar/slam/sweep/hurt/death`, `music.boss`, `extreme.sting`, `knife.scrape`.

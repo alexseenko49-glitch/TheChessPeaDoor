@@ -93,6 +93,17 @@ public final class ModSounds {
     public static final SoundEvent GOLDEN_ROOK_REFUSE = register("golden_rook.refuse");
     public static final SoundEvent MUSIC_CHESS_REALM = register("music.chess_realm");
 
+    // v5
+    public static final SoundEvent BOSS_EMERGE = register("boss.emerge");
+    public static final SoundEvent BOSS_ROAR = register("boss.roar");
+    public static final SoundEvent BOSS_SLAM = register("boss.slam");
+    public static final SoundEvent BOSS_SWEEP = register("boss.sweep");
+    public static final SoundEvent BOSS_HURT = register("boss.hurt");
+    public static final SoundEvent BOSS_DEATH = register("boss.death");
+    public static final SoundEvent MUSIC_BOSS = register("music.boss");
+    public static final SoundEvent EXTREME_STING = register("extreme.sting");
+    public static final SoundEvent KNIFE_SCRAPE = register("knife.scrape");
+
     private ModSounds() {}
 
     private static SoundEvent register(String path) {

@@ -6,6 +6,7 @@ import com.thechesspeadoor.entity.MonsterArmEntity;
 import com.thechesspeadoor.entity.creature.ChessSpiderEntity;
 import com.thechesspeadoor.entity.creature.DiamondBirdEntity;
 import com.thechesspeadoor.entity.creature.GoldenRookEntity;
+import com.thechesspeadoor.entity.boss.GiantChessMonsterEntity;
 import com.thechesspeadoor.entity.miner.PawnMinerEntity;
 import com.thechesspeadoor.entity.miner.CopperBishopMinerEntity;
 import com.thechesspeadoor.entity.miner.DiamondRookMinerEntity;
@@ -101,6 +102,12 @@ public final class ModEntities {
             EntityType.Builder.of(GoldenRookEntity::new, MobCategory.CREATURE)
                     .sized(1.0F, 1.9F).eyeHeight(1.6F).clientTrackingRange(10));
 
+    // ---------------------------------------------------------------- v5
+    /** The giant boss: hitbox covers the part above ground (6 wide, 18 tall). */
+    public static final EntityType<GiantChessMonsterEntity> GIANT_CHESS_MONSTER = register("giant_chess_monster",
+            EntityType.Builder.of(GiantChessMonsterEntity::new, MobCategory.MONSTER)
+                    .sized(6.0F, 18.0F).eyeHeight(16.0F).clientTrackingRange(16).fireImmune());
+
     private ModEntities() {}
 
     private static <T extends net.minecraft.world.entity.Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
@@ -125,5 +132,6 @@ public final class ModEntities {
         FabricDefaultAttributeRegistry.register(CHESS_SPIDER, ChessSpiderEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(PAWN_MINER, PawnMinerEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(GOLDEN_ROOK, GoldenRookEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(GIANT_CHESS_MONSTER, GiantChessMonsterEntity.createAttributes());
     }
 }
