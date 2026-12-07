@@ -95,6 +95,7 @@ public class GoldenRookEntity extends PathfinderMob {
                 .add(Attributes.MAX_HEALTH, 30.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.2)
                 .add(Attributes.FOLLOW_RANGE, 16.0)
+                .add(Attributes.TEMPT_RANGE, 10.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.4)
                 .add(Attributes.STEP_HEIGHT, 1.0);
     }
