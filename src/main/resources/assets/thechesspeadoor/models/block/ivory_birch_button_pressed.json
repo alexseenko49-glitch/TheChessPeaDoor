@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/button_pressed",
+  "textures": {
+    "texture": "thechesspeadoor:block/ivory_birch_planks"
+  }
+}

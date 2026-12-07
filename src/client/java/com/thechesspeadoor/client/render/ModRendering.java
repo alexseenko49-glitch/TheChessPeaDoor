@@ -136,6 +136,14 @@ public final class ModRendering {
         blockLayer("chess_oak_sapling", ChunkSectionLayer.CUTOUT);
         blockLayer("chess_oak_door", ChunkSectionLayer.CUTOUT);
         blockLayer("chess_oak_trapdoor", ChunkSectionLayer.CUTOUT);
+        // v5: lit redstone ore glow overlay, the three realm wood sets' see-through parts
+        blockLayer("chess_redstone_ore", ChunkSectionLayer.CUTOUT);
+        for (String wood : new String[] {"ivory_birch", "ebony_pine", "ebony_willow"}) {
+            blockLayer(wood + "_leaves", ChunkSectionLayer.CUTOUT);
+            blockLayer(wood + "_sapling", ChunkSectionLayer.CUTOUT);
+            blockLayer(wood + "_door", ChunkSectionLayer.CUTOUT);
+            blockLayer(wood + "_trapdoor", ChunkSectionLayer.CUTOUT);
+        }
 
         // HUD
         HorrorOverlay.register();

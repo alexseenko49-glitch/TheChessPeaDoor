@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "particle": "thechesspeadoor:block/ivory_sand",
+    "bottom": "thechesspeadoor:block/ivory_sand",
+    "top": "thechesspeadoor:block/ivory_grass_block_top",
+    "side": "thechesspeadoor:block/ivory_grass_block_side"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/fence_side",
+  "textures": {
+    "texture": "thechesspeadoor:block/ebony_pine_planks"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "thechesspeadoor:block/ebony_pine_pressure_plate"
+    },
+    "powered=true": {
+      "model": "thechesspeadoor:block/ebony_pine_pressure_plate_down"
+    }
+  }
+}

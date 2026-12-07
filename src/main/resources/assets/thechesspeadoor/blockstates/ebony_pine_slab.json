@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "thechesspeadoor:block/ebony_pine_slab"
+    },
+    "type=double": {
+      "model": "thechesspeadoor:block/ebony_pine_planks"
+    },
+    "type=top": {
+      "model": "thechesspeadoor:block/ebony_pine_slab_top"
+    }
+  }
+}

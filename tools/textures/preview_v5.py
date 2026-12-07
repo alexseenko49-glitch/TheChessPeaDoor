@@ -21,7 +21,7 @@ from PIL import Image, ImageDraw  # noqa: E402
 
 import preview_v4 as pv4  # noqa: E402
 from texlib import rig  # noqa: E402
-WOODS = ["ivory_birch", "ebony_pine", "ebony_willow"]
+from texlib.v5_woods import WOODS  # noqa: E402
 
 OUT = pv4.OUT
 load = pv4.load

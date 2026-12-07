@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "thechesspeadoor:block/rook_gravel"
+  }
+}

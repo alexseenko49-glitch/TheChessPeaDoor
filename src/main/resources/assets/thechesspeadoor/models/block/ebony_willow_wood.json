@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "thechesspeadoor:block/ebony_willow_log",
+    "side": "thechesspeadoor:block/ebony_willow_log"
+  }
+}

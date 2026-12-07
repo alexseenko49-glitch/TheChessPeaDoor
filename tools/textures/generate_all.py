@@ -12,7 +12,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from texlib import arm, blocks, chess_oak, realm, v5_ores, rookite, v4_mobs, companion, gear, grades_v3, gui, gui_v2, infection, items_v3, miners, creatures, icon, items, monster, overlay, particles, pieces, statue, variants  # noqa: E402
+from texlib import arm, blocks, chess_oak, realm, v5_ores, v5_grounds, v5_woods, rookite, v4_mobs, companion, gear, grades_v3, gui, gui_v2, infection, items_v3, miners, creatures, icon, items, monster, overlay, particles, pieces, statue, variants  # noqa: E402
 from texlib.javamodel import REPO  # noqa: E402
 
 ASSETS = os.path.join(REPO, "src", "main", "resources", "assets", "thechesspeadoor")
@@ -74,7 +74,7 @@ def main():
     json_files.update(v4_mobs.json_files())
     # v4: Chess Realm blocks, Rookite ore/block, Chess Oak wood set
     # v5: chess-stone ores (+ biome grounds and wood sets)
-    for mod in (realm, chess_oak, v5_ores):
+    for mod in (realm, chess_oak, v5_ores, v5_grounds, v5_woods):
         res = mod.generate_textures()
         tex, meta = res if isinstance(res, tuple) else (res, {})
         for rel, img in sorted(tex.items()):

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "thechesspeadoor:block/ebony_willow_sapling"
+  }
+}
