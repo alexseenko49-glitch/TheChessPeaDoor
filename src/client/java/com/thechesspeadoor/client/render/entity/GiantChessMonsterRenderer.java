@@ -105,7 +105,7 @@ public class GiantChessMonsterRenderer
     /** Block dust where the body breaks the surface (rising/sinking) and a burst when a slam lands. */
     private static void dust(GiantChessMonsterEntity entity, GiantChessMonsterRenderState s) {
         Level level = entity.level();
-        boolean moving = s.phase == BossPhase.EMERGING || s.phase == BossPhase.DYING;
+        boolean moving = s.phase == BossPhase.EMERGING || s.phase == BossPhase.DYING || s.phase == BossPhase.SINKING;
         boolean impact = (s.phase == BossPhase.SLAM_LEFT || s.phase == BossPhase.SLAM_RIGHT)
                 && s.phaseTime >= 25.0F && s.phaseTime < 27.0F;
         if (!moving && !impact && entity.getRandom().nextFloat() > 0.15F) {

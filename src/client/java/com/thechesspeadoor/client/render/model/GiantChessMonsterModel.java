@@ -109,6 +109,8 @@ public class GiantChessMonsterModel extends EntityModel<GiantChessMonsterRenderS
             case STAGGER -> stagger(s, t, age);
             case EMERGING -> emerging(s, t, age);
             case DYING -> dying(s, t, age);
+            // sinking to re-emerge elsewhere: the rising pose played as it goes down (arms clawing at the rim)
+            case SINKING -> emerging(s, t, age);
         }
     }
 
