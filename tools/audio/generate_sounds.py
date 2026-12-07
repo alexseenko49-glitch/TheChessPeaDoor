@@ -1465,6 +1465,287 @@ def music_trian():
 
 # ----------------------------------------------------------------------------------- main
 
+# ----------------------------------------------------------------------------------------------- v7
+
+def metal_clank(f=420, dur=0.5, gain=1.0):
+    n = int(dur * SR)
+    partials = [(f, 1.0), (f * 2.76, 0.6), (f * 5.40, 0.35), (f * 8.93, 0.2)]
+    x = sum(a * sine(pf, n) * exp_env(n, dur * (0.5 / (1 + i)), 0.001) for i, (pf, a) in enumerate(partials))
+    x += bp(noise(n), 1500, 6000) * exp_env(n, 0.03) * 0.8
+    return x * gain
+
+
+def sentinel_ambient():
+    n = int(1.6 * SR)
+    x = growl(1.6, 70, 60, 3.0, (250, 400)) * adsr(n, 0.3, 0.3, 0.6, 0.5) * 0.7
+    place(x, metal_clank(300, 0.6, 0.4), 0.2)
+    place(x, metal_clank(260, 0.6, 0.3), 0.9)
+    return reverb(x, 0.5, 0.25)
+
+
+def sentinel_bash():
+    x = np.zeros(int(0.9 * SR))
+    place(x, whoosh(0.25, 300, 1500) * 0.6, 0.0)
+    place(x, metal_clank(180, 0.7, 1.2), 0.22)
+    place(x, lp(noise(int(0.3 * SR)), 300) * exp_env(int(0.3 * SR), 0.1) * 1.5, 0.22)
+    return np.tanh(1.5 * x)
+
+
+def sentinel_hurt():
+    n = int(0.5 * SR)
+    x = growl(0.5, 120, 80, 5.0, (350, 300)) * adsr(n, 0.005, 0.1, 0.5, 0.2) * 0.7
+    place(x, metal_clank(520, 0.4, 0.7), 0.0)
+    return x
+
+
+def sentinel_death():
+    x = np.zeros(int(2.4 * SR))
+    place(x, growl(1.2, 110, 40, 5.0, (400, 200)) * adsr(int(1.2 * SR), 0.01, 0.2, 0.6, 0.6), 0.0)
+    for i, f in enumerate([340, 280, 230, 190]):
+        place(x, metal_clank(f, 0.7, 0.8 - i * 0.12), 0.5 + i * 0.28)
+    return reverb(x, 0.6, 0.3)
+
+
+def wraith_ambient():
+    t = tt(2.2); n = len(t)
+    f0 = 420 + 120 * np.sin(2 * np.pi * 0.7 * t) + 40 * np.sin(2 * np.pi * 5.3 * t)
+    x = varying_bandpass(noise(n) * 0.6 + 0.4 * sine(f0, n), f0 * 2, 6.0) * adsr(n, 0.5, 0.3, 0.7, 0.8)
+    return reverb(x, 0.9, 0.5)
+
+
+def wraith_charge():
+    t = tt(1.0); n = len(t)
+    f0 = np.geomspace(300, 1400, n)
+    x = varying_bandpass(noise(n) + 0.5 * saw(f0, n), f0, 5.0) * adsr(n, 0.05, 0.2, 0.8, 0.3)
+    return reverb(np.tanh(2 * x), 0.8, 0.45)
+
+
+def wraith_hurt():
+    t = tt(0.5); n = len(t)
+    f0 = np.geomspace(900, 500, n)
+    x = varying_bandpass(noise(n) + 0.6 * sine(f0, n), f0 * 1.5, 5.0) * adsr(n, 0.005, 0.1, 0.6, 0.25)
+    return reverb(x, 0.7, 0.4)
+
+
+def wraith_death():
+    t = tt(2.5); n = len(t)
+    f0 = np.geomspace(800, 90, n)
+    x = varying_bandpass(noise(n) + 0.7 * saw(f0, n), f0 * 2, 4.0) * adsr(n, 0.01, 0.3, 0.6, 1.2)
+    return reverb(x, 0.95, 0.6)
+
+
+def hunter_ambient():
+    n = int(1.2 * SR)
+    x = np.zeros(n)
+    for k in range(5):
+        ln = int(0.07 * SR)
+        place(x, bp(noise(ln), 2000, 7000) * exp_env(ln, 0.02) * 0.6, 0.1 + k * 0.12 + 0.03 * (k % 2))
+    t = tt(1.2)
+    x += sine(mtof(83) * (1 + 0.01 * np.sin(2 * np.pi * 6 * t)), n) * adsr(n, 0.3, 0.2, 0.3, 0.4) * 0.15
+    return reverb(x, 0.6, 0.35)
+
+
+def hunter_pounce():
+    x = np.zeros(int(0.8 * SR))
+    place(x, growl(0.45, 400, 250, 6.0, (1200, 900)) * adsr(int(0.45 * SR), 0.005, 0.1, 0.7, 0.2), 0.0)
+    place(x, whoosh(0.35, 500, 3000) * 0.5, 0.05)
+    return x
+
+
+def hunter_hurt():
+    n = int(0.4 * SR)
+    return growl(0.4, 600, 380, 5.0, (1400, 1000)) * adsr(n, 0.004, 0.08, 0.5, 0.2)
+
+
+def hunter_death():
+    x = np.zeros(int(2.0 * SR))
+    place(x, growl(0.8, 500, 150, 5.0, (1300, 600)) * adsr(int(0.8 * SR), 0.005, 0.2, 0.6, 0.4), 0.0)
+    place(x, trigon_dissolve() * 0.7, 0.4)
+    return x
+
+
+def trigon_ambient():
+    x = np.zeros(int(1.6 * SR))
+    for i, m in enumerate([88, 95, 91]):
+        n = int(0.9 * SR)
+        f = mtof(m)
+        tri = (sine(f, n) - sine(3 * f, n) / 9 + sine(5 * f, n) / 25) * exp_env(n, 0.4, 0.01)
+        place(x, tri * 0.35, i * 0.22)
+    return reverb(x, 0.85, 0.45)
+
+
+def trigon_dissolve():
+    n = int(1.6 * SR)
+    t = tt(1.6)
+    x = hp(noise(n), 4000) * adsr(n, 0.02, 0.3, 0.5, 0.8) * 0.4
+    x += sine(np.geomspace(mtof(96), mtof(72), n), n) * exp_env(n, 0.6) * 0.3
+    return reverb(x, 0.9, 0.5)
+
+
+def boar_grunt(pitch=1.0, dur=0.35):
+    n = int(dur * SR)
+    t = tt(dur)
+    f0 = 95 * pitch * (1 + 0.15 * np.sin(2 * np.pi * 9 * t))
+    src = saw(f0, n) + 0.7 * noise(n)
+    y = varying_bandpass(src, np.linspace(500, 380, n) * pitch, 2.5)
+    return np.tanh(3 * y / (np.max(np.abs(y)) + 1e-9)) * adsr(n, 0.01, 0.08, 0.6, 0.15)
+
+
+def boar_ambient():
+    x = np.zeros(int(1.0 * SR))
+    place(x, boar_grunt(1.0, 0.3), 0.0)
+    place(x, boar_grunt(1.1, 0.25) * 0.8, 0.38)
+    return x * 0.8
+
+
+def boar_hurt():
+    return boar_grunt(1.8, 0.4)
+
+
+def boar_death():
+    x = np.zeros(int(1.2 * SR))
+    place(x, boar_grunt(1.6, 0.4), 0.0)
+    place(x, boar_grunt(0.9, 0.6) * 0.7, 0.35)
+    return x
+
+
+def hen_cluck(pitch=1.0):
+    n = int(0.12 * SR)
+    f0 = np.geomspace(900 * pitch, 600 * pitch, n)
+    y = varying_bandpass(saw(f0, n) + 0.3 * noise(n), f0 * 2.2, 3.0)
+    return np.tanh(2 * y / (np.max(np.abs(y)) + 1e-9)) * exp_env(n, 0.05, 0.003)
+
+
+def hen_ambient():
+    x = np.zeros(int(1.0 * SR))
+    for i, (tm, pt) in enumerate([(0.0, 1.0), (0.16, 1.05), (0.3, 0.95), (0.55, 1.2)]):
+        place(x, hen_cluck(pt) * (0.9 if i < 3 else 0.7), tm)
+    return x * 0.8
+
+
+def hen_hurt():
+    n = int(0.3 * SR)
+    f0 = np.geomspace(1800, 1100, n)
+    return np.tanh(2 * varying_bandpass(saw(f0, n) + 0.4 * noise(n), f0 * 1.5, 3.0)) * adsr(n, 0.003, 0.05, 0.5, 0.15)
+
+
+def hen_death():
+    x = np.zeros(int(0.8 * SR))
+    place(x, hen_hurt(), 0.0)
+    place(x, bird_flap() * 0.4, 0.15)
+    return x
+
+
+def hen_lay():
+    x = np.zeros(int(0.6 * SR))
+    place(x, hen_cluck(1.3), 0.0)
+    place(x, wood_knock(1400, 0.12, 5000) * 0.5, 0.2)
+    return x
+
+
+def citizen_voice(syllables, base=210):
+    total = 0.17 * len(syllables) + 0.2
+    n = int(total * SR)
+    x = np.zeros(n)
+    for i, (dp, formant) in enumerate(syllables):
+        ln = int(0.15 * SR)
+        f0 = base * 2 ** (dp / 12) * (1 + 0.02 * np.sin(np.linspace(0, 6, ln)))
+        src = saw(f0, ln) + 0.15 * noise(ln)
+        y = varying_bandpass(src, np.full(ln, formant), 3.0) + 0.6 * varying_bandpass(src, np.full(ln, formant * 2.4), 5.0)
+        place(x, y * adsr(ln, 0.01, 0.04, 0.7, 0.05), i * 0.17)
+    return x / (np.max(np.abs(x)) + 1e-9)
+
+
+def citizen_ambient():
+    return citizen_voice([(0, 700), (3, 1000), (-2, 600)])
+
+
+def citizen_trade():
+    return citizen_voice([(2, 900), (5, 1200)])
+
+
+def citizen_no():
+    return citizen_voice([(0, 500), (-4, 450)])
+
+
+def citizen_hurt():
+    return citizen_voice([(7, 800)], base=260)
+
+
+def guard_ambient():
+    x = np.zeros(int(1.2 * SR))
+    place(x, metal_clank(240, 0.8, 0.6), 0.0)
+    place(x, growl(0.6, 90, 85, 2.0, (300, 350)) * adsr(int(0.6 * SR), 0.1, 0.2, 0.5, 0.2) * 0.5, 0.3)
+    return x
+
+
+def guard_swing():
+    x = np.zeros(int(0.7 * SR))
+    place(x, whoosh(0.4, 200, 1800) * 0.9, 0.0)
+    place(x, metal_clank(700, 0.3, 0.3), 0.32)
+    return x
+
+
+def city_bell():
+    x = np.zeros(int(6.0 * SR))
+    for i in range(3):
+        place(x, bell(mtof(55), 4.0, 2.5) * 0.6, i * 1.2)
+        place(x, bell(mtof(67), 3.0, 1.8) * 0.25, i * 1.2)
+    return reverb(x, 0.8, 0.35)
+
+
+def white_tame():
+    x = np.zeros(int(1.6 * SR))
+    for i, m in enumerate([72, 76, 79, 84]):
+        place(x, pluck(m + 12, 1.0, 0.5), i * 0.1)
+    place(x, hp(noise(int(1.2 * SR)), 7000) * exp_env(int(1.2 * SR), 0.5) * 0.08, 0.1)
+    return reverb(x, 0.6, 0.3)
+
+
+def white_tame_fail():
+    x = np.zeros(int(0.8 * SR))
+    place(x, wood_knock(700, 0.15, 3000), 0.0)
+    place(x, lp(noise(int(0.5 * SR)), 1500) * exp_env(int(0.5 * SR), 0.2) * 0.3, 0.05)
+    return x
+
+
+def white_ambient():
+    x = np.zeros(int(0.8 * SR))
+    place(x, wood_knock(1100, 0.15, 5000) * 0.7, 0.0)
+    place(x, bell(mtof(91), 0.6, 0.4) * 0.15, 0.05)
+    return x
+
+
+def army_command():
+    x = np.zeros(int(1.0 * SR))
+    for i, m in enumerate([67, 72]):
+        n = int(0.4 * SR)
+        f = mtof(m)
+        place(x, (saw(f, n) * 0.4 + square(f, n) * 0.2) * adsr(n, 0.02, 0.05, 0.8, 0.1), i * 0.22)
+    return reverb(lp(x, 3500), 0.5, 0.25)
+
+
+def army_horn():
+    total = 3.0
+    n = int(total * SR)
+    t = tt(total)
+    f = mtof(50) * (1 + 0.004 * np.sin(2 * np.pi * 5 * t)) * np.where(t < 0.15, 0.94 + 0.4 * t, 1.0)
+    x = (saw(f, n) + 0.5 * saw(f * 1.5, n)) * adsr(n, 0.15, 0.2, 0.8, 0.8)
+    x = varying_bandpass(x, np.full(n, 700), 1.2)
+    return reverb(np.tanh(1.5 * x), 0.8, 0.4)
+
+
+def castle_chest():
+    x = np.zeros(int(1.0 * SR))
+    ln = int(0.5 * SR)
+    t = np.linspace(0, 1, ln)
+    creak = varying_bandpass(saw(180 + 90 * t, ln) + 0.3 * noise(ln), 600 + 500 * t, 8.0) * np.sin(np.pi * t)
+    place(x, creak * 0.7, 0.0)
+    place(x, wood_knock(300, 0.2, 2000), 0.45)
+    place(x, golden_rook_ambient() * 0.3, 0.5)
+    return x
+
+
 SOUND_EVENTS = {
     # event id: (list of (file, extra json props), subtitle?)
     "monster.ambient": ["monster/ambient1", "monster/ambient2", "monster/ambient3"],
@@ -1554,6 +1835,40 @@ SOUND_EVENTS = {
     "knife.scrape": ["knife/scrape"],
     # v6
     "trian.begin": ["trian/begin"],
+    "black_sentinel.ambient": ["black_sentinel/ambient"],
+    "black_sentinel.bash": ["black_sentinel/bash"],
+    "black_sentinel.hurt": ["black_sentinel/hurt"],
+    "black_sentinel.death": ["black_sentinel/death"],
+    "checker_wraith.ambient": ["checker_wraith/ambient"],
+    "checker_wraith.charge": ["checker_wraith/charge"],
+    "checker_wraith.hurt": ["checker_wraith/hurt"],
+    "checker_wraith.death": ["checker_wraith/death"],
+    "trian_hunter.ambient": ["trian_hunter/ambient"],
+    "trian_hunter.pounce": ["trian_hunter/pounce"],
+    "trian_hunter.hurt": ["trian_hunter/hurt"],
+    "trian_hunter.death": ["trian_hunter/death"],
+    "trigon.ambient": ["trigon/ambient"],
+    "trigon.dissolve": ["trigon/dissolve"],
+    "checker_boar.ambient": ["checker_boar/ambient"],
+    "checker_boar.hurt": ["checker_boar/hurt"],
+    "checker_boar.death": ["checker_boar/death"],
+    "ebony_hen.ambient": ["ebony_hen/ambient"],
+    "ebony_hen.hurt": ["ebony_hen/hurt"],
+    "ebony_hen.death": ["ebony_hen/death"],
+    "ebony_hen.lay": ["ebony_hen/lay"],
+    "chess_citizen.ambient": ["chess_citizen/ambient"],
+    "chess_citizen.trade": ["chess_citizen/trade"],
+    "chess_citizen.no": ["chess_citizen/no"],
+    "chess_citizen.hurt": ["chess_citizen/hurt"],
+    "rook_guard.ambient": ["rook_guard/ambient"],
+    "rook_guard.swing": ["rook_guard/swing"],
+    "city.bell": ["city/bell"],
+    "white_piece.tame": ["white_piece/tame"],
+    "white_piece.tame_fail": ["white_piece/tame_fail"],
+    "white_piece.ambient": ["white_piece/ambient"],
+    "army.command": ["army/command"],
+    "army.horn": ["army/horn"],
+    "chest.castle_open": ["chest/castle_open"],
     "music.trian": [("music/trian", {"stream": True})],
 }
 
@@ -1654,6 +1969,9 @@ def main():
     if want("v6"):
         write_ogg("trian/begin", trian_begin(), peak=0.8)
         write_ogg("music/trian", music_trian(), quality=4, peak=0.75)
+    if want("v7"):
+        for name, fn in [("black_sentinel/ambient", sentinel_ambient), ("black_sentinel/bash", sentinel_bash), ("black_sentinel/hurt", sentinel_hurt), ("black_sentinel/death", sentinel_death), ("checker_wraith/ambient", wraith_ambient), ("checker_wraith/charge", wraith_charge), ("checker_wraith/hurt", wraith_hurt), ("checker_wraith/death", wraith_death), ("trian_hunter/ambient", hunter_ambient), ("trian_hunter/pounce", hunter_pounce), ("trian_hunter/hurt", hunter_hurt), ("trian_hunter/death", hunter_death), ("trigon/ambient", trigon_ambient), ("trigon/dissolve", trigon_dissolve), ("checker_boar/ambient", boar_ambient), ("checker_boar/hurt", boar_hurt), ("checker_boar/death", boar_death), ("ebony_hen/ambient", hen_ambient), ("ebony_hen/hurt", hen_hurt), ("ebony_hen/death", hen_death), ("ebony_hen/lay", hen_lay), ("chess_citizen/ambient", citizen_ambient), ("chess_citizen/trade", citizen_trade), ("chess_citizen/no", citizen_no), ("chess_citizen/hurt", citizen_hurt), ("rook_guard/ambient", guard_ambient), ("rook_guard/swing", guard_swing), ("city/bell", city_bell), ("white_piece/tame", white_tame), ("white_piece/tame_fail", white_tame_fail), ("white_piece/ambient", white_ambient), ("army/command", army_command), ("army/horn", army_horn), ("chest/castle_open", castle_chest)]:
+            write_ogg(name, fn(), peak=0.8)
     if want("music"):
         write_ogg("music/kocmoc", music_placeholder(), quality=4, peak=0.9)
     write_sounds_json()

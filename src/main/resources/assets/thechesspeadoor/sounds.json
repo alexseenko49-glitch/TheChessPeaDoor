@@ -594,6 +594,210 @@
       "thechesspeadoor:trian/begin"
     ]
   },
+  "black_sentinel.ambient": {
+    "subtitle": "subtitles.thechesspeadoor.black_sentinel.ambient",
+    "sounds": [
+      "thechesspeadoor:black_sentinel/ambient"
+    ]
+  },
+  "black_sentinel.bash": {
+    "subtitle": "subtitles.thechesspeadoor.black_sentinel.bash",
+    "sounds": [
+      "thechesspeadoor:black_sentinel/bash"
+    ]
+  },
+  "black_sentinel.hurt": {
+    "subtitle": "subtitles.thechesspeadoor.black_sentinel.hurt",
+    "sounds": [
+      "thechesspeadoor:black_sentinel/hurt"
+    ]
+  },
+  "black_sentinel.death": {
+    "subtitle": "subtitles.thechesspeadoor.black_sentinel.death",
+    "sounds": [
+      "thechesspeadoor:black_sentinel/death"
+    ]
+  },
+  "checker_wraith.ambient": {
+    "subtitle": "subtitles.thechesspeadoor.checker_wraith.ambient",
+    "sounds": [
+      "thechesspeadoor:checker_wraith/ambient"
+    ]
+  },
+  "checker_wraith.charge": {
+    "subtitle": "subtitles.thechesspeadoor.checker_wraith.charge",
+    "sounds": [
+      "thechesspeadoor:checker_wraith/charge"
+    ]
+  },
+  "checker_wraith.hurt": {
+    "subtitle": "subtitles.thechesspeadoor.checker_wraith.hurt",
+    "sounds": [
+      "thechesspeadoor:checker_wraith/hurt"
+    ]
+  },
+  "checker_wraith.death": {
+    "subtitle": "subtitles.thechesspeadoor.checker_wraith.death",
+    "sounds": [
+      "thechesspeadoor:checker_wraith/death"
+    ]
+  },
+  "trian_hunter.ambient": {
+    "subtitle": "subtitles.thechesspeadoor.trian_hunter.ambient",
+    "sounds": [
+      "thechesspeadoor:trian_hunter/ambient"
+    ]
+  },
+  "trian_hunter.pounce": {
+    "subtitle": "subtitles.thechesspeadoor.trian_hunter.pounce",
+    "sounds": [
+      "thechesspeadoor:trian_hunter/pounce"
+    ]
+  },
+  "trian_hunter.hurt": {
+    "subtitle": "subtitles.thechesspeadoor.trian_hunter.hurt",
+    "sounds": [
+      "thechesspeadoor:trian_hunter/hurt"
+    ]
+  },
+  "trian_hunter.death": {
+    "subtitle": "subtitles.thechesspeadoor.trian_hunter.death",
+    "sounds": [
+      "thechesspeadoor:trian_hunter/death"
+    ]
+  },
+  "trigon.ambient": {
+    "subtitle": "subtitles.thechesspeadoor.trigon.ambient",
+    "sounds": [
+      "thechesspeadoor:trigon/ambient"
+    ]
+  },
+  "trigon.dissolve": {
+    "subtitle": "subtitles.thechesspeadoor.trigon.dissolve",
+    "sounds": [
+      "thechesspeadoor:trigon/dissolve"
+    ]
+  },
+  "checker_boar.ambient": {
+    "subtitle": "subtitles.thechesspeadoor.checker_boar.ambient",
+    "sounds": [
+      "thechesspeadoor:checker_boar/ambient"
+    ]
+  },
+  "checker_boar.hurt": {
+    "subtitle": "subtitles.thechesspeadoor.checker_boar.hurt",
+    "sounds": [
+      "thechesspeadoor:checker_boar/hurt"
+    ]
+  },
+  "checker_boar.death": {
+    "subtitle": "subtitles.thechesspeadoor.checker_boar.death",
+    "sounds": [
+      "thechesspeadoor:checker_boar/death"
+    ]
+  },
+  "ebony_hen.ambient": {
+    "subtitle": "subtitles.thechesspeadoor.ebony_hen.ambient",
+    "sounds": [
+      "thechesspeadoor:ebony_hen/ambient"
+    ]
+  },
+  "ebony_hen.hurt": {
+    "subtitle": "subtitles.thechesspeadoor.ebony_hen.hurt",
+    "sounds": [
+      "thechesspeadoor:ebony_hen/hurt"
+    ]
+  },
+  "ebony_hen.death": {
+    "subtitle": "subtitles.thechesspeadoor.ebony_hen.death",
+    "sounds": [
+      "thechesspeadoor:ebony_hen/death"
+    ]
+  },
+  "ebony_hen.lay": {
+    "subtitle": "subtitles.thechesspeadoor.ebony_hen.lay",
+    "sounds": [
+      "thechesspeadoor:ebony_hen/lay"
+    ]
+  },
+  "chess_citizen.ambient": {
+    "subtitle": "subtitles.thechesspeadoor.chess_citizen.ambient",
+    "sounds": [
+      "thechesspeadoor:chess_citizen/ambient"
+    ]
+  },
+  "chess_citizen.trade": {
+    "subtitle": "subtitles.thechesspeadoor.chess_citizen.trade",
+    "sounds": [
+      "thechesspeadoor:chess_citizen/trade"
+    ]
+  },
+  "chess_citizen.no": {
+    "subtitle": "subtitles.thechesspeadoor.chess_citizen.no",
+    "sounds": [
+      "thechesspeadoor:chess_citizen/no"
+    ]
+  },
+  "chess_citizen.hurt": {
+    "subtitle": "subtitles.thechesspeadoor.chess_citizen.hurt",
+    "sounds": [
+      "thechesspeadoor:chess_citizen/hurt"
+    ]
+  },
+  "rook_guard.ambient": {
+    "subtitle": "subtitles.thechesspeadoor.rook_guard.ambient",
+    "sounds": [
+      "thechesspeadoor:rook_guard/ambient"
+    ]
+  },
+  "rook_guard.swing": {
+    "subtitle": "subtitles.thechesspeadoor.rook_guard.swing",
+    "sounds": [
+      "thechesspeadoor:rook_guard/swing"
+    ]
+  },
+  "city.bell": {
+    "subtitle": "subtitles.thechesspeadoor.city.bell",
+    "sounds": [
+      "thechesspeadoor:city/bell"
+    ]
+  },
+  "white_piece.tame": {
+    "subtitle": "subtitles.thechesspeadoor.white_piece.tame",
+    "sounds": [
+      "thechesspeadoor:white_piece/tame"
+    ]
+  },
+  "white_piece.tame_fail": {
+    "subtitle": "subtitles.thechesspeadoor.white_piece.tame_fail",
+    "sounds": [
+      "thechesspeadoor:white_piece/tame_fail"
+    ]
+  },
+  "white_piece.ambient": {
+    "subtitle": "subtitles.thechesspeadoor.white_piece.ambient",
+    "sounds": [
+      "thechesspeadoor:white_piece/ambient"
+    ]
+  },
+  "army.command": {
+    "subtitle": "subtitles.thechesspeadoor.army.command",
+    "sounds": [
+      "thechesspeadoor:army/command"
+    ]
+  },
+  "army.horn": {
+    "subtitle": "subtitles.thechesspeadoor.army.horn",
+    "sounds": [
+      "thechesspeadoor:army/horn"
+    ]
+  },
+  "chest.castle_open": {
+    "subtitle": "subtitles.thechesspeadoor.chest.castle_open",
+    "sounds": [
+      "thechesspeadoor:chest/castle_open"
+    ]
+  },
   "music.trian": {
     "subtitle": "subtitles.thechesspeadoor.music.trian",
     "sounds": [
