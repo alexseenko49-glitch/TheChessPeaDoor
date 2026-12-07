@@ -512,5 +512,80 @@
         "stream": true
       }
     ]
+  },
+  "boss.emerge": {
+    "subtitle": "subtitles.thechesspeadoor.boss.emerge",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:boss/emerge",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "boss.roar": {
+    "subtitle": "subtitles.thechesspeadoor.boss.roar",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:boss/roar",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "boss.slam": {
+    "subtitle": "subtitles.thechesspeadoor.boss.slam",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:boss/slam",
+        "attenuation_distance": 96
+      }
+    ]
+  },
+  "boss.sweep": {
+    "subtitle": "subtitles.thechesspeadoor.boss.sweep",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:boss/sweep",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "boss.hurt": {
+    "subtitle": "subtitles.thechesspeadoor.boss.hurt",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:boss/hurt",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "boss.death": {
+    "subtitle": "subtitles.thechesspeadoor.boss.death",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:boss/death",
+        "attenuation_distance": 128
+      }
+    ]
+  },
+  "music.boss": {
+    "subtitle": "subtitles.thechesspeadoor.music.boss",
+    "sounds": [
+      {
+        "name": "thechesspeadoor:music/boss",
+        "stream": true
+      }
+    ]
+  },
+  "extreme.sting": {
+    "subtitle": "subtitles.thechesspeadoor.extreme.sting",
+    "sounds": [
+      "thechesspeadoor:extreme/sting"
+    ]
+  },
+  "knife.scrape": {
+    "subtitle": "subtitles.thechesspeadoor.knife.scrape",
+    "sounds": [
+      "thechesspeadoor:knife/scrape"
+    ]
   }
 }

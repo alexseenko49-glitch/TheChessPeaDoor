@@ -1311,6 +1311,116 @@ def music_chess_realm():
     mix[-int(4 * SR):] *= np.linspace(1, 0, int(4 * SR))[:, None]
     return mix
 
+
+# ----------------------------------------------------------------------------------- v5 sounds
+
+def boss_emerge():
+    dur = 6.0
+    n = int(dur * SR)
+    t = tt(dur)
+    quake = lp(noise(n), 90, 4) * 4 * np.clip(t / 1.5, 0, 1) * np.clip((dur - t) / 1.0, 0, 1)
+    groan = growl(dur, 45, 70, 4.0, (200, 400)) * adsr(n, 1.5, 0.5, 0.8, 1.2) * 0.7
+    cracks = np.zeros(n)
+    for k in range(120):
+        pos = int(RNG.uniform(0.3, 5.6) * SR)
+        ln = int(RNG.uniform(0.01, 0.08) * SR)
+        cracks[pos:pos + ln] += bp(noise(ln), RNG.uniform(200, 800), RNG.uniform(2000, 6000)) * exp_env(ln, ln / SR / 4) * RNG.uniform(0.3, 1.0)
+    return reverb(quake + groan + cracks * 0.6, 0.9, 0.35)
+
+
+def boss_roar():
+    dur = 4.0
+    n = int(dur * SR)
+    g = growl(dur, 60, 40, 7.0, (300, 700)) * adsr(n, 0.15, 0.4, 0.9, 1.2)
+    g2 = growl(dur, 120, 80, 5.0, (600, 1200)) * adsr(n, 0.2, 0.4, 0.8, 1.2) * 0.6
+    sub = sine(np.geomspace(55, 30, n), n) * adsr(n, 0.1, 0.5, 0.8, 1.0) * 0.8
+    return reverb(g + g2 + sub, 1.0, 0.4)
+
+
+def boss_slam():
+    n = int(3.0 * SR)
+    boom = sine(np.geomspace(80, 25, n), n) * exp_env(n, 0.5, 0.001) * 2.0
+    crash = lp(noise(n), 800, 2) * exp_env(n, 0.3, 0.001) * 1.5
+    debris = np.zeros(n)
+    for k in range(60):
+        place(debris, wood_knock(RNG.uniform(300, 1500), 0.12, 4000) * RNG.uniform(0.1, 0.4), RNG.uniform(0.1, 2.2))
+    return reverb(boom + crash + debris, 0.9, 0.3)
+
+
+def boss_sweep():
+    x = whoosh(1.6, 150, 1500, 0.8) * 1.2
+    n = len(x)
+    x += lp(noise(n), 300, 2) * np.sin(np.linspace(0, np.pi, n)) * 0.8
+    return reverb(x, 0.7, 0.3)
+
+
+def boss_hurt():
+    n = int(1.5 * SR)
+    return reverb(growl(1.5, 140, 70, 6.0, (500, 300)) * adsr(n, 0.01, 0.2, 0.6, 0.6), 0.8, 0.35)
+
+
+def boss_death():
+    dur = 8.0
+    n = int(dur * SR)
+    t = tt(dur)
+    g = growl(dur, 90, 25, 5.0, (600, 150)) * adsr(n, 0.05, 1.0, 0.8, 3.0)
+    rumble = lp(noise(n), 100, 4) * 3 * np.clip(t / 2, 0, 1) * np.clip((dur - t) / 2, 0, 1)
+    x = g + rumble
+    place(x, bell(98.0, 5.0, 4.0) * 0.6, 3.0)
+    return reverb(fade(x, 0.01, 1.0), 1.0, 0.4)
+
+
+def music_boss():
+    """Original ~48 s loopable boss track: driving drums, low brass-like stabs, dissonant choir."""
+    bpm = 140.0
+    beat = 60.0 / bpm
+    barl = 4 * beat
+    bars = 28
+    total = bars * barl
+    n = int(total * SR)
+    L = np.zeros(n)
+    R = np.zeros(n)
+    prog = [38, 38, 41, 37]
+    for b in range(bars):
+        b0 = b * barl
+        root = prog[b % 4]
+        for k in range(8):
+            s = b0 + k * beat / 2
+            if k in (0, 3, 4, 6):
+                place(L, kick(1.0), s); place(R, kick(1.0), s)
+            if k in (2, 6):
+                sn = snare(0.8); place(L, sn, s); place(R, sn, s)
+        for k in range(16):
+            h = hat(0.15); place(L, h * 0.6, b0 + k * beat / 4); place(R, h, b0 + k * beat / 4)
+        for k, off in enumerate([0, 0.75, 1.5, 3.0]):
+            st = bass_note(root + (12 if k == 2 else 0), beat * 0.6, 0.6, 700)
+            place(L, st, b0 + off * beat); place(R, st, b0 + off * beat)
+        if b % 2 == 0:
+            ch = pad_chord([root + 12, root + 13, root + 19], barl * 2, 0.25, 1400)
+            place(L, ch[:, 0], b0); place(R, ch[:, 1], b0)
+    mix = np.stack([L, R], axis=1)
+    return np.tanh(1.2 * mix / np.max(np.abs(mix)))
+
+
+def extreme_sting():
+    dur = 4.0
+    n = int(dur * SR)
+    t = tt(dur)
+    cluster = sum(saw(mtof(m) * (1 + 0.003 * np.sin(2 * np.pi * 5 * t)), n) for m in [33, 34, 39, 40, 45, 46])
+    cluster = lp(cluster, 1800, 2) * np.clip(t / 0.1, 0, 1) * np.exp(-t / 1.6) * 0.5
+    hit = sine(np.geomspace(100, 30, n), n) * exp_env(n, 0.6, 0.001) * 1.5
+    return reverb(cluster + hit, 0.9, 0.35)
+
+
+def knife_scrape():
+    n = int(0.45 * SR)
+    t = tt(0.45)
+    scr = bp(noise(n), 2500, 8000) * (0.6 + 0.4 * np.sin(2 * np.pi * 40 * t)) * adsr(n, 0.01, 0.05, 0.7, 0.15)
+    chip = np.zeros(n)
+    for k in range(4):
+        place(chip, wood_knock(RNG.uniform(900, 1600), 0.05, 6000) * 0.4, 0.05 + k * 0.09)
+    return scr * 0.6 + chip
+
 # ----------------------------------------------------------------------------------- main
 
 SOUND_EVENTS = {
@@ -1390,6 +1500,16 @@ SOUND_EVENTS = {
     "golden_rook.barter": ["golden_rook/barter"],
     "golden_rook.refuse": ["golden_rook/refuse"],
     "music.chess_realm": [("music/chess_realm", {"stream": True})],
+    # v5
+    "boss.emerge": [("boss/emerge", {"attenuation_distance": 128})],
+    "boss.roar": [("boss/roar", {"attenuation_distance": 128})],
+    "boss.slam": [("boss/slam", {"attenuation_distance": 96})],
+    "boss.sweep": [("boss/sweep", {"attenuation_distance": 64})],
+    "boss.hurt": [("boss/hurt", {"attenuation_distance": 64})],
+    "boss.death": [("boss/death", {"attenuation_distance": 128})],
+    "music.boss": [("music/boss", {"stream": True})],
+    "extreme.sting": ["extreme/sting"],
+    "knife.scrape": ["knife/scrape"],
 }
 
 
@@ -1480,6 +1600,12 @@ def main():
                              ("golden_rook/refuse", golden_rook_refuse, 0.6)]:
             write_ogg(name, fn(), peak=pk)
         write_ogg("music/chess_realm", music_chess_realm(), quality=4, peak=0.8)
+    if want("v5"):
+        for name, fn, pk in [("boss/emerge", boss_emerge, 0.95), ("boss/roar", boss_roar, 0.95), ("boss/slam", boss_slam, 0.95),
+                             ("boss/sweep", boss_sweep, 0.85), ("boss/hurt", boss_hurt, 0.85), ("boss/death", boss_death, 0.95),
+                             ("extreme/sting", extreme_sting, 0.9), ("knife/scrape", knife_scrape, 0.7)]:
+            write_ogg(name, fn(), peak=pk)
+        write_ogg("music/boss", music_boss(), quality=4, peak=0.85)
     if want("music"):
         write_ogg("music/kocmoc", music_placeholder(), quality=4, peak=0.9)
     write_sounds_json()
