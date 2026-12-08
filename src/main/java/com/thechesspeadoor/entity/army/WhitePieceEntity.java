@@ -1,23 +1,67 @@
 package com.thechesspeadoor.entity.army;
 
+import com.thechesspeadoor.entity.piece.AbstractChessPieceEntity;
 import com.thechesspeadoor.entity.piece.PieceAction;
 import com.thechesspeadoor.entity.piece.PieceKind;
+import com.thechesspeadoor.registry.ModItems;
+import com.thechesspeadoor.registry.ModSounds;
+import com.thechesspeadoor.world.RealmClock;
+import java.util.EnumSet;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityReference;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.FollowOwnerGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.SitWhenOrderedToGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal;
+import net.minecraft.world.entity.animal.golem.IronGolem;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * v7 rare WHITE chess piece of the Chess Realm (ARCHITECTURE.md §46). Tamed with gold, never attacks a player
  * unless that player hurt it first; obeys the owner's White King army orders (§47). One class for all six kinds;
- * the entity type decides the kind. Stub — the Code side implements AI/taming/orders.
+ * the entity type decides the kind.
  *
  * RENDER CONTRACT: {@link #getKind()}, {@link #isTame()} (vanilla), {@link #getAction()} / {@link #getActionTicks()}
  * (same {@link PieceAction} animations as the black pieces), {@link #getOrder()} (e.g. small banner/visor tint),
@@ -28,13 +72,29 @@ public class WhitePieceEntity extends TamableAnimal {
             SynchedEntityData.defineId(WhitePieceEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DATA_ORDER =
             SynchedEntityData.defineId(WhitePieceEntity.class, EntityDataSerializers.BYTE);
+    /** Guard / base radius (blocks). */
+    public static final int BASE_RADIUS = 24;
+    public static final int BAG_SIZE = 9;
 
     private final PieceKind kind;
     private int actionStart;
 
+    @Nullable
+    private BlockPos base;
+    private final SimpleContainer bag = new SimpleContainer(BAG_SIZE);
+    private final PieceMiner miner = new PieceMiner(this);
+    private boolean depositPending;
+    @Nullable
+    private BlockPos raidChest;
+    private int raidChestTicks;
+    private int specialCooldown = 40;
+    private int specialTicks;
+    private boolean specialHit;
+
     public WhitePieceEntity(EntityType<? extends WhitePieceEntity> type, Level level, PieceKind kind) {
         super(type, level);
         this.kind = kind;
+        setDropChance(EquipmentSlot.MAINHAND, 2.0F);
     }
 
     public static AttributeSupplier.Builder createAttributes(PieceKind kind) {
@@ -73,11 +133,491 @@ public class WhitePieceEntity extends TamableAnimal {
 
     public ArmyOrder getOrder() { return ArmyOrder.byId(this.entityData.get(DATA_ORDER)); }
 
-    public void setOrder(ArmyOrder o) { this.entityData.set(DATA_ORDER, (byte) o.ordinal()); }
+    public void setOrder(ArmyOrder o) {
+        this.entityData.set(DATA_ORDER, (byte) o.ordinal());
+        setOrderedToSit(o == ArmyOrder.STAY);
+        setInSittingPose(o == ArmyOrder.STAY);
+        if (o != ArmyOrder.RAID) raidChest = null;
+        if (o == ArmyOrder.MINE) miner.reset();
+        updateHome();
+    }
+
+    // ------------------------------------------------------------------ army data
+
+    @Nullable
+    public BlockPos getBase() { return base; }
+
+    public void setBase(@Nullable BlockPos pos) {
+        this.base = pos == null ? null : pos.immutable();
+        updateHome();
+    }
+
+    private void updateHome() {
+        if (base != null && effectiveOrder() == ArmyOrder.GUARD) setHomeTo(base, BASE_RADIUS);
+        else clearHome();
+    }
+
+    public SimpleContainer bag() { return bag; }
+
+    public void setDepositPending(boolean b) { depositPending = b; }
+
+    @Nullable
+    public UUID ownerUUID() {
+        EntityReference<LivingEntity> ref = getOwnerReference();
+        return ref == null ? null : ref.getUUID();
+    }
+
+    public boolean hasPickaxe() { return getMainHandItem().is(ItemTags.PICKAXES); }
+
+    public boolean hasSword() { return getMainHandItem().is(ItemTags.SWORDS); }
+
+    public String minerStatus() { return miner.statusKey(); }
+
+    /** The order actually carried out (MINE without a pickaxe or base → GUARD/FOLLOW; RAID without a raid → GUARD/FOLLOW). */
+    public ArmyOrder effectiveOrder() {
+        ArmyOrder o = getOrder();
+        if (o == ArmyOrder.GUARD && base == null) return ArmyOrder.FOLLOW;
+        if (o == ArmyOrder.MINE && (base == null || !hasPickaxe())) return base != null ? ArmyOrder.GUARD : ArmyOrder.FOLLOW;
+        if (o == ArmyOrder.RAID && raid() == null) return base != null ? ArmyOrder.GUARD : ArmyOrder.FOLLOW;
+        return o;
+    }
+
+    @Nullable
+    public ArmyRaid raid() {
+        WhiteKingEntity king = king();
+        return king == null ? null : king.getRaid();
+    }
+
+    @Nullable
+    public WhiteKingEntity king() {
+        if (this instanceof WhiteKingEntity k) return k;
+        UUID owner = ownerUUID();
+        return owner == null ? null : ArmyManager.kingOf(level(), owner);
+    }
+
+    // ------------------------------------------------------------------ goals
+
+    @Override
+    protected void registerGoals() {
+        this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(1, new SitWhenOrderedToGoal(this));
+        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.2, true) {
+            @Override
+            public boolean canUse() { return specialTicks == 0 && super.canUse(); }
+        });
+        this.goalSelector.addGoal(3, new ArmyTaskGoal());
+        this.goalSelector.addGoal(5, new FollowOwnerGoal(this, 1.1, 10.0F, 3.0F) {
+            @Override
+            public boolean canUse() { return effectiveOrder() == ArmyOrder.FOLLOW && super.canUse(); }
+        });
+        this.goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8) {
+            @Override
+            public boolean canUse() {
+                return (!isTame() || effectiveOrder() == ArmyOrder.GUARD || effectiveOrder() == ArmyOrder.FOLLOW && getOwner() == null)
+                        && super.canUse();
+            }
+        });
+        this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
+        this.goalSelector.addGoal(9, new RandomLookAroundGoal(this));
+        this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
+        this.targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
+        this.targetSelector.addGoal(3, new HurtByTargetGoal(this, WhitePieceEntity.class).setAlertOthers(WhitePieceEntity.class));
+        this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Mob.class, 5, false, false,
+                (e, level) -> isTame() && isArmyEnemy(e)));
+    }
+
+    /** Hostiles the army attacks on its own, depending on the current order. */
+    public boolean isArmyEnemy(LivingEntity e) {
+        if (e instanceof WhitePieceEntity || e instanceof TamableAnimal t && t.isTame()) return false;
+        ArmyOrder o = effectiveOrder();
+        return switch (o) {
+            case GUARD -> e instanceof Enemy && base != null && base.distToCenterSqr(e.position()) < BASE_RADIUS * BASE_RADIUS;
+            case MINE -> e instanceof Enemy && distanceToSqr(e) < 64.0;
+            case RAID -> {
+                ArmyRaid r = raid();
+                if (r == null || r.phase == ArmyRaid.Phase.RETURN) yield e instanceof Enemy && distanceToSqr(e) < 64.0;
+                boolean foe = e instanceof Enemy || e instanceof AbstractChessPieceEntity || r.village() && e instanceof IronGolem;
+                yield foe && (distanceToSqr(e) < 24 * 24 || r.box.inflatedBy(8).isInside(e.blockPosition()));
+            }
+            default -> false;
+        };
+    }
+
+    @Override
+    public boolean wantsToAttack(LivingEntity target, LivingEntity owner) {
+        if (target == owner) return false;
+        if (target instanceof WhitePieceEntity w && w.isTame()) return false;
+        if (target instanceof TamableAnimal t && t.isOwnedBy(owner)) return false;
+        if (target instanceof Player p && owner instanceof Player op && !op.canHarmPlayer(p)) return false;
+        return true;
+    }
+
+    // ------------------------------------------------------------------ tick
+
+    @Override
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
+        if (specialCooldown > 0) specialCooldown--;
+        LivingEntity target = getTarget();
+        if (target != null && isTame() && isOwnedBy(target)) { setTarget(null); target = null; }
+        if (specialTicks > 0) {
+            tickSpecial(level, target);
+            return;
+        }
+        if (target != null && target.isAlive() && specialCooldown == 0 && onGround() && !isOrderedToSit()) {
+            double d = distanceTo(target);
+            if (d > 3.0 && d < 8.0 && hasLineOfSight(target) && startSpecial(target)) return;
+        }
+        if (isInSittingPose()) { setAction(PieceAction.IDLE); return; }
+        if (getAction() == PieceAction.MINE && tickCount - actionStart < 10) return;
+        Vec3 v = getDeltaMovement();
+        setAction(v.x * v.x + v.z * v.z > 0.0004 ? PieceAction.WALK : PieceAction.IDLE);
+    }
+
+    /** Piece-specific move (as the black pieces): knight leaps, bishop dashes diagonally, rook charges, queen dashes. */
+    private boolean startSpecial(LivingEntity target) {
+        Vec3 d = target.position().subtract(position());
+        Vec3 flat = new Vec3(d.x, 0, d.z).normalize();
+        switch (kind) {
+            case KNIGHT -> {
+                setDeltaMovement(flat.x * 0.75, 0.62, flat.z * 0.75);
+                setAction(PieceAction.LEAP);
+            }
+            case BISHOP -> {
+                double sx = Math.signum(flat.x == 0 ? 1 : flat.x), sz = Math.signum(flat.z == 0 ? 1 : flat.z);
+                Vec3 diag = new Vec3(sx, 0, sz).normalize();
+                setDeltaMovement(diag.x * 1.0, 0.1, diag.z * 1.0);
+                setAction(PieceAction.DASH);
+            }
+            case ROOK -> {
+                Vec3 axis = Math.abs(flat.x) > Math.abs(flat.z) ? new Vec3(Math.signum(flat.x), 0, 0) : new Vec3(0, 0, Math.signum(flat.z));
+                setDeltaMovement(axis.x * 0.9, 0.05, axis.z * 0.9);
+                setAction(PieceAction.DASH);
+            }
+            case QUEEN -> {
+                setDeltaMovement(flat.x * 1.1, 0.1, flat.z * 1.1);
+                setAction(PieceAction.DASH);
+            }
+            default -> {
+                return false;
+            }
+        }
+        hurtMarked = true;
+        specialTicks = 1;
+        specialHit = false;
+        specialCooldown = 80 + random.nextInt(40);
+        getNavigation().stop();
+        return true;
+    }
+
+    private void tickSpecial(ServerLevel level, @Nullable LivingEntity target) {
+        specialTicks++;
+        if (!specialHit && target != null && getBoundingBox().inflate(0.5).intersects(target.getBoundingBox())) {
+            specialHit = true;
+            doHurtTarget(level, target);
+        }
+        if (specialTicks > 25 || specialTicks > 4 && onGround()) {
+            specialTicks = 0;
+            setAction(PieceAction.IDLE);
+        }
+    }
+
+    @Override
+    public boolean causeFallDamage(double distance, float multiplier, DamageSource source) {
+        return distance > 5.0 && super.causeFallDamage(distance - 3.0, multiplier, source);
+    }
+
+    // ------------------------------------------------------------------ damage
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        Entity attacker = source.getEntity();
+        if (isTame() && attacker != null) {
+            if (isOwnedBy(attacker instanceof LivingEntity l ? l : null)) return false;
+            if (attacker instanceof WhitePieceEntity w && w.isTame() && w.ownerUUID() != null && w.ownerUUID().equals(ownerUUID())) return false;
+            if (source.getDirectEntity() instanceof Projectile pr && pr.getOwner() instanceof LivingEntity o && isOwnedBy(o)) return false;
+        }
+        return super.hurtServer(level, source, amount);
+    }
+
+    @Override
+    public boolean isOwnedBy(@Nullable LivingEntity e) {
+        return e != null && super.isOwnedBy(e);
+    }
+
+    // ------------------------------------------------------------------ interaction
+
+    private static boolean isGold(ItemStack s) { return s.is(Items.GOLD_INGOT) || s.is(Items.GOLD_BLOCK); }
+
+    /** Base chance per gold ingot (§46). */
+    public static double tameChance(PieceKind kind) {
+        return switch (kind) {
+            case PAWN -> 0.33;
+            case KNIGHT, BISHOP -> 0.20;
+            case ROOK -> 0.15;
+            case QUEEN -> 0.10;
+            case KING -> 0.08;
+        };
+    }
+
+    @Override
+    public InteractionResult mobInteract(Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (level().isClientSide()) {
+            boolean mine = isTame() && isOwnedBy(player);
+            return mine || !isTame() && isGold(stack) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+        }
+        if (!isTame()) {
+            if (!isGold(stack)) return super.mobInteract(player, hand);
+            double chance = tameChance(kind) * (stack.is(Items.GOLD_BLOCK) ? 4 : 1) * (RealmClock.isTrian(level()) ? 2 : 1);
+            stack.consume(1, player);
+            if (random.nextDouble() < chance) {
+                tame(player);
+                setTarget(null);
+                getNavigation().stop();
+                setOrder(ArmyOrder.FOLLOW);
+                setHealth(getMaxHealth());
+                level().broadcastEntityEvent(this, (byte) 7);
+                playSound(ModSounds.WHITE_PIECE_TAME, 1.0F, 1.0F);
+            } else {
+                level().broadcastEntityEvent(this, (byte) 6);
+                playSound(ModSounds.WHITE_PIECE_TAME_FAIL, 1.0F, 1.0F);
+            }
+            return InteractionResult.SUCCESS_SERVER;
+        }
+        if (!isOwnedBy(player)) return InteractionResult.PASS;
+        if (player.isShiftKeyDown() && stack.isEmpty()) {
+            if (this instanceof WhiteKingEntity king && player instanceof ServerPlayer sp) {
+                setAction(PieceAction.COMMAND);
+                ArmyManager.sendStatus(sp, king, true);
+                return InteractionResult.SUCCESS_SERVER;
+            }
+            ItemStack held = getMainHandItem();
+            if (!held.isEmpty()) {
+                setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+                player.setItemInHand(hand, held);
+                playSound(SoundEvents.ITEM_PICKUP, 0.6F, 1.0F);
+                return InteractionResult.SUCCESS_SERVER;
+            }
+            return InteractionResult.PASS;
+        }
+        if (stack.is(ItemTags.PICKAXES) || stack.is(ItemTags.SWORDS)) {
+            ItemStack old = getMainHandItem();
+            setItemSlot(EquipmentSlot.MAINHAND, stack.split(1));
+            if (!old.isEmpty() && level() instanceof ServerLevel sl) spawnAtLocation(sl, old);
+            playSound(SoundEvents.ARMOR_EQUIP_IRON.value(), 0.8F, 1.0F);
+            if (getOrder() == ArmyOrder.MINE) miner.reset();
+            updateHome();
+            return InteractionResult.SUCCESS_SERVER;
+        }
+        if ((stack.is(Items.GOLD_NUGGET) || stack.is(ModItems.CHESS_BERRIES)) && getHealth() < getMaxHealth()) {
+            heal(4.0F);
+            stack.consume(1, player);
+            level().broadcastEntityEvent(this, (byte) 7);
+            return InteractionResult.SUCCESS_SERVER;
+        }
+        if (stack.isEmpty()) {
+            boolean sit = !isOrderedToSit();
+            setOrder(sit ? ArmyOrder.STAY : ArmyOrder.FOLLOW);
+            jumping = false;
+            getNavigation().stop();
+            setTarget(null);
+            return InteractionResult.SUCCESS_SERVER;
+        }
+        return InteractionResult.PASS;
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    /** Teleport to a free spot within 3 blocks of {@code pos} (at the surface if {@code surface}). */
+    public boolean teleportNear(BlockPos pos, boolean surface) {
+        if (!(level() instanceof ServerLevel level) || !level.isLoaded(pos)) return false;
+        for (int i = 0; i < 12; i++) {
+            int x = pos.getX() + (i == 0 ? 0 : random.nextIntBetweenInclusive(-3, 3));
+            int z = pos.getZ() + (i == 0 ? 0 : random.nextIntBetweenInclusive(-3, 3));
+            int y = surface ? level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) : pos.getY() + (i == 0 ? 0 : random.nextIntBetweenInclusive(-1, 1));
+            BlockPos p = new BlockPos(x, y, z);
+            if (!level.isLoaded(p)) continue;
+            BlockState below = level.getBlockState(p.below());
+            if (below.getCollisionShape(level, p.below()).isEmpty() || !below.getFluidState().isEmpty()) continue;
+            Vec3 at = Vec3.atBottomCenterOf(p);
+            if (!level.noCollision(this, getBoundingBox().move(at.subtract(position())))) continue;
+            snapTo(at.x, at.y, at.z, getYRot(), getXRot());
+            getNavigation().stop();
+            return true;
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------------ save / death
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput out) {
+        super.addAdditionalSaveData(out);
+        out.putInt("Order", getOrder().ordinal());
+        out.storeNullable("Base", BlockPos.CODEC, base);
+        out.putBoolean("DepositPending", depositPending);
+        bag.storeAsItemList(out.list("Bag", ItemStack.CODEC));
+        miner.save(out);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput in) {
+        super.readAdditionalSaveData(in);
+        base = in.read("Base", BlockPos.CODEC).orElse(null);
+        this.entityData.set(DATA_ORDER, (byte) ArmyOrder.byId(in.getIntOr("Order", 0)).ordinal());
+        depositPending = in.getBooleanOr("DepositPending", false);
+        in.list("Bag", ItemStack.CODEC).ifPresent(bag::fromItemList);
+        miner.load(in);
+        updateHome();
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (level() instanceof ServerLevel sl) {
+            for (ItemStack s : bag.removeAllItems()) spawnAtLocation(sl, s);
+        }
+    }
 
     @Override
     public boolean isFood(ItemStack stack) { return false; }
 
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob other) { return null; }
+
+    @Override
+    public boolean removeWhenFarAway(double d) { return false; }
+
+    @Override
+    protected SoundEvent getAmbientSound() { return ModSounds.WHITE_PIECE_AMBIENT; }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.ARMOR_STAND_HIT; }
+
+    @Override
+    protected SoundEvent getDeathSound() { return SoundEvents.ARMOR_STAND_BREAK; }
+
+    @Override
+    protected void playStepSound(BlockPos pos, BlockState state) {
+        playSound(SoundEvents.STONE_STEP, 0.3F, 1.3F);
+    }
+
+    @Override
+    public int getAmbientSoundInterval() { return 300; }
+
+    // ------------------------------------------------------------------ order behaviour
+
+    /** Carries out GUARD (stay inside the base), MINE, RAID and pending deposits. */
+    private class ArmyTaskGoal extends Goal {
+        private int recalc;
+
+        ArmyTaskGoal() { setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK)); }
+
+        @Override
+        public boolean canUse() {
+            if (!isTame() || isOrderedToSit() || isPassenger()) return false;
+            if (depositPending) return true;
+            return switch (effectiveOrder()) {
+                case GUARD -> base != null && base.distToCenterSqr(position()) > (BASE_RADIUS - 2) * (BASE_RADIUS - 2);
+                case MINE, RAID -> true;
+                default -> false;
+            };
+        }
+
+        @Override
+        public boolean canContinueToUse() { return canUse(); }
+
+        @Override
+        public void start() { recalc = 0; }
+
+        @Override
+        public void stop() { getNavigation().stop(); }
+
+        @Override
+        public boolean requiresUpdateEveryTick() { return true; }
+
+        private void moveTo(BlockPos p, double speed) {
+            if (--recalc <= 0) {
+                recalc = 20;
+                getNavigation().moveTo(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, speed);
+            }
+        }
+
+        @Override
+        public void tick() {
+            if (!(level() instanceof ServerLevel level)) return;
+            if (depositPending) {
+                BlockPos dest = base;
+                WhiteKingEntity k = king();
+                if (dest == null && k != null) dest = k.blockPosition();
+                if (dest == null || bag.isEmpty()) { depositPending = false; return; }
+                if (position().distanceToSqr(Vec3.atBottomCenterOf(dest)) < 49.0) {
+                    ArmyManager.deposit(level, WhitePieceEntity.this, dest);
+                    depositPending = false;
+                } else {
+                    moveTo(dest, 1.0);
+                    if (position().distanceToSqr(Vec3.atBottomCenterOf(dest)) > 96 * 96) teleportNear(dest, true);
+                }
+                return;
+            }
+            switch (effectiveOrder()) {
+                case GUARD -> { if (base != null) moveTo(base, 1.0); }
+                case MINE -> { if (base != null) miner.tick(level, base); }
+                case RAID -> tickRaid(level);
+                default -> {}
+            }
+        }
+
+        private void tickRaid(ServerLevel level) {
+            WhiteKingEntity k = king();
+            ArmyRaid r = raid();
+            if (k == null || r == null) return;
+            if (WhitePieceEntity.this == k && (r.phase == ArmyRaid.Phase.MARCH || r.phase == ArmyRaid.Phase.RETURN)) {
+                k.leadMarch(level, r);
+                return;
+            }
+            double toKing = distanceToSqr(k);
+            switch (r.phase) {
+                case MARCH, RETURN -> {
+                    if (toKing > 40 * 40) teleportNear(k.blockPosition(), false);
+                    else if (toKing > 25) moveTo(k.blockPosition(), 1.25);
+                }
+                case FIGHT -> {
+                    BlockPos c = r.box.getCenter();
+                    BlockPos centre = new BlockPos(c.getX(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, c.getX(), c.getZ()), c.getZ());
+                    if (distanceToSqr(Vec3.atCenterOf(centre)) > 36) moveTo(centre, 1.1);
+                    if (toKing > 64 * 64) teleportNear(k.blockPosition(), false);
+                }
+                case LOOT -> {
+                    if (raidChest == null || r.looted.contains(raidChest)) {
+                        raidChest = bagIsFull() ? null : r.claimChest(blockPosition());
+                        raidChestTicks = 0;
+                    }
+                    if (raidChest == null) {
+                        if (WhitePieceEntity.this != k && toKing > 25) moveTo(k.blockPosition(), 1.0);
+                        return;
+                    }
+                    raidChestTicks++;
+                    if (distanceToSqr(Vec3.atCenterOf(raidChest)) < 9.0) {
+                        ArmyManager.lootContainer(level, WhitePieceEntity.this, raidChest, r);
+                        raidChest = null;
+                    } else if (raidChestTicks > 400) {
+                        r.looted.add(raidChest); // unreachable: skip it
+                        raidChest = null;
+                    } else {
+                        moveTo(raidChest, 1.1);
+                    }
+                }
+            }
+        }
+    }
+
+    public boolean bagIsFull() {
+        for (int i = 0; i < bag.getContainerSize(); i++) {
+            ItemStack s = bag.getItem(i);
+            if (s.isEmpty() || s.getCount() < s.getMaxStackSize()) return false;
+        }
+        return true;
+    }
 }

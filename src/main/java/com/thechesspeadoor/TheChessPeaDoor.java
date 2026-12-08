@@ -50,6 +50,7 @@ public class TheChessPeaDoor implements ModInitializer {
         com.thechesspeadoor.world.TrianLife.init();
         com.thechesspeadoor.world.structure.RealmStructure.init();
         com.thechesspeadoor.world.structure.StructureEvents.init();
+        com.thechesspeadoor.entity.army.ArmyManager.init();
         LOGGER.info("TheChessPeaDoor initialized. It is watching.");
     }
 }
