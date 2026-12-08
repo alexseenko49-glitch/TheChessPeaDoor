@@ -433,6 +433,8 @@ public class WhitePieceEntity extends TamableAnimal {
     }
 
     /** Hostiles the army attacks on its own, depending on the current order. */
+    private int id() { return getId(); }
+
     public boolean isArmyEnemy(LivingEntity e) {
         if (e instanceof WhitePieceEntity || e instanceof TamableAnimal t && t.isTame()) return false;
         ArmyOrder o = effectiveOrder();
@@ -887,9 +889,25 @@ public class WhitePieceEntity extends TamableAnimal {
                     else if (toKing > 25) { moveTo(k.blockPosition(), 1.25); pathBreaker.tick(level, k.position()); }
                 }
                 case FIGHT -> {
-                    BlockPos c = r.box.getCenter();
-                    BlockPos centre = new BlockPos(c.getX(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, c.getX(), c.getZ()), c.getZ());
-                    if (distanceToSqr(Vec3.atCenterOf(centre)) > 36) { moveTo(centre, 1.1); pathBreaker.tick(level, Vec3.atBottomCenterOf(centre)); }
+                    // pick a foe inside the structure even without line of sight (the castle king sits on his throne indoors)
+                    LivingEntity foe = getTarget();
+                    if ((foe == null || !foe.isAlive()) && tickCount % 20 == id() % 20) {
+                        foe = level.getEntitiesOfClass(LivingEntity.class, net.minecraft.world.phys.AABB.of(r.box.inflatedBy(8)),
+                                        e -> e.isAlive() && isArmyEnemy(e))
+                                .stream().min(java.util.Comparator.comparingDouble(WhitePieceEntity.this::distanceToSqr)).orElse(null);
+                        if (foe != null) setTarget(foe);
+                    }
+                    if (foe != null && foe.isAlive()) {
+                        // the melee goal could not find a path: walk / dig towards the foe
+                        moveTo(foe.blockPosition(), 1.15);
+                        pathBreaker.tick(level, foe.position());
+                    } else {
+                        BlockPos c = r.box.getCenter();
+                        BlockPos centre = r.village()
+                                ? new BlockPos(c.getX(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, c.getX(), c.getZ()), c.getZ())
+                                : r.target;
+                        if (distanceToSqr(Vec3.atCenterOf(centre)) > 36) { moveTo(centre, 1.1); pathBreaker.tick(level, Vec3.atBottomCenterOf(centre)); }
+                    }
                     if (toKing > 64 * 64) teleportNear(k.blockPosition(), false);
                 }
                 case LOOT -> {
