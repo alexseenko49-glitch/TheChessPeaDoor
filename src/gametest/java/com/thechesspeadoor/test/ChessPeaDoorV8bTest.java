@@ -197,7 +197,7 @@ public class ChessPeaDoorV8bTest implements FabricClientGameTest {
             });
             check(stoneLeft < 16, "walled-in raider breaks out with its pickaxe (stone left " + stoneLeft + "/16)");
             String last = cap;
-            for (int i = 0; i < 26; i++) {
+            for (int i = 0; i < 18; i++) {
                 context.waitTicks(200);
                 last = server.computeOnServer(s -> {
                     WhiteKingEntity k = whiteKing(s);
@@ -205,7 +205,8 @@ public class ChessPeaDoorV8bTest implements FabricClientGameTest {
                     ArmyRaid r = k.getRaid();
                     Entity ck = castleKing(s, castle2);
                     StringBuilder sb = new StringBuilder();
-                    for (WhitePieceEntity w : lvl(s).getEntitiesOfClass(WhitePieceEntity.class, new AABB(castle2).inflate(120)))
+                    sb.append(" whiteKing@").append(k.blockPosition().toShortString());
+                    for (WhitePieceEntity w : lvl(s).getEntitiesOfClass(WhitePieceEntity.class, new AABB(k.blockPosition()).inflate(150)))
                         sb.append(" | ").append(w.getType().toShortString().replace("white_", "")).append("@").append(w.blockPosition().toShortString())
                                 .append(" t=").append(w.getTarget() == null ? "-" : w.getTarget().getType().toShortString())
                                 .append(" a=").append(w.getAction());

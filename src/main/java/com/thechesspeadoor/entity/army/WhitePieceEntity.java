@@ -793,6 +793,8 @@ public class WhitePieceEntity extends TamableAnimal {
         private int recalc;
         @Nullable
         private BlockPos fightGoal;
+        private int fightStuck;
+        private double fightBest = Double.MAX_VALUE;
 
         ArmyTaskGoal() { setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK)); }
 
@@ -917,6 +919,17 @@ public class WhitePieceEntity extends TamableAnimal {
                         if (near != null && distanceToSqr(near) < 24 * 24) { setTarget(near); foe = near; }
                         else if (near != null) fightGoal = near.blockPosition();
                     }
+                    BlockPos aim = foe != null && foe.isAlive() ? foe.blockPosition() : fightGoal;
+                    if (aim != null) {
+                        // no way found to the foe for 10 s (cliffs, walls): get in next to it, like stragglers on the march
+                        double dAim = distanceToSqr(Vec3.atCenterOf(aim));
+                        if (dAim < fightBest - 4) { fightBest = dAim; fightStuck = 0; }
+                        else if (++fightStuck > 200 && dAim > 36) {
+                            teleportNear(aim, false);
+                            fightStuck = 0;
+                            fightBest = Double.MAX_VALUE;
+                        }
+                    } else { fightStuck = 0; fightBest = Double.MAX_VALUE; }
                     if (foe != null && foe.isAlive()) {
                         // the melee goal could not find a path: walk / dig towards the foe
                         approach(foe.blockPosition(), 1.15);
