@@ -57,7 +57,7 @@ public final class BaseBuilder {
 
     public static final int PLACE_INTERVAL = 10;
     /** Blocks converted per swing while rebuilding in white. */
-    static final int CONVERT_BATCH = 4;
+    static final int CONVERT_BATCH = 8;
     public static final int HOUSE_PLANKS = 32, HOUSE_WHITE = 20, HOUSE_GLASS = 2;
 
     /** Runtime (not saved) state of an owner's job. */
@@ -525,20 +525,19 @@ public final class BaseBuilder {
             job.whiteHalves = Math.max(0, job.whiteHalves - 2);
             b.converted++;
             job.convertLeft = Math.max(0, job.convertLeft - 1);
-            // the neighbours in reach go along with it (a whole patch of wall per swing)
-            if (job.convert != null) {
-                for (int extra = 0; extra < CONVERT_BATCH - 1 && !job.convert.isEmpty(); extra++) {
-                    BlockPos n = job.convert.peekFirst();
-                    if (n.distSqr(task.pos) > 9 || job.claimed.contains(n)) break;
-                    BlockState w = whiteState(level.getBlockState(n));
-                    job.convert.pollFirst();
-                    if (w == null) continue;
-                    if (!takeWhite(cs, 2)) { job.convert.addFirst(n); break; }
-                    job.whiteHalves = Math.max(0, job.whiteHalves - 2);
-                    b.converted++;
-                    job.convertLeft = Math.max(0, job.convertLeft - 1);
-                    place(level, new Placement(n, w, null, null, true));
-                }
+            // the black blocks in reach around it go along with it (a whole patch of wall per swing);
+            // the queue skips them later (already white), which also counts them down
+            int extra = 0;
+            for (BlockPos n : BlockPos.betweenClosed(task.pos.offset(-2, -1, -2), task.pos.offset(2, 2, 2))) {
+                if (extra >= CONVERT_BATCH - 1) break;
+                if (n.equals(task.pos) || b.rebuildBox == null || !b.rebuildBox.isInside(n) || job.claimed.contains(n)) continue;
+                BlockState w = whiteState(level.getBlockState(n));
+                if (w == null) continue;
+                if (!takeWhite(cs, 2)) break;
+                job.whiteHalves = Math.max(0, job.whiteHalves - 2);
+                b.converted++;
+                place(level, new Placement(n.immutable(), w, null, null, true));
+                extra++;
             }
             job.nextConvert.put(id, t + PLACE_INTERVAL);
         } else {
