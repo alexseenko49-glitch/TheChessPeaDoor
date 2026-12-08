@@ -105,6 +105,10 @@ public class WhitePieceEntity extends TamableAnimal {
     private boolean noDeclineOffer;
     private int deliverTicks;
     private int waitMsgTicks;
+    /** §52 garrison: territory id (0 = none) and its box. */
+    private int garrisonId;
+    @Nullable
+    private net.minecraft.world.level.levelgen.structure.BoundingBox garrisonBox;
 
     public WhitePieceEntity(EntityType<? extends WhitePieceEntity> type, Level level, PieceKind kind) {
         super(type, level);
@@ -182,9 +186,37 @@ public class WhitePieceEntity extends TamableAnimal {
     public int getBaseRadius() { return baseRadius; }
 
     private void updateHome() {
-        if (base != null && effectiveOrder() == ArmyOrder.GUARD) setHomeTo(base, baseRadius);
+        ArmyOrder o = effectiveOrder();
+        if (o == ArmyOrder.GARRISON && garrisonBox != null) {
+            setHomeTo(garrisonBox.getCenter(), Math.max(8, Math.max(garrisonBox.getXSpan(), garrisonBox.getZSpan()) / 2));
+        } else if (base != null && (o == ArmyOrder.GUARD || o == ArmyOrder.BUILD)) setHomeTo(base, baseRadius + (o == ArmyOrder.BUILD ? 8 : 0));
         else clearHome();
     }
+
+    // ------------------------------------------------------------------ v8 garrison (§52)
+
+    public int getGarrisonId() { return garrisonId; }
+
+    @Nullable
+    public net.minecraft.world.level.levelgen.structure.BoundingBox getGarrisonBox() { return garrisonBox; }
+
+    /** Stays in {@code terr} as its garrison (order GARRISON). */
+    public void setGarrison(Territories.Territory terr) {
+        garrisonId = terr.id();
+        garrisonBox = terr.box();
+        setDepositPending(false);
+        setOrder(ArmyOrder.GARRISON);
+    }
+
+    /** Released from the garrison: guard the base if there is one, else follow. */
+    public void clearGarrison() {
+        garrisonId = 0;
+        garrisonBox = null;
+        setOrder(base != null ? ArmyOrder.GUARD : ArmyOrder.FOLLOW);
+    }
+
+    /** Pieces that obey army-wide orders (garrisons stay where they are). */
+    public boolean isCommandable() { return getOrder() != ArmyOrder.GARRISON || garrisonBox == null; }
 
     public SimpleContainer bag() { return bag; }
 
@@ -344,6 +376,8 @@ public class WhitePieceEntity extends TamableAnimal {
         if (o == ArmyOrder.GUARD && base == null) return ArmyOrder.FOLLOW;
         if (o == ArmyOrder.MINE && (base == null || !hasPickaxe())) return base != null ? ArmyOrder.GUARD : ArmyOrder.FOLLOW;
         if (o == ArmyOrder.RAID && raid() == null) return base != null ? ArmyOrder.GUARD : ArmyOrder.FOLLOW;
+        if (o == ArmyOrder.GARRISON && garrisonBox == null) return base != null ? ArmyOrder.GUARD : ArmyOrder.FOLLOW;
+        if (o == ArmyOrder.BUILD && (base == null || !BaseBuilder.hasJob(this))) return base != null ? ArmyOrder.GUARD : ArmyOrder.FOLLOW;
         return o;
     }
 
@@ -378,7 +412,8 @@ public class WhitePieceEntity extends TamableAnimal {
         this.goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8) {
             @Override
             public boolean canUse() {
-                return (!isTame() || effectiveOrder() == ArmyOrder.GUARD || effectiveOrder() == ArmyOrder.FOLLOW && getOwner() == null)
+                ArmyOrder o = effectiveOrder();
+                return (!isTame() || o == ArmyOrder.GUARD || o == ArmyOrder.GARRISON || o == ArmyOrder.FOLLOW && getOwner() == null)
                         && super.canUse();
             }
         });
@@ -397,7 +432,9 @@ public class WhitePieceEntity extends TamableAnimal {
         ArmyOrder o = effectiveOrder();
         return switch (o) {
             case GUARD -> e instanceof Enemy && base != null && base.distToCenterSqr(e.position()) < baseRadius * baseRadius;
-            case MINE -> e instanceof Enemy && distanceToSqr(e) < 64.0;
+            case MINE, BUILD -> e instanceof Enemy && distanceToSqr(e) < 64.0;
+            case GARRISON -> (e instanceof Enemy || TerritoryManager.isBlackGarrison(e)) && garrisonBox != null
+                    && garrisonBox.inflatedBy(8).isInside(e.blockPosition());
             case RAID -> {
                 ArmyRaid r = raid();
                 if (r == null || r.phase == ArmyRaid.Phase.RETURN) yield e instanceof Enemy && distanceToSqr(e) < 64.0;
@@ -423,6 +460,7 @@ public class WhitePieceEntity extends TamableAnimal {
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
         if (specialCooldown > 0) specialCooldown--;
+        if (garrisonId != 0 && tickCount % 200 == 17 && Territories.get(level.getServer()).byId(garrisonId) == null) clearGarrison();
         LivingEntity target = getTarget();
         if (target != null && isTame() && isOwnedBy(target)) { setTarget(null); target = null; }
         if (specialTicks > 0) {
@@ -572,6 +610,11 @@ public class WhitePieceEntity extends TamableAnimal {
             return InteractionResult.SUCCESS_SERVER;
         }
         if (!isOwnedBy(player)) return InteractionResult.PASS;
+        if (this instanceof WhiteKingEntity king && stack.is(ModItems.BLACK_CROWN) && player instanceof ServerPlayer sp) {
+            // §51: the crown of a castle on your own White King -> that castle is yours
+            if (BaseManager.crownOnKing(sp, king, stack)) setAction(PieceAction.COMMAND);
+            return InteractionResult.SUCCESS_SERVER;
+        }
         if (player.isShiftKeyDown() && stack.isEmpty()) {
             if (this instanceof WhiteKingEntity king && player instanceof ServerPlayer sp) {
                 setAction(PieceAction.COMMAND);
@@ -674,6 +717,8 @@ public class WhitePieceEntity extends TamableAnimal {
         crafter.save(out);
         out.putBoolean("NoDeclineOffer", noDeclineOffer);
         out.putBoolean("DeliveryAnnounced", deliveryAnnounced);
+        out.putInt("GarrisonId", garrisonId);
+        out.storeNullable("GarrisonBox", net.minecraft.world.level.levelgen.structure.BoundingBox.CODEC, garrisonBox);
     }
 
     @Override
@@ -688,6 +733,8 @@ public class WhitePieceEntity extends TamableAnimal {
         crafter.load(in);
         noDeclineOffer = in.getBooleanOr("NoDeclineOffer", false);
         deliveryAnnounced = in.getBooleanOr("DeliveryAnnounced", false);
+        garrisonId = in.getIntOr("GarrisonId", 0);
+        garrisonBox = in.read("GarrisonBox", net.minecraft.world.level.levelgen.structure.BoundingBox.CODEC).orElse(null);
         updateHome();
     }
 
@@ -740,7 +787,8 @@ public class WhitePieceEntity extends TamableAnimal {
             if (crafter.active() || depositPending) return true;
             return switch (effectiveOrder()) {
                 case GUARD -> base != null && base.distToCenterSqr(position()) > (baseRadius - 2) * (baseRadius - 2);
-                case MINE, RAID -> true;
+                case GARRISON -> garrisonBox != null && !garrisonBox.inflatedBy(-2).isInside(new BlockPos(getBlockX(), garrisonBox.getCenter().getY(), getBlockZ()));
+                case MINE, RAID, BUILD -> true;
                 default -> false;
             };
         }
@@ -794,6 +842,15 @@ public class WhitePieceEntity extends TamableAnimal {
             switch (effectiveOrder()) {
                 case GUARD -> { if (base != null) moveTo(base, 1.0); }
                 case MINE -> { if (base != null) miner.tick(level, base); }
+                case BUILD -> BaseBuilder.tickPiece(level, WhitePieceEntity.this);
+                case GARRISON -> {
+                    if (garrisonBox != null) {
+                        BlockPos c = garrisonBox.getCenter();
+                        BlockPos to = new BlockPos(c.getX(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, c.getX(), c.getZ()), c.getZ());
+                        moveTo(to, 1.0);
+                        if (position().distanceToSqr(Vec3.atCenterOf(to)) > 96 * 96 && level.isLoaded(to)) teleportNear(to, true);
+                    }
+                }
                 case RAID -> tickRaid(level);
                 default -> {}
             }

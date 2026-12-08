@@ -465,7 +465,82 @@ public final class ModPayloads {
         }
     }
 
+    // ------------------------------------------------------------------ v8 bases (§51)
+
+    /** C2S: a button of the Black Crown's Base Command screen for the spot {@code pos}. */
+    public record BaseCommand(BlockPos pos, int action, int count) implements CustomPacketPayload {
+        public static final int REFRESH = -1, CLAIM = 0, REBUILD = 1, HOUSE = 2, STOP = 3;
+        public static final Type<BaseCommand> TYPE = payloadType("base_command");
+        public static final StreamCodec<FriendlyByteBuf, BaseCommand> CODEC = CustomPacketPayload.codec(BaseCommand::write, BaseCommand::new);
+
+        private BaseCommand(FriendlyByteBuf buf) {
+            this(buf.readBlockPos(), buf.readVarInt(), buf.readVarInt());
+        }
+
+        private void write(FriendlyByteBuf buf) {
+            buf.writeBlockPos(pos);
+            buf.writeVarInt(action);
+            buf.writeVarInt(count);
+        }
+
+        @Override
+        public Type<BaseCommand> type() {
+            return TYPE;
+        }
+    }
+
+    /**
+     * S2C: state of the base at / around {@code pos} for the Base Command screen ({@code open} = open it).
+     * {@code territoryKind} = Territories.Kind ordinal of the owner's territory at the spot (-1 none);
+     * {@code capturable} = a defeated castle/outpost (claiming captures it); {@code waiting} = translation key or "".
+     */
+    public record BaseStatus(BlockPos pos, boolean open, boolean hasKing, boolean hasBase, BlockPos base, boolean isThisBase,
+                             int territoryKind, boolean capturable, boolean canRebuild, boolean rebuilding, int whiteHave,
+                             int whiteNeeded, int planks, int glass, int beds, int progress, int builders, int housesQueued,
+                             int housesBuilt, boolean houseActive, String waiting) implements CustomPacketPayload {
+        public static final Type<BaseStatus> TYPE = payloadType("base_status");
+        public static final StreamCodec<FriendlyByteBuf, BaseStatus> CODEC = CustomPacketPayload.codec(BaseStatus::write, BaseStatus::new);
+
+        private BaseStatus(FriendlyByteBuf buf) {
+            this(buf.readBlockPos(), buf.readBoolean(), buf.readBoolean(), buf.readBoolean(), buf.readBlockPos(), buf.readBoolean(),
+                    buf.readVarInt(), buf.readBoolean(), buf.readBoolean(), buf.readBoolean(), buf.readVarInt(), buf.readVarInt(),
+                    buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
+                    buf.readVarInt(), buf.readBoolean(), buf.readUtf(256));
+        }
+
+        private void write(FriendlyByteBuf buf) {
+            buf.writeBlockPos(pos);
+            buf.writeBoolean(open);
+            buf.writeBoolean(hasKing);
+            buf.writeBoolean(hasBase);
+            buf.writeBlockPos(base);
+            buf.writeBoolean(isThisBase);
+            buf.writeVarInt(territoryKind);
+            buf.writeBoolean(capturable);
+            buf.writeBoolean(canRebuild);
+            buf.writeBoolean(rebuilding);
+            buf.writeVarInt(whiteHave);
+            buf.writeVarInt(whiteNeeded);
+            buf.writeVarInt(planks);
+            buf.writeVarInt(glass);
+            buf.writeVarInt(beds);
+            buf.writeVarInt(progress);
+            buf.writeVarInt(builders);
+            buf.writeVarInt(housesQueued);
+            buf.writeVarInt(housesBuilt);
+            buf.writeBoolean(houseActive);
+            buf.writeUtf(waiting, 256);
+        }
+
+        @Override
+        public Type<BaseStatus> type() {
+            return TYPE;
+        }
+    }
+
     public static void register() {
+        PayloadTypeRegistry.playS2C().register(BaseStatus.TYPE, BaseStatus.CODEC);
+        PayloadTypeRegistry.playC2S().register(BaseCommand.TYPE, BaseCommand.CODEC);
         PayloadTypeRegistry.playS2C().register(ArmyStatus.TYPE, ArmyStatus.CODEC);
         PayloadTypeRegistry.playC2S().register(ArmyCommand.TYPE, ArmyCommand.CODEC);
         PayloadTypeRegistry.playS2C().register(RealmTime.TYPE, RealmTime.CODEC);

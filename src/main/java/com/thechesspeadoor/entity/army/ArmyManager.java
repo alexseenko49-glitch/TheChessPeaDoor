@@ -138,7 +138,7 @@ public final class ArmyManager {
         ServerLevel level = (ServerLevel) king.level();
         UUID owner = king.ownerUUID();
         if (owner != null) registerKing(king, owner);
-        List<WhitePieceEntity> army = members(level, king);
+        List<WhitePieceEntity> army = members(level, king).stream().filter(WhitePieceEntity::isCommandable).toList();
         king.setAction(PieceAction.COMMAND);
         if (order == ModPayloads.ArmyCommand.CANCEL) {
             ArmyRaid r = king.getRaid();
@@ -153,6 +153,11 @@ public final class ArmyManager {
             for (WhitePieceEntity p : army) p.setOrder(ArmyOrder.FOLLOW);
             playCommand(level, king);
             return "gui.thechesspeadoor.army.msg.cancel";
+        }
+        if (order == ModPayloads.ArmyCommand.RELEASE) {
+            if (owner == null || !TerritoryManager.release(level.getServer(), owner, target)) return "gui.thechesspeadoor.army.msg.release_failed";
+            playCommand(level, king);
+            return "gui.thechesspeadoor.army.msg.released";
         }
         if (order == ModPayloads.ArmyCommand.DELIVERY) {
             if (owner == null) return "gui.thechesspeadoor.army.msg.busy";

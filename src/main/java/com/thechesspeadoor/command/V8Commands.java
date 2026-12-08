@@ -5,6 +5,12 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.thechesspeadoor.entity.army.ArmyData;
 import com.thechesspeadoor.entity.army.ArmyManager;
+import com.thechesspeadoor.entity.army.BaseManager;
+import com.thechesspeadoor.registry.ModComponents;
+import com.thechesspeadoor.registry.ModItems;
+import com.thechesspeadoor.world.structure.RealmStructures;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import com.thechesspeadoor.entity.army.WhiteKingEntity;
 import com.thechesspeadoor.entity.army.WhitePieceEntity;
 import java.util.Comparator;
@@ -48,7 +54,42 @@ public final class V8Commands {
 
     /** {@code /chesspeadoor base ...} — acts as the Black Crown menu at the player's position (§51). */
     static LiteralArgumentBuilder<CommandSourceStack> base() {
-        return op("base");
+        return op("base")
+                .then(Commands.literal("claim").executes(ctx -> baseAction(ctx, p -> BaseManager.claim(p, p.blockPosition()))))
+                .then(Commands.literal("rebuild").executes(ctx -> baseAction(ctx, BaseManager::rebuild)))
+                .then(Commands.literal("house").executes(ctx -> baseAction(ctx, p -> BaseManager.house(p, 1)))
+                        .then(Commands.argument("count", IntegerArgumentType.integer(1, 5))
+                                .executes(ctx -> baseAction(ctx, p -> BaseManager.house(p, IntegerArgumentType.getInteger(ctx, "count"))))))
+                .then(Commands.literal("stop").executes(ctx -> baseAction(ctx, BaseManager::stop)))
+                .then(Commands.literal("menu").executes(ctx -> {
+                    ServerPlayer p = ctx.getSource().getPlayerOrException();
+                    BaseManager.sendStatus(p, p.blockPosition(), true);
+                    return 1;
+                }))
+                .then(Commands.literal("crown").executes(V8Commands::crown));
+    }
+
+    private static int baseAction(CommandContext<CommandSourceStack> ctx, java.util.function.Function<ServerPlayer, String> action)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = ctx.getSource().getPlayerOrException();
+        String key = action.apply(p);
+        ctx.getSource().sendSuccess(() -> Component.translatable(key), false);
+        return 1;
+    }
+
+    /** {@code /chesspeadoor base crown}: a Black Crown that knows the castle the player stands in (test helper). */
+    private static int crown(CommandContext<CommandSourceStack> ctx) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = ctx.getSource().getPlayerOrException();
+        ServerLevel level = p.level();
+        BlockPos at = p.blockPosition();
+        var start = RealmStructures.startContaining(level, at, RealmStructures.Kind.BLACK_CASTLE);
+        BoundingBox box = start != null ? start.getBoundingBox()
+                : new BoundingBox(at.getX() - 26, at.getY() - 6, at.getZ() - 26, at.getX() + 26, at.getY() + 18, at.getZ() + 26);
+        ItemStack crown = new ItemStack(ModItems.BLACK_CROWN);
+        crown.set(ModComponents.CROWN_CASTLE, new ModComponents.CrownCastle(level.dimension(), box, box.getCenter()));
+        if (!p.getInventory().add(crown)) p.drop(crown, false);
+        ctx.getSource().sendSuccess(() -> Component.translatable("commands.thechesspeadoor.base.crown", box.getCenter().toShortString()), false);
+        return 1;
     }
 
     // ------------------------------------------------------------------ army
