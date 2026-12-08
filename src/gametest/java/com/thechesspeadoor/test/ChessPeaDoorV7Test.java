@@ -77,7 +77,7 @@ public class ChessPeaDoorV7Test implements FabricClientGameTest {
             LOG.info("[RESULT] realm origin {}", origin);
 
             // ---- Chess City
-            server.runCommand("chesspeadoor place chess_city");
+            server.runCommand("execute as @p at @p run chesspeadoor place chess_city");
             context.waitTicks(60);
             int citizens = server.computeOnServer(s -> around(s, ChessCitizenEntity.class, 96).size());
             int guards = server.computeOnServer(s -> around(s, RookGuardEntity.class, 96).size());
@@ -121,7 +121,7 @@ public class ChessPeaDoorV7Test implements FabricClientGameTest {
                 p.connection.teleport(p.getX(), y + 1, p.getZ(), 0, 0);
             });
             context.waitTicks(20);
-            server.runCommand("chesspeadoor place black_castle");
+            server.runCommand("execute as @p at @p run chesspeadoor place black_castle");
             context.waitTicks(60);
             int sentinels = server.computeOnServer(s -> around(s, BlackSentinelEntity.class, 96).size());
             int kings = server.computeOnServer(s -> (int) around(s, KingEntity.class, 96).stream().filter(k -> k.getTags().contains("thechesspeadoor.castle_king")).count());
@@ -144,7 +144,7 @@ public class ChessPeaDoorV7Test implements FabricClientGameTest {
                 p.connection.teleport(p.getX(), y + 1, p.getZ(), 0, 0);
             });
             context.waitTicks(20);
-            server.runCommand("chesspeadoor place trian_shrine");
+            server.runCommand("execute as @p at @p run chesspeadoor place trian_shrine");
             context.waitTicks(20);
             BlockPos shrineFloor = server.computeOnServer(s -> player(s).blockPosition());
             tp(server, shrineFloor.getX() - 8, shrineFloor.getY() + 8, shrineFloor.getZ() - 8, -45, 30);
@@ -207,7 +207,7 @@ public class ChessPeaDoorV7Test implements FabricClientGameTest {
             server.runOnServer(s -> player(s).setGameMode(GameType.CREATIVE));
 
             // ---- army: spawn, menu, guard, mine
-            server.runCommand("chesspeadoor army spawn");
+            server.runCommand("execute as @p at @p run chesspeadoor army spawn");
             context.waitTicks(20);
             int members = server.computeOnServer(s -> around(s, WhitePieceEntity.class, 32).size());
             check(members >= 7, "army spawn creates a tamed army (" + members + ")");
@@ -226,7 +226,7 @@ public class ChessPeaDoorV7Test implements FabricClientGameTest {
             context.takeScreenshot("v7_06_army_menu");
             context.runOnClient(mc -> { mc.setScreen(null); mc.options.hideGui = true; });
 
-            server.runCommand("chesspeadoor army guard");
+            server.runCommand("execute as @p at @p run chesspeadoor army guard");
             context.waitTicks(20);
             long guarding = server.computeOnServer(s -> around(s, WhitePieceEntity.class, 40).stream().filter(w -> w.getOrder() == ArmyOrder.GUARD).count());
             check(guarding >= members - 1, "army guard order reaches the pieces (" + guarding + ")");
@@ -244,7 +244,7 @@ public class ChessPeaDoorV7Test implements FabricClientGameTest {
             // base chest for miners
             BlockPos base = server.computeOnServer(s -> around(s, WhiteKingEntity.class, 40).get(0).blockPosition());
             server.runCommand("setblock " + (base.getX() + 2) + " " + base.getY() + " " + base.getZ() + " chest");
-            server.runCommand("chesspeadoor army mine");
+            server.runCommand("execute as @p at @p run chesspeadoor army mine");
             context.waitTicks(20);
             long mining = server.computeOnServer(s -> around(s, WhitePieceEntity.class, 60).stream().filter(w -> w.hasPickaxe() && w.effectiveOrder() == ArmyOrder.MINE).count());
             check(mining == 2, "only the 2 pawns with pickaxes go mining (" + mining + ")");
@@ -263,7 +263,7 @@ public class ChessPeaDoorV7Test implements FabricClientGameTest {
 
             // ---- raid on the black castle
             tp(server, base.getX(), base.getY(), base.getZ(), 0, 0);
-            server.runCommand("chesspeadoor army raid_castle");
+            server.runCommand("execute as @p at @p run chesspeadoor army raid_castle");
             context.waitTicks(40);
             String raidInfo = server.computeOnServer(s -> {
                 WhiteKingEntity k = realm(s).getEntities(ModEntities.WHITE_KING, e -> true).get(0);
@@ -290,7 +290,7 @@ public class ChessPeaDoorV7Test implements FabricClientGameTest {
             // ---- Trian life
             tp(server, shrineFloor.getX(), shrineFloor.getY() + 1, shrineFloor.getZ() + 6, 180, -10);
             server.runCommand("gamerule spawn_mobs true");
-            server.runCommand("chesspeadoor trian");
+            server.runCommand("execute as @p at @p run chesspeadoor trian");
             context.waitTicks(600);
             int trigons = server.computeOnServer(s -> around(s, TrigonEntity.class, 96).size());
             int hunters = server.computeOnServer(s -> around(s, TrianHunterEntity.class, 96).size());
