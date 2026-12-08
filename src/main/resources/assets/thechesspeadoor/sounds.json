@@ -798,6 +798,48 @@
       "thechesspeadoor:chest/castle_open"
     ]
   },
+  "piece.eat": {
+    "subtitle": "subtitles.thechesspeadoor.piece.eat",
+    "sounds": [
+      "thechesspeadoor:piece/eat"
+    ]
+  },
+  "army.deliver": {
+    "subtitle": "subtitles.thechesspeadoor.army.deliver",
+    "sounds": [
+      "thechesspeadoor:army/deliver"
+    ]
+  },
+  "army.craft": {
+    "subtitle": "subtitles.thechesspeadoor.army.craft",
+    "sounds": [
+      "thechesspeadoor:army/craft"
+    ]
+  },
+  "army.build": {
+    "subtitle": "subtitles.thechesspeadoor.army.build",
+    "sounds": [
+      "thechesspeadoor:army/build"
+    ]
+  },
+  "territory.capture": {
+    "subtitle": "subtitles.thechesspeadoor.territory.capture",
+    "sounds": [
+      "thechesspeadoor:territory/capture"
+    ]
+  },
+  "mine_flag.place": {
+    "subtitle": "subtitles.thechesspeadoor.mine_flag.place",
+    "sounds": [
+      "thechesspeadoor:mine_flag/place"
+    ]
+  },
+  "base.claim": {
+    "subtitle": "subtitles.thechesspeadoor.base.claim",
+    "sounds": [
+      "thechesspeadoor:base/claim"
+    ]
+  },
   "music.trian": {
     "subtitle": "subtitles.thechesspeadoor.music.trian",
     "sounds": [

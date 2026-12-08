@@ -1746,6 +1746,65 @@ def castle_chest():
     return x
 
 
+# ----------------------------------------------------------------------------------------------- v8
+
+def piece_eat():
+    x = np.zeros(int(0.9 * SR))
+    for k in range(4):
+        ln = int(0.08 * SR)
+        place(x, bp(noise(ln), 800, 4000) * exp_env(ln, 0.03) * (0.8 - 0.1 * k), 0.05 + k * 0.18)
+        place(x, wood_knock(1500 + 120 * k, 0.06, 6000) * 0.25, 0.08 + k * 0.18)
+    return x
+
+
+def army_deliver():
+    x = np.zeros(int(0.6 * SR))
+    place(x, whoosh(0.25, 600, 2500) * 0.6, 0.0)
+    place(x, pluck(84, 0.4, 0.3), 0.22)
+    return x
+
+
+def army_craft():
+    x = np.zeros(int(1.4 * SR))
+    for k in range(4):
+        place(x, metal_clank(650 + 80 * (k % 2), 0.35, 0.5), k * 0.28)
+    place(x, hp(noise(int(0.4 * SR)), 5000) * exp_env(int(0.4 * SR), 0.15) * 0.2, 1.0)
+    return x
+
+
+def army_build():
+    x = np.zeros(int(0.8 * SR))
+    place(x, wood_knock(500, 0.2, 2500), 0.0)
+    place(x, lp(noise(int(0.25 * SR)), 900) * exp_env(int(0.25 * SR), 0.08) * 0.6, 0.02)
+    place(x, wood_knock(560, 0.18, 2500) * 0.8, 0.35)
+    return x
+
+
+def territory_capture():
+    x = np.zeros(int(4.0 * SR))
+    place(x, army_horn()[: int(2.5 * SR)] * 0.6, 0.0)
+    for i, m in enumerate([67, 71, 74, 79]):
+        n = int(1.6 * SR)
+        f = mtof(m)
+        place(x, (saw(f, n) * 0.25 + sine(f * 2, n) * 0.2) * adsr(n, 0.03, 0.2, 0.6, 0.6), 1.2 + i * 0.25)
+    return reverb(lp(x, 5000), 0.8, 0.35)
+
+
+def flag_place():
+    x = np.zeros(int(0.7 * SR))
+    place(x, wood_knock(420, 0.2, 2200), 0.0)
+    ln = int(0.4 * SR)
+    place(x, bp(noise(ln), 300, 2500) * np.sin(np.linspace(0, np.pi, ln)) ** 2 * 0.5, 0.12)
+    return x
+
+
+def base_claim():
+    x = np.zeros(int(3.0 * SR))
+    for i, m in enumerate([60, 64, 67, 72]):
+        place(x, bell(mtof(m + 12), 2.0, 1.2) * 0.3, i * 0.15)
+    return reverb(x, 0.8, 0.35)
+
+
 SOUND_EVENTS = {
     # event id: (list of (file, extra json props), subtitle?)
     "monster.ambient": ["monster/ambient1", "monster/ambient2", "monster/ambient3"],
@@ -1869,6 +1928,13 @@ SOUND_EVENTS = {
     "army.command": ["army/command"],
     "army.horn": ["army/horn"],
     "chest.castle_open": ["chest/castle_open"],
+    "piece.eat": ["piece/eat"],
+    "army.deliver": ["army/deliver"],
+    "army.craft": ["army/craft"],
+    "army.build": ["army/build"],
+    "territory.capture": ["territory/capture"],
+    "mine_flag.place": ["mine_flag/place"],
+    "base.claim": ["base/claim"],
     "music.trian": [("music/trian", {"stream": True})],
 }
 
@@ -1971,6 +2037,9 @@ def main():
         write_ogg("music/trian", music_trian(), quality=4, peak=0.75)
     if want("v7"):
         for name, fn in [("black_sentinel/ambient", sentinel_ambient), ("black_sentinel/bash", sentinel_bash), ("black_sentinel/hurt", sentinel_hurt), ("black_sentinel/death", sentinel_death), ("checker_wraith/ambient", wraith_ambient), ("checker_wraith/charge", wraith_charge), ("checker_wraith/hurt", wraith_hurt), ("checker_wraith/death", wraith_death), ("trian_hunter/ambient", hunter_ambient), ("trian_hunter/pounce", hunter_pounce), ("trian_hunter/hurt", hunter_hurt), ("trian_hunter/death", hunter_death), ("trigon/ambient", trigon_ambient), ("trigon/dissolve", trigon_dissolve), ("checker_boar/ambient", boar_ambient), ("checker_boar/hurt", boar_hurt), ("checker_boar/death", boar_death), ("ebony_hen/ambient", hen_ambient), ("ebony_hen/hurt", hen_hurt), ("ebony_hen/death", hen_death), ("ebony_hen/lay", hen_lay), ("chess_citizen/ambient", citizen_ambient), ("chess_citizen/trade", citizen_trade), ("chess_citizen/no", citizen_no), ("chess_citizen/hurt", citizen_hurt), ("rook_guard/ambient", guard_ambient), ("rook_guard/swing", guard_swing), ("city/bell", city_bell), ("white_piece/tame", white_tame), ("white_piece/tame_fail", white_tame_fail), ("white_piece/ambient", white_ambient), ("army/command", army_command), ("army/horn", army_horn), ("chest/castle_open", castle_chest)]:
+            write_ogg(name, fn(), peak=0.8)
+    if want("v8"):
+        for name, fn in [("piece/eat", piece_eat), ("army/deliver", army_deliver), ("army/craft", army_craft), ("army/build", army_build), ("territory/capture", territory_capture), ("mine_flag/place", flag_place), ("base/claim", base_claim)]:
             write_ogg(name, fn(), peak=0.8)
     if want("music"):
         write_ogg("music/kocmoc", music_placeholder(), quality=4, peak=0.9)
