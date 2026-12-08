@@ -56,6 +56,8 @@ public final class BaseBuilder {
     private BaseBuilder() {}
 
     public static final int PLACE_INTERVAL = 10;
+    /** Blocks converted per swing while rebuilding in white. */
+    static final int CONVERT_BATCH = 4;
     public static final int HOUSE_PLANKS = 32, HOUSE_WHITE = 20, HOUSE_GLASS = 2;
 
     /** Runtime (not saved) state of an owner's job. */
@@ -71,6 +73,8 @@ public final class BaseBuilder {
         final Map<Integer, Integer> walk = new HashMap<>();
         final Set<BlockPos> claimed = new HashSet<>();
         long nextPlace;
+        /** Rebuilding: every builder works at its own pace (houses share {@link #nextPlace}). */
+        final Map<Integer, Long> nextConvert = new HashMap<>();
         long lastMaterialCheck = -1000;
         long nextHouseTry;
         int whiteHalves, planks, glass, beds;
@@ -497,7 +501,7 @@ public final class BaseBuilder {
         Vec3 at = Vec3.atCenterOf(task.pos);
         double d = piece.position().distanceToSqr(at);
         int walked = job.walk.merge(id, 1, Integer::sum);
-        if (d > 20.0) {
+        if (d > (task.convert ? 42.0 : 20.0)) {
             if (walked % 20 == 1) piece.getNavigation().moveTo(task.pos.getX() + 0.5, task.pos.getY(), task.pos.getZ() + 0.5, 1.0);
             if (walked > 300) {
                 piece.teleportNear(task.pos.above(), false);
@@ -507,7 +511,7 @@ public final class BaseBuilder {
         }
         piece.getNavigation().stop();
         piece.getLookControl().setLookAt(at.x, at.y, at.z);
-        if (t < job.nextPlace) return;
+        if (task.convert ? t < job.nextConvert.getOrDefault(id, 0L) : t < job.nextPlace) return;
         if (task.convert) {
             List<Container> cs = containers(level, b.base, radius);
             if (!takeWhite(cs, 2)) {
@@ -521,9 +525,26 @@ public final class BaseBuilder {
             job.whiteHalves = Math.max(0, job.whiteHalves - 2);
             b.converted++;
             job.convertLeft = Math.max(0, job.convertLeft - 1);
+            // the neighbours in reach go along with it (a whole patch of wall per swing)
+            if (job.convert != null) {
+                for (int extra = 0; extra < CONVERT_BATCH - 1 && !job.convert.isEmpty(); extra++) {
+                    BlockPos n = job.convert.peekFirst();
+                    if (n.distSqr(task.pos) > 9 || job.claimed.contains(n)) break;
+                    BlockState w = whiteState(level.getBlockState(n));
+                    job.convert.pollFirst();
+                    if (w == null) continue;
+                    if (!takeWhite(cs, 2)) { job.convert.addFirst(n); break; }
+                    job.whiteHalves = Math.max(0, job.whiteHalves - 2);
+                    b.converted++;
+                    job.convertLeft = Math.max(0, job.convertLeft - 1);
+                    place(level, new Placement(n, w, null, null, true));
+                }
+            }
+            job.nextConvert.put(id, t + PLACE_INTERVAL);
+        } else {
+            job.nextPlace = t + PLACE_INTERVAL;
         }
         place(level, task);
-        job.nextPlace = t + PLACE_INTERVAL;
         job.assigned.remove(id);
         job.claimed.remove(task.pos);
         piece.holdAction(PieceAction.BUILD, 12);
