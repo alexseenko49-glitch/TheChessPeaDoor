@@ -1,0 +1,249 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "thechesspeadoor:block/mine_flag_pole",
+    "pole": "thechesspeadoor:block/mine_flag_pole",
+    "pennant": "thechesspeadoor:block/mine_flag_pennant"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        0,
+        10
+      ],
+      "to": [
+        11,
+        1,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            7,
+            14,
+            8
+          ],
+          "texture": "#pole"
+        },
+        "south": {
+          "uv": [
+            8,
+            7,
+            14,
+            8
+          ],
+          "texture": "#pole"
+        },
+        "east": {
+          "uv": [
+            8,
+            7,
+            14,
+            8
+          ],
+          "texture": "#pole"
+        },
+        "west": {
+          "uv": [
+            8,
+            7,
+            14,
+            8
+          ],
+          "texture": "#pole"
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            14,
+            6
+          ],
+          "texture": "#pole"
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            14,
+            6
+          ],
+          "texture": "#pole",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        1,
+        12
+      ],
+      "to": [
+        9,
+        15,
+        14
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            1,
+            2,
+            15
+          ],
+          "texture": "#pole"
+        },
+        "south": {
+          "uv": [
+            0,
+            1,
+            2,
+            15
+          ],
+          "texture": "#pole"
+        },
+        "east": {
+          "uv": [
+            0,
+            1,
+            2,
+            15
+          ],
+          "texture": "#pole"
+        },
+        "west": {
+          "uv": [
+            0,
+            1,
+            2,
+            15
+          ],
+          "texture": "#pole"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            2,
+            1
+          ],
+          "texture": "#pole"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            2,
+            1
+          ],
+          "texture": "#pole"
+        }
+      }
+    },
+    {
+      "from": [
+        6.5,
+        14.5,
+        11.5
+      ],
+      "to": [
+        9.5,
+        16,
+        14.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            0,
+            7,
+            1.5
+          ],
+          "texture": "#pole"
+        },
+        "south": {
+          "uv": [
+            4,
+            0,
+            7,
+            1.5
+          ],
+          "texture": "#pole"
+        },
+        "east": {
+          "uv": [
+            4,
+            0,
+            7,
+            1.5
+          ],
+          "texture": "#pole"
+        },
+        "west": {
+          "uv": [
+            4,
+            0,
+            7,
+            1.5
+          ],
+          "texture": "#pole"
+        },
+        "up": {
+          "uv": [
+            4,
+            2,
+            7,
+            5
+          ],
+          "texture": "#pole"
+        },
+        "down": {
+          "uv": [
+            4,
+            2,
+            7,
+            5
+          ],
+          "texture": "#pole"
+        }
+      }
+    },
+    {
+      "from": [
+        8,
+        6,
+        0
+      ],
+      "to": [
+        8,
+        15,
+        12
+      ],
+      "shade": false,
+      "faces": {
+        "east": {
+          "uv": [
+            0,
+            0,
+            12,
+            9
+          ],
+          "texture": "#pennant"
+        },
+        "west": {
+          "uv": [
+            12,
+            0,
+            0,
+            9
+          ],
+          "texture": "#pennant"
+        }
+      }
+    }
+  ]
+}

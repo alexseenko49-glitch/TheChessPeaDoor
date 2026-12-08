@@ -105,7 +105,9 @@ public abstract class ChessPieceRenderer<T extends AbstractChessPieceEntity, S e
             case HIDE -> 0.25F;
             case MINE -> 0.9F;
             case CRASHED -> 0.2F;
-            case EAT, BUILD, CRAFT, THROW -> 0.9F;
+            // v8 work actions (only the white army uses them; WhitePieceRenderer has its own glow)
+            case EAT -> 0.55F;
+            case BUILD, CRAFT, THROW -> 0.95F;
         };
     }
 

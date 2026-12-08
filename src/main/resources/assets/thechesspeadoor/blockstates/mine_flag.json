@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "thechesspeadoor:block/mine_flag"
+    },
+    "facing=east": {
+      "model": "thechesspeadoor:block/mine_flag",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "thechesspeadoor:block/mine_flag",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "thechesspeadoor:block/mine_flag",
+      "y": 270
+    }
+  }
+}

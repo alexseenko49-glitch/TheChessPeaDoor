@@ -30,6 +30,14 @@ public final class ModModelLayers {
     public static final ModelLayerLocation EBONY_HEN = create("ebony_hen");
     public static final ModelLayerLocation CHESS_CITIZEN = create("chess_citizen");
     public static final ModelLayerLocation ROOK_GUARD = create("rook_guard");
+    // v8: armour fitted to the white pieces, garrison pennant
+    public static final ModelLayerLocation WHITE_ARMOR_PAWN = create("white_armor_pawn");
+    public static final ModelLayerLocation WHITE_ARMOR_KNIGHT = create("white_armor_knight");
+    public static final ModelLayerLocation WHITE_ARMOR_BISHOP = create("white_armor_bishop");
+    public static final ModelLayerLocation WHITE_ARMOR_ROOK = create("white_armor_rook");
+    public static final ModelLayerLocation WHITE_ARMOR_QUEEN = create("white_armor_queen");
+    public static final ModelLayerLocation WHITE_ARMOR_KING = create("white_armor_king");
+    public static final ModelLayerLocation GARRISON_FLAG = create("garrison_flag");
 
     private ModModelLayers() {}
 

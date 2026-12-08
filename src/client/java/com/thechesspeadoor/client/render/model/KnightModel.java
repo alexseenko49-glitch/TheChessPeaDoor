@@ -75,6 +75,9 @@ public class KnightModel extends ChessPieceModel<KnightRenderState> {
                 this.head.xRot -= 0.15F * (1.0F - fall);
             }
             case STUNNED -> this.jaw.xRot += 0.4F;
+            // v8: munching (the shared pose bobs and dips the head)
+            case EAT -> this.jaw.xRot += Math.max(0.0F, Mth.sin(t * 1.3F)) * 0.45F;
+            case THROW -> this.jaw.xRot += Math.max(0.0F, ChessPieceModel.fling(ChessPieceModel.throwPhase(t))) * 0.35F;
             default -> {
                 // occasional snort / head toss
                 int step = (int) (age / 60.0F);
