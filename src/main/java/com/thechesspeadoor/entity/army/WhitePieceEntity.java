@@ -897,6 +897,8 @@ public class WhitePieceEntity extends TamableAnimal {
                                 .stream().min(java.util.Comparator.comparingDouble(WhitePieceEntity.this::distanceToSqr)).orElse(null);
                         if (foe != null) setTarget(foe);
                     }
+                    if (tickCount % 100 == 0) com.thechesspeadoor.TheChessPeaDoor.LOGGER.info("[FIGHTDBG] {} at {} foe={} foePos={} nav={} breaker={}", getId(), blockPosition(),
+                            foe == null ? null : foe.getType().toShortString(), foe == null ? null : foe.blockPosition(), getNavigation().isDone(), pathBreaker.busy());
                     if (foe != null && foe.isAlive()) {
                         // the melee goal could not find a path: walk / dig towards the foe
                         moveTo(foe.blockPosition(), 1.15);

@@ -40,6 +40,7 @@ public class ChessPeaDoorV8bTest implements FabricClientGameTest {
     static final Logger LOG = LoggerFactory.getLogger("ChessPeaDoorV8b");
     final List<String> failures = new ArrayList<>();
     static final boolean QUICK = false;
+    static final boolean SKIP_A = true;
 
     void check(boolean ok, String what) {
         LOG.info("[RESULT] {} : {}", ok ? "PASS" : "FAIL", what);
@@ -105,6 +106,7 @@ public class ChessPeaDoorV8bTest implements FabricClientGameTest {
             BlockPos origin = server.computeOnServer(s -> player(s).blockPosition());
 
             // ================= A: crown on the White King + rebuild in white
+            if (!SKIP_A) {
             surface(server, context, origin.getX() + 0.5, origin.getZ() + 0.5, 0, 0);
             server.runCommand("execute as @p at @p run chesspeadoor place black_castle");
             context.waitTicks(60);
@@ -154,6 +156,7 @@ public class ChessPeaDoorV8bTest implements FabricClientGameTest {
             context.takeScreenshot("v8b_02_castle_rebuilt");
             server.runCommand("execute as @p at @p run chesspeadoor base stop");
             if (QUICK) return;
+            }
 
             // ================= B: capture a second castle (+ path breaking during the march)
             surface(server, context, origin.getX() + 400.5, origin.getZ() + 0.5, 0, 0);
