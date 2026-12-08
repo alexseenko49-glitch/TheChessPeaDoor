@@ -76,6 +76,10 @@ public class WhiteKingEntity extends WhitePieceEntity {
                 }
             }
             case FIGHT -> {
+                if (r.capture) {
+                    tickCapture(level, r, owner);
+                    return;
+                }
                 int enemies = countEnemies(level, r);
                 boolean castleWon = !r.village() && r.enemyKingDead;
                 if (enemies == 0 || castleWon && enemies < 3) r.quietChecks++;
@@ -97,6 +101,34 @@ public class WhiteKingEntity extends WhitePieceEntity {
                 double dx = r.home.getX() + 0.5 - getX(), dz = r.home.getZ() + 0.5 - getZ();
                 if (dx * dx + dz * dz < 64.0) finishRaid(level, owner);
             }
+        }
+    }
+
+    /** §52 capture: castle → its King must die; outpost → all black pieces/sentinels; village → all iron golems. */
+    private void tickCapture(ServerLevel level, ArmyRaid r, @Nullable UUID owner) {
+        AABB box = AABB.of(r.box.inflatedBy(8));
+        Territories.Kind kind = Territories.Kind.byId(r.structureKind);
+        boolean won;
+        if (kind == Territories.Kind.VILLAGE) {
+            won = level.getEntitiesOfClass(IronGolem.class, box, LivingEntity::isAlive).isEmpty();
+        } else {
+            boolean kingAlive = !level.getEntitiesOfClass(LivingEntity.class, box,
+                    e -> e.isAlive() && e.getTags().contains(com.thechesspeadoor.world.structure.RealmBuilder.CASTLE_KING_TAG)).isEmpty();
+            int garrison = level.getEntitiesOfClass(LivingEntity.class, box, e -> e.isAlive() && TerritoryManager.isBlackGarrison(e)).size();
+            won = kind == Territories.Kind.CASTLE ? (r.enemyKingDead || !kingAlive) && garrison < 3 : garrison == 0;
+        }
+        if (won) r.quietChecks++;
+        else r.quietChecks = 0;
+        if (r.quietChecks >= 3 && owner != null) {
+            Territories.Territory terr = TerritoryManager.capture(level, owner, kind, r.box, "title.thechesspeadoor.territory.captured");
+            List<WhitePieceEntity> army = ArmyManager.members(level, this).stream().filter(WhitePieceEntity::isCommandable).toList();
+            TerritoryManager.assignGarrison(army, terr);
+            r.setPhase(ArmyRaid.Phase.RETURN);
+            ArmyManager.tellOwner(this, "gui.thechesspeadoor.army.msg.captured");
+            ArmyManager.horn(level, this);
+        } else if (r.phaseTicks > 20 * 240) {
+            r.setPhase(ArmyRaid.Phase.RETURN);
+            ArmyManager.tellOwner(this, "gui.thechesspeadoor.army.msg.capture_failed");
         }
     }
 

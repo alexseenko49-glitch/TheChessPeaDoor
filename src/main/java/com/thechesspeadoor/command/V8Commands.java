@@ -47,6 +47,17 @@ public final class V8Commands {
                         .executes(ctx -> giveLoot(ctx, IntegerArgumentType.getInteger(ctx, "count"))))));
         army.then(op("deliver").executes(V8Commands::deliver));
         army.then(op("craft").executes(V8Commands::craft));
+        army.then(op("capture_castle").executes(ctx -> order(ctx, com.thechesspeadoor.entity.army.ArmyOrder.RAID.ordinal(),
+                com.thechesspeadoor.network.ModPayloads.ArmyCommand.CAPTURE_BIT)));
+        army.then(op("capture_village").executes(ctx -> order(ctx, com.thechesspeadoor.entity.army.ArmyOrder.RAID.ordinal(),
+                com.thechesspeadoor.network.ModPayloads.ArmyCommand.CAPTURE_BIT | 1)));
+        army.then(op("territories").executes(V8Commands::territories));
+        army.then(op("release").then(Commands.argument("id", IntegerArgumentType.integer(1)).executes(ctx -> {
+            ServerPlayer p = ctx.getSource().getPlayerOrException();
+            boolean ok = com.thechesspeadoor.entity.army.TerritoryManager.release(p.level().getServer(), p.getUUID(), IntegerArgumentType.getInteger(ctx, "id"));
+            ctx.getSource().sendSuccess(() -> Component.translatable(ok ? "gui.thechesspeadoor.army.msg.released" : "gui.thechesspeadoor.army.msg.release_failed"), false);
+            return ok ? 1 : 0;
+        })));
         army.then(op("delivery")
                 .then(Commands.literal("player").executes(ctx -> setDelivery(ctx, true)))
                 .then(Commands.literal("chest").executes(ctx -> setDelivery(ctx, false))));
@@ -93,6 +104,29 @@ public final class V8Commands {
     }
 
     // ------------------------------------------------------------------ army
+
+    private static int order(CommandContext<CommandSourceStack> ctx, int order, int target) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = ctx.getSource().getPlayerOrException();
+        WhiteKingEntity king = ArmyManager.nearestKing(p);
+        if (king == null) {
+            ctx.getSource().sendFailure(Component.translatable("commands.thechesspeadoor.army.no_king"));
+            return 0;
+        }
+        String result = ArmyManager.command(p, king, order, target);
+        ctx.getSource().sendSuccess(() -> Component.translatable(result), false);
+        return 1;
+    }
+
+    private static int territories(CommandContext<CommandSourceStack> ctx) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = ctx.getSource().getPlayerOrException();
+        var list = com.thechesspeadoor.entity.army.Territories.get(p.level().getServer()).ofOwner(p.getUUID());
+        if (list.isEmpty()) ctx.getSource().sendSuccess(() -> Component.translatable("gui.thechesspeadoor.army.territories.none"), false);
+        for (var t : list) {
+            ctx.getSource().sendSuccess(() -> Component.literal("#" + t.id() + " ").append(Component.translatable(t.kind().key()))
+                    .append(" " + t.dimension().identifier() + " " + t.center().toShortString()), false);
+        }
+        return list.size();
+    }
 
     private static int decline(CommandContext<CommandSourceStack> ctx) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer p = ctx.getSource().getPlayerOrException();

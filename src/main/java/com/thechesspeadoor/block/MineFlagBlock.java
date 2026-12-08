@@ -33,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public class MineFlagBlock extends HorizontalDirectionalBlock implements EntityBlock {
     public static final MapCodec<MineFlagBlock> CODEC = simpleCodec(MineFlagBlock::new);
-    private static final VoxelShape SHAPE = Block.box(6.0, 0.0, 6.0, 10.0, 16.0, 10.0);
+    private static final VoxelShape SHAPE = Block.box(4.0, 0.0, 4.0, 12.0, 16.0, 12.0);
 
     public MineFlagBlock(Properties props) {
         super(props);
