@@ -31,7 +31,16 @@ public enum PieceAction {
     /** Miner: swinging its pickaxe into blocks (digging a tunnel / breaking a wall). */
     MINE,
     /** Copper bishop miner: crashed into a wall and lies on its side, stunned. */
-    CRASHED;
+    CRASHED,
+    // v8 (append only) — white army
+    /** Eating food the owner gave it: bobbing, crumbs (≈30 ticks). */
+    EAT,
+    /** Building / rebuilding: hammering motion at a block. */
+    BUILD,
+    /** Crafting at a crafting table: busy shuffle, sparks. */
+    CRAFT,
+    /** Throwing loot / armour towards someone: lean back and fling. */
+    THROW;
 
     private static final PieceAction[] VALUES = values();
 

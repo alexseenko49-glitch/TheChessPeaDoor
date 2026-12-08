@@ -830,3 +830,104 @@ GUI `textures/gui/army_command.png`. Preview sheets as before.
 
 ## 49. Sounds v7 (Lead)
 Every id in the `ModSounds` v7 block.
+
+---------------------------------------------------------------------------------------------------
+
+# v8 — The White Army grows up: mine flag, bases & rebuilding, capturing, delivery, crafting, feeding
+
+Everything from v1–v7 stays and must keep working. Ownership rules unchanged. Contract additions already in code:
+`PieceAction` += `EAT, BUILD, CRAFT, THROW`; `ArmyOrder` += `BUILD, GARRISON`; `ModSounds` v8 block
+(`piece.eat`, `army.deliver`, `army.craft`, `army.build`, `territory.capture`, `mine_flag.place`, `base.claim`).
+
+## 50. Mine flag (Code: item/block/AI; Texture: art)
+New item+block **`mine_flag`** (Флаг шахты): a short post with a white pennant showing a crossed pickaxe on a chess
+square. Right-click a block with it → places the flag block (horizontal `facing` = the player's look direction,
+block entity stores the owner UUID); sound `mine_flag.place`. One flag per owner (placing a new one replaces the old
+one, which drops). **Miners of that owner's army (§47 MINE) dig at the flag**: they enter there and drive their
+staircase/tunnels **in the flag's facing direction** (fan out ±1 tunnel apart), deliver as before. Without a flag the
+v7 behaviour stays. The army menu shows the flag position ("Шахта: x y z" or "Шахта: не указана — поставьте Флаг
+шахты"). Recipe: stick + white wool + iron pickaxe? → no: 3 sticks + 1 white wool + 1 iron ingot (shaped like a flag).
+
+## 51. Bases with the Black Crown (Code: logic + `BaseCommandScreen`; Texture: GUI art)
+`black_crown` (v7 trophy) gets a data component `crown_castle` (dimension + castle bounding box/center) set when it
+drops from a castle King. **Right-click any block with a Black Crown** (owner of a white king) → opens
+`BaseCommandScreen` for that spot:
+* **«Сделать базой»** — sets the army base here (radius 32, remembered; replaces the GUARD base). If the spot is
+  inside a castle/outpost whose black King/garrison is dead (raided) it becomes a **captured territory** (§52).
+* **«Перестроить под белый»** (only when the base is a captured castle/outpost) — order BUILD: pieces convert the
+  structure block by block (visible, BUILD animation, `army.build`, ~2 blocks/s for the army): `black_bricks` /
+  stairs / slab / wall / cracked → the `ivory_brick` equivalents (keep state properties), black decoration → white.
+  **Materials** come from chests/barrels inside the base radius: 1 "white stone" item per converted block
+  (ivory bricks, ivory sand, quartz, diorite, calcite, bone block; bone meal = ½). Missing materials → the pieces
+  wait, the menu shows «Нужно белого камня: N».
+* **«Построить домик»** (+count) — pieces build a small white house (5×5×4: ivory brick walls, chess-oak plank floor
+  and roof, door, 2 windows, a bed if a bed item is available, lantern) on free flat ground in the base; costs
+  **32 planks (any) + 20 white stone + 2 glass** from the base chests per house. Queue of houses.
+* Status: materials present / needed, progress %, builders count.
+* **Crown on your White King**: right-click your tamed White King with a Black Crown that has `crown_castle` → that
+  castle **immediately becomes yours** (captured territory + base set there): any remaining black garrison inside
+  surrenders (smoke, removed), crown consumed, title «Замок теперь ваш!», sound `territory.capture`.
+
+## 52. Capturing territory (Code)
+Army menu raid buttons get a mode: **Налёт** (loot, as v7) or **Захват** (capture). Capture targets: Black Castle,
+Black Outpost (realm) or village (overworld). The army marches, defeats the defenders (castle: the black King
+must die; outpost: all black pieces/sentinels; village: all iron golems — villagers are never hurt), then the
+structure becomes a **territory** of the owner (SavedData `thechesspeadoor_territories`: owner, kind, dimension,
+bounding box). Effects: a white banner is placed at the centre; no black pieces / sentinels spawn or survive inside
+(structure spawn override suppressed for captured boxes); village: its villagers give the owner the Hero of the
+Village discount (re-applied every 5 min while near) and its golems are not hostile to the army anymore;
+**garrison**: up to 3 pieces (prefer rooks, then pawns; never the king) get order `GARRISON` and guard the
+territory permanently; the rest return home with any loot. Territories are listed in the army menu (kind + coords,
+up to 5) with «Освободить» (release) per entry. `/chesspeadoor army capture_castle|capture_village` for tests.
+
+## 53. Dual wield: sword + pickaxe in raids (Code; Texture: render off-hand)
+A piece holding a sword that is given a **pickaxe** puts it in the **off-hand** (and vice versa: pickaxe in main, sword
+→ off-hand swap so the sword is main). Shift+RMB empty-hand takes back the off-hand item first, then the main.
+During raids/captures, pieces with a pickaxe (either hand) **break blocks that block their path** to an enemy,
+a chest or the destination (path stuck ≥ 2 s): only blocks a player could mine with that pickaxe tier, never
+bedrock/obsidian/chests/spawners/beds/doors of captured territories, respects `mobGriefing`; drops go into their
+bag. The menu counts "с кирками" for either hand. Texture: render the off-hand item on the other side of the piece.
+
+## 54. Delivering loot to the player (Code)
+New menu toggle **«Добычу: игроку / в сундук»** (default игроку). With «игроку»: pieces returning from raids/mining
+(and the v7 `/army` loot) walk to the **owner** (if online, same dimension, within 256 blocks — else fall back to
+the base chest) and **throw** their bag items at the player one stack every 10 ticks (THROW animation, `army.deliver`,
+item entities with pickup delay 0 aimed at the player). If the player's inventory has **fewer than 3 free slots**,
+the piece stops and waits next to the player (action-bar «Фигуре некуда положить добычу: освободите 3 слота»)
+until at least 3 slots are free, then continues. When it starts delivering, the owner gets a chat line with a
+clickable **[Не надо мне]** (runs `/chesspeadoor army decline <id>`, permission level 0, owner only) — §55.
+
+## 55. "Не надо мне" → the piece crafts (Code)
+If the owner declines, that piece keeps its bag and looks for a **crafting table within 100 blocks** (scan loaded
+chunks; nearest reachable). None → it follows the owner (order unchanged otherwise) and retries every 30 s. Table
+found → walks there and **crafts** (CRAFT animation, `army.craft`, 2 s per item) using vanilla crafting recipes
+from its bag materials, in this priority:
+1. a better **weapon** for itself (sword; the best tier it can make: diamond > iron > stone(cobblestone)...),
+   then a **pickaxe** if it has none;
+2. **armour** for itself (helmet, chestplate, leggings, boots; best tier available) — pieces wear armour in the vanilla
+   armour slots (protection applies; Texture renders it, §57);
+3. armour/weapons for **other army members** that lack them (nearest first): it throws the item to them (THROW),
+   they equip it;
+4. leftovers: back to the delivery logic (player, or the base chest).
+Sticks/planks are crafted from logs as needed. Tools already better than craftable ones are kept.
+
+## 56. Feeding (Code; Texture: animation)
+Right-click a tamed piece with **any food** (not only gold nuggets/berries): it takes one, plays **EAT** (≈30 ticks:
+bobbing, item crumb particles of that food, `piece.eat` sounds), heals `nutrition × 2` HP, hearts; pieces at full
+health still eat (small "happy" bounce), max once per 2 s.
+
+## 57. Assets v8 (Texture) — high quality, original, as before
+* `mine_flag` block (model: post + pennant with the pickaxe emblem, 4 facings) + item sprite; preview.
+* `textures/gui/base_command.png` 256×200 in the same style as `army_command.png` (crown header, materials panel,
+  progress bar, 4 button rects) — report the layout.
+* White pieces: **off-hand item** rendering; **armour rendering** on the piece models (per slot, per vanilla
+  material: leather/chain/iron/gold/diamond/netherite + rookite if possible — e.g. helmet = cap on the head part,
+  chestplate = band/plates on the body, leggings/boots = bands near the base; tinted per material, trims not
+  needed); animations for `EAT` (bob + head dip), `BUILD` (hammering lean), `CRAFT` (busy shuffle), `THROW` (lean back +
+  fling); a small white-banner/flag cue optional for `GARRISON` pieces.
+* Black Crown item: optional variant sprite when it has `crown_castle` (a glint is enough — vanilla enchant glint via
+  item model is fine) — skip if it needs code.
+* Previews: `tools/textures/previews/v8_*.png`.
+
+## 58. Sounds v8 (Lead)
+Every id in the `ModSounds` v8 block.

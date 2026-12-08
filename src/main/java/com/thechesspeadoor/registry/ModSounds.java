@@ -144,6 +144,15 @@ public final class ModSounds {
     public static final SoundEvent ARMY_HORN = register("army.horn");
     public static final SoundEvent CHEST_CASTLE_OPEN = register("chest.castle_open");
 
+    // v8
+    public static final SoundEvent PIECE_EAT = register("piece.eat");
+    public static final SoundEvent ARMY_DELIVER = register("army.deliver");
+    public static final SoundEvent ARMY_CRAFT = register("army.craft");
+    public static final SoundEvent ARMY_BUILD = register("army.build");
+    public static final SoundEvent TERRITORY_CAPTURE = register("territory.capture");
+    public static final SoundEvent MINE_FLAG_PLACE = register("mine_flag.place");
+    public static final SoundEvent BASE_CLAIM = register("base.claim");
+
     private ModSounds() {}
 
     private static SoundEvent register(String path) {
