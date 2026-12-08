@@ -53,6 +53,11 @@ public final class PieceMiner {
     private int breakTicks;
     private int breakNeeded;
     private int lastStage = -1;
+    /** v8 §50: the tunnel was started at the owner's mine flag (dig straight in its facing direction). */
+    private boolean atFlag;
+    private Direction flagDir = Direction.NORTH;
+    @Nullable
+    private BlockPos flagPos;
 
     PieceMiner(WhitePieceEntity piece) { this.piece = piece; }
 
@@ -84,6 +89,11 @@ public final class PieceMiner {
     }
 
     private void walk(ServerLevel level, BlockPos base) {
+        // a flag placed (or moved) after this tunnel was started: start again at the flag
+        if (cursor != null && walkTicks % 20 == 0) {
+            ArmyData.Flag f = flag(level);
+            if (f != null ? !atFlag || f.facing() != flagDir || flagPos != null && !flagPos.equals(f.pos()) : atFlag) cursor = null;
+        }
         if (cursor == null) chooseStart(level, base);
         if (cursor == null) return;
         if (!level.isLoaded(cursor)) return;
@@ -98,7 +108,40 @@ public final class PieceMiner {
         }
     }
 
+    /** The owner's mine flag if it is in this dimension and still there (loaded chunks). */
+    @Nullable
+    ArmyData.Flag flag(ServerLevel level) {
+        java.util.UUID owner = piece.ownerUUID();
+        if (owner == null) return null;
+        ArmyData data = ArmyData.get(level.getServer());
+        ArmyData.Flag f = data.flag(owner);
+        if (f == null || f.dimension() != level.dimension()) return null;
+        if (level.isLoaded(f.pos()) && !level.getBlockState(f.pos()).is(com.thechesspeadoor.registry.ModBlocks.MINE_FLAG)) {
+            data.clearFlag(owner, f.dimension(), f.pos());
+            return null;
+        }
+        return f;
+    }
+
     private void chooseStart(ServerLevel level, BlockPos base) {
+        ArmyData.Flag flag = flag(level);
+        if (flag != null) {
+            // §50: enter at the flag, tunnels fan out one block apart (lanes -1, 0, +1) in the flag's direction
+            int lane = Math.floorMod(piece.getId(), 3) - 1;
+            Direction side = flag.facing().getClockWise();
+            BlockPos start = flag.pos().relative(flag.facing()).relative(side, lane * 2);
+            if (!level.isLoaded(start)) return;
+            int y = Math.min(flag.pos().getY(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, start.getX(), start.getZ()));
+            cursor = new BlockPos(start.getX(), y, start.getZ());
+            dir = flag.facing();
+            flagDir = flag.facing();
+            flagPos = flag.pos();
+            branchLen = 0;
+            obstacles = 0;
+            atFlag = true;
+            return;
+        }
+        atFlag = false;
         Direction d = Direction.Plane.HORIZONTAL.getRandomDirection(piece.getRandom());
         int x = base.getX() + d.getStepX() * START_DISTANCE + piece.getRandom().nextInt(7) - 3;
         int z = base.getZ() + d.getStepZ() * START_DISTANCE + piece.getRandom().nextInt(7) - 3;
@@ -150,7 +193,10 @@ public final class PieceMiner {
             cursor = next;
             branchLen++;
             walkTicks = 0;
-            if (!descend && branchLen >= BRANCH_LENGTH) { dir = dir.getClockWise(); branchLen = 0; }
+            if (atFlag) {
+                // §50: after going around an obstacle, head back in the flag's direction
+                if (dir != flagDir && branchLen >= 4) { dir = flagDir; branchLen = 0; }
+            } else if (!descend && branchLen >= BRANCH_LENGTH) { dir = dir.getClockWise(); branchLen = 0; }
             return;
         }
         if (++walkTicks > 30) { piece.snapTo(target.x, target.y, target.z, piece.getYRot(), piece.getXRot()); walkTicks = 0; return; }
@@ -167,6 +213,7 @@ public final class PieceMiner {
 
     private void turn() {
         clearBreak();
+
         dir = dir.getClockWise();
         branchLen = 0;
         if (++obstacles > 6) {
@@ -184,7 +231,9 @@ public final class PieceMiner {
         if (s.getDestroySpeed(level, p) < 0) return false;
         if (s.is(BlockTags.WITHER_IMMUNE) || s.is(BlockTags.FEATURES_CANNOT_REPLACE)) return false;
         double dx = p.getX() - base.getX(), dz = p.getZ() - base.getZ();
-        if (dx * dx + dz * dz < WhitePieceEntity.BASE_RADIUS * WhitePieceEntity.BASE_RADIUS) return false;
+        int protect = atFlag ? 6 : WhitePieceEntity.BASE_RADIUS; // with a flag the player chose the spot: only the base centre is kept
+        if (dx * dx + dz * dz < protect * protect) return false;
+        if (s.is(com.thechesspeadoor.registry.ModBlocks.MINE_FLAG)) return false;
         for (Direction d : Direction.values()) {
             if (!level.getFluidState(p.relative(d)).isEmpty()) return false; // would let water/lava flow in
         }
@@ -273,6 +322,8 @@ public final class PieceMiner {
         out.putInt("MineDir", dir.get3DDataValue());
         out.putInt("MineBranch", branchLen);
         out.putInt("MineSince", sinceDeposit);
+        out.putBoolean("MineAtFlag", atFlag);
+        out.putInt("MineFlagDir", flagDir.get2DDataValue());
     }
 
     void load(ValueInput in) {
@@ -283,5 +334,7 @@ public final class PieceMiner {
         dir = d.getAxis().isHorizontal() ? d : Direction.NORTH;
         branchLen = in.getIntOr("MineBranch", 0);
         sinceDeposit = in.getIntOr("MineSince", 0);
+        atFlag = in.getBooleanOr("MineAtFlag", false);
+        flagDir = Direction.from2DDataValue(in.getIntOr("MineFlagDir", 2));
     }
 }
