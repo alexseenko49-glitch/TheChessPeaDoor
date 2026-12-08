@@ -18,6 +18,9 @@ import com.thechesspeadoor.client.render.model.EbonyHenModel;
 import com.thechesspeadoor.client.render.model.RookGuardModel;
 import com.thechesspeadoor.client.render.model.TrianHunterModel;
 import com.thechesspeadoor.client.render.model.TrigonModel;
+import com.thechesspeadoor.client.render.model.GarrisonFlagModel;
+import com.thechesspeadoor.client.render.model.PieceArmorModel;
+import com.thechesspeadoor.entity.piece.PieceKind;
 import com.thechesspeadoor.client.render.entity.ChessMonsterRenderer;
 import com.thechesspeadoor.client.render.entity.KingRenderer;
 import com.thechesspeadoor.client.render.entity.KnightRenderer;
@@ -104,6 +107,14 @@ public final class ModRendering {
         EntityModelLayerRegistry.registerModelLayer(ModModelLayers.EBONY_HEN, EbonyHenModel::createBodyLayer);
         EntityModelLayerRegistry.registerModelLayer(ModModelLayers.CHESS_CITIZEN, ChessCitizenModel::createBodyLayer);
         EntityModelLayerRegistry.registerModelLayer(ModModelLayers.ROOK_GUARD, RookGuardModel::createBodyLayer);
+        // v8: white army armour (one fitted layer per piece kind) + garrison pennant
+        EntityModelLayerRegistry.registerModelLayer(ModModelLayers.WHITE_ARMOR_PAWN, () -> PieceArmorModel.createLayer(PieceKind.PAWN));
+        EntityModelLayerRegistry.registerModelLayer(ModModelLayers.WHITE_ARMOR_KNIGHT, () -> PieceArmorModel.createLayer(PieceKind.KNIGHT));
+        EntityModelLayerRegistry.registerModelLayer(ModModelLayers.WHITE_ARMOR_BISHOP, () -> PieceArmorModel.createLayer(PieceKind.BISHOP));
+        EntityModelLayerRegistry.registerModelLayer(ModModelLayers.WHITE_ARMOR_ROOK, () -> PieceArmorModel.createLayer(PieceKind.ROOK));
+        EntityModelLayerRegistry.registerModelLayer(ModModelLayers.WHITE_ARMOR_QUEEN, () -> PieceArmorModel.createLayer(PieceKind.QUEEN));
+        EntityModelLayerRegistry.registerModelLayer(ModModelLayers.WHITE_ARMOR_KING, () -> PieceArmorModel.createLayer(PieceKind.KING));
+        EntityModelLayerRegistry.registerModelLayer(ModModelLayers.GARRISON_FLAG, GarrisonFlagModel::createBodyLayer);
 
         // entity renderers
         EntityRenderers.register(ModEntities.CHESS_MONSTER, ChessMonsterRenderer::new);
@@ -193,6 +204,8 @@ public final class ModRendering {
         blockLayer("chess_berry_bush", ChunkSectionLayer.CUTOUT);
         blockLayer("trian_lantern", ChunkSectionLayer.CUTOUT);
         blockLayer("trian_altar", ChunkSectionLayer.CUTOUT);
+        // v8: the mine flag (thin post + see-through pennant)
+        blockLayer("mine_flag", ChunkSectionLayer.CUTOUT);
 
         // HUD
         HorrorOverlay.register();

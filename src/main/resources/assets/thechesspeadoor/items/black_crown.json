@@ -1,6 +1,15 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "thechesspeadoor:item/black_crown"
+    "type": "minecraft:condition",
+    "property": "minecraft:has_component",
+    "component": "thechesspeadoor:crown_castle",
+    "on_true": {
+      "type": "minecraft:model",
+      "model": "thechesspeadoor:item/black_crown_castle"
+    },
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "thechesspeadoor:item/black_crown"
+    }
   }
 }

@@ -44,7 +44,9 @@ CONTRACT_BLOCKS = (["chess_oak_planks", "rook_stone", "rook_gravel", "ivory_sand
                    # v7 (§45/§48)
                    + ["black_bricks", "black_brick_stairs", "black_brick_slab", "black_brick_wall",
                       "cracked_black_bricks", "ivory_bricks", "ivory_brick_stairs", "ivory_brick_slab",
-                      "ivory_brick_wall", "trian_altar", "trian_lantern", "chess_berry_bush"])
+                      "ivory_brick_wall", "trian_altar", "trian_lantern", "chess_berry_bush"]
+                   # v8 (§50/§57)
+                   + ["mine_flag"])
 # v7 item ids that need an item definition, and entity textures the v7 renderers load.
 CONTRACT_ITEMS = (["chess_berries", "raw_checker_pork", "cooked_checker_pork", "raw_ebony_chicken",
                    "cooked_ebony_chicken", "ebony_egg", "ebony_omelette", "chess_berry_pie", "checker_hide",
@@ -52,7 +54,9 @@ CONTRACT_ITEMS = (["chess_berries", "raw_checker_pork", "cooked_checker_pork", "
                   + [e + "_spawn_egg" for e in ("black_sentinel", "checker_wraith", "trian_hunter", "trigon",
                                                 "checker_boar", "ebony_hen", "chess_citizen", "rook_guard",
                                                 "white_pawn", "white_knight", "white_bishop", "white_rook",
-                                                "white_queen", "white_king")])
+                                                "white_queen", "white_king")]
+                  # v8 (§50/§57)
+                  + ["mine_flag"])
 CONTRACT_TEXTURES = (["entity/black_sentinel/black_sentinel", "entity/black_sentinel/black_sentinel_eyes",
                       "entity/checker_wraith/checker_wraith", "entity/checker_wraith/checker_wraith_eyes",
                       "entity/trian_hunter/trian_hunter", "entity/trian_hunter/trian_hunter_mask",
@@ -62,7 +66,14 @@ CONTRACT_TEXTURES = (["entity/black_sentinel/black_sentinel", "entity/black_sent
                      + [f"entity/chess_citizen/chess_citizen_{t}" for t in ("farmer", "smith", "scribe", "jeweller")]
                      + [f"entity/white_piece/white_{k}{s}" for k in ("pawn", "knight", "bishop", "rook", "queen",
                                                                        "king")
-                        for s in ("", "_tamed", "_eyes", "_glow")])
+                        for s in ("", "_tamed", "_eyes", "_glow")]
+                     # v8 (§51/§57): base GUI, garrison pennant, armour per kind x material (WhitePieceRenderer)
+                     + ["gui/base_command", "entity/white_piece/garrison_flag", "block/mine_flag_pole",
+                        "block/mine_flag_pennant", "item/mine_flag", "item/black_crown_castle"]
+                     + [f"entity/white_piece/armor/{k}_{m}" for k in ("pawn", "knight", "bishop", "rook", "queen",
+                                                                        "king")
+                        for m in ("leather", "chainmail", "copper", "iron", "gold", "diamond", "netherite", "turtle",
+                                  "rookite", "knight")])
 REG_RE = re.compile(r'register(?:NoItem|Block)?\(\s*"([a-z0-9_]+)"\s*,\s*([\w.:]+)')
 
 
@@ -112,7 +123,7 @@ def main():
                 rel = os.path.relpath(path, ASSETS)
                 data = json.load(open(path, encoding="utf-8"))
                 for key, value in _walk(data):
-                    if not value.startswith(NS):
+                    if not value.startswith(NS) or key == "component":   # data component ids, not assets
                         continue
                     name = value[len(NS):]
                     if key in ("model", "parent", "base"):

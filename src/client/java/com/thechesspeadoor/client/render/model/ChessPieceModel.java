@@ -58,6 +58,22 @@ public abstract class ChessPieceModel<S extends ChessPieceRenderState> extends E
         this.upper.translateAndRotate(poseStack);
     }
 
+    /**
+     * v8: moves the pose to a part of the animated piece (after setupAnim): 0 = body (base pivot), 1 = upper,
+     * 2 = head. Used to fit armour plates and the garrison pennant onto the piece.
+     */
+    public void translateTo(PoseStack poseStack, int level) {
+        this.root().translateAndRotate(poseStack);
+        this.rootPart.translateAndRotate(poseStack);
+        this.body.translateAndRotate(poseStack);
+        if (level >= 1) {
+            this.upper.translateAndRotate(poseStack);
+        }
+        if (level >= 2) {
+            this.head.translateAndRotate(poseStack);
+        }
+    }
+
     /** Piece-specific additions on top of the shared action pose. */
     protected abstract void animatePiece(S state, PieceAction action, float t);
 
@@ -91,6 +107,12 @@ public abstract class ChessPieceModel<S extends ChessPieceRenderState> extends E
             case STUNNED -> stunned(s, age, t);
             case HIDE -> hide(s, age, t);
             case PEEK -> peek(s, age, t);
+            case EAT -> eat(s, age, t);
+            case BUILD -> build(s, age, t);
+            case CRAFT -> craft(s, age, t);
+            case THROW -> throwPose(s, age, t);
+            default -> {
+            }
         }
         if (action != PieceAction.DASH && action != PieceAction.LEAP && action != PieceAction.STUNNED
                 && action != PieceAction.HIDE) {
@@ -234,5 +256,92 @@ public abstract class ChessPieceModel<S extends ChessPieceRenderState> extends E
         this.upper.zRot += 0.14F * side * in;
         this.head.zRot -= 0.3F * side * in;
         this.head.zRot += Mth.sin(age * 0.05F) * 0.04F * in;
+    }
+
+    // ------------------------------------------------------------------ v8 white army work poses (§54-§57)
+
+    /** Hammer cycle of BUILD: 0..1 per 10 ticks (2 blocks/s for the army), strikes at 0.62. */
+    public static float buildPhase(float t) {
+        return (t / 10.0F) % 1.0F;
+    }
+
+    /** Raise (0..0.55) -> smash (0.55..0.62) -> rebound: -1 = raised high, +1 = struck down. */
+    public static float hammer(float phase) {
+        if (phase < 0.55F) {
+            return -smooth(phase / 0.55F);
+        }
+        if (phase < 0.62F) {
+            return -1.0F + 2.0F * ((phase - 0.55F) / 0.07F);
+        }
+        return 1.0F - smooth((phase - 0.62F) / 0.38F);
+    }
+
+    /** Throw cycle of THROW: 0..1 per 10 ticks (one stack per 10 ticks, §54). */
+    public static float throwPhase(float t) {
+        return (t / 10.0F) % 1.0F;
+    }
+
+    /** -1 = wound back, +1 = follow-through after the fling. */
+    public static float fling(float phase) {
+        if (phase < 0.5F) {
+            return -smooth(phase / 0.5F);
+        }
+        if (phase < 0.62F) {
+            return -1.0F + 2.0F * ((phase - 0.5F) / 0.12F);
+        }
+        return 1.0F - smooth((phase - 0.62F) / 0.38F);
+    }
+
+    /** Eating: bobbing, head dipped towards the food, fast chewing squash of the head; happy wiggle at the end. */
+    private void eat(S s, float age, float t) {
+        float in = smooth(t / 5.0F);
+        float chew = Mth.sin(t * 1.3F);
+        this.body.y += -Math.abs(Mth.sin(t * 0.32F)) * 1.4F * in;
+        squash(1.0F + Mth.sin(t * 0.64F) * 0.035F * in);
+        this.upper.xRot += 0.18F * in;
+        this.head.xRot += (0.32F + 0.06F * chew) * in;
+        this.head.yScale *= 1.0F - 0.07F * Math.max(0.0F, chew) * in;
+        this.head.xScale *= 1.0F + 0.04F * Math.max(0.0F, chew) * in;
+        this.head.zScale *= 1.0F + 0.04F * Math.max(0.0F, chew) * in;
+        float happy = smooth((t - 22.0F) / 6.0F);
+        this.body.zRot += Mth.sin(t * 0.9F) * 0.09F * happy;
+        this.head.zRot += Mth.sin(t * 0.9F + 1.0F) * 0.12F * happy;
+    }
+
+    /** Building: leans over the block and hammers it; the whole piece jolts on every strike. */
+    private void build(S s, float age, float t) {
+        float in = smooth(t / 5.0F);
+        float h = hammer(buildPhase(t));
+        float impact = Math.max(0.0F, h);
+        this.body.xRot += (0.2F + 0.12F * h) * in;
+        this.upper.xRot += (0.12F + 0.22F * h) * in;
+        this.head.xRot += (0.22F - 0.1F * h) * in;
+        this.body.zRot += 0.05F * s.side * in;
+        squash(1.0F - 0.06F * impact * impact * in);
+        this.body.y += impact * impact * 0.5F * in;
+    }
+
+    /** Crafting: busy side-to-side shuffle at the table, peering down, small fidgety hops. */
+    private void craft(S s, float age, float t) {
+        float in = smooth(t / 6.0F);
+        float shuffle = Mth.sin(t * 0.55F);
+        this.body.zRot += shuffle * 0.1F * in;
+        this.body.yRot += Mth.sin(t * 0.27F + s.seed) * 0.22F * in;
+        this.body.y -= Math.abs(Mth.sin(t * 1.1F)) * 0.9F * in;
+        this.body.xRot += 0.12F * in;
+        this.upper.zRot -= shuffle * 0.06F * in;
+        this.head.xRot += (0.35F + Mth.sin(t * 0.8F) * 0.06F) * in;
+        this.head.yRot += noise(t * 0.25F, s.seed) * 0.35F * in;
+    }
+
+    /** Throwing: leans back with the loot, then flings it forward and recoils. */
+    private void throwPose(S s, float age, float t) {
+        float in = smooth(t / 3.0F);
+        float f = fling(throwPhase(t));
+        this.body.xRot += 0.28F * f * in;
+        this.upper.xRot += 0.2F * f * in;
+        this.upper.yRot += -0.25F * f * s.side * in;
+        this.head.xRot += -0.12F * f * in;
+        squash(1.0F + 0.06F * Math.max(0.0F, -f) * in - 0.05F * Math.max(0.0F, f) * in);
     }
 }

@@ -100,7 +100,9 @@ def _well(img, rect, seed):
     _box(img, x, y, w, h, EBONY, 0.32, raised=False, depth=2, seed=seed)
 
 
-def army_command():
+def frame(header=None):
+    """The shared command-panel frame (also used by v8 base_command.png): ebony panel, chessboard border, gold
+    lines + corner studs, the title plaque at `header` (x, y, w, h) and the crown breaking the top border."""
     img = Image.new("RGBA", (W, H), (0, 0, 0, 255))
     # inner panel: dark ebony with a faint large checker (24 px) and a subtle vignette
     for y in range(H):
@@ -133,7 +135,7 @@ def army_command():
             for dy in (-1, 0, 1):
                 img.putpixel((cx + dx, cy + dy), GOLD[5] if dx == dy == 0 else GOLD[3])
     # header plaque
-    hx, hy, hw, hh = LAYOUT["header"]
+    hx, hy, hw, hh = header or LAYOUT["header"]
     _frame(img, hx - 1, hy - 1, hw + 2, hh + 2, GOLD[4])
     _box(img, hx, hy, hw, hh, EBONY, 0.38, raised=True, depth=1, seed=903)
     for k in range(6):                                           # little gold diamonds at the plaque ends
@@ -181,6 +183,11 @@ def army_command():
             else:
                 c = IVORY[6]
             img.putpixel((cx0 + x, cy0 + y), c)
+    return img
+
+
+def army_command():
+    img = frame()
     # piece slots + engraved silhouettes + count tags
     for i, x in enumerate(SLOT_X):
         _well(img, (x, SLOT_Y, SLOT, SLOT), 910 + i)

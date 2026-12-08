@@ -4,6 +4,7 @@ import com.thechesspeadoor.entity.piece.PieceAction;
 import com.thechesspeadoor.entity.piece.PieceKind;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.resources.Identifier;
 
 /** Common per-frame snapshot of a living chess piece. Piece-specific states extend this. */
 public class ChessPieceRenderState extends LivingEntityRenderState {
@@ -37,4 +38,16 @@ public class ChessPieceRenderState extends LivingEntityRenderState {
     public final ItemStackRenderState heldItem = new ItemStackRenderState();
     /** Vanilla melee swing progress 0..1 (swings the held item). */
     public float attackTime;
+
+    // ---- v8 white army (§53/§55/§57)
+    /** The off-hand item (sword or pickaxe of a dual-wielding piece), drawn on the other side; empty otherwise. */
+    public final ItemStackRenderState offhandItem = new ItemStackRenderState();
+    /** Armour texture per slot (helmet, chestplate, leggings, boots); null = slot empty / not armour. */
+    public final Identifier[] armorTexture = new Identifier[4];
+    /** ARGB tint per armour slot (leather dye colour, else white). */
+    public final int[] armorColor = new int[4];
+    /** Enchantment glint per armour slot. */
+    public final boolean[] armorFoil = new boolean[4];
+    /** Order GARRISON: carries a little white pennant. */
+    public boolean garrison;
 }
