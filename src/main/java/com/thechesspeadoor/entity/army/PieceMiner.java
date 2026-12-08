@@ -81,6 +81,15 @@ public final class PieceMiner {
         ItemStack tool = piece.pickaxe();
         sinceDeposit++;
         if (!isPickaxe(tool) && state != State.RETURN) { clearBreak(); state = State.RETURN; walkTicks = 0; }
+        if (state == State.RETURN && !piece.bag().isEmpty() && piece.deliveryTarget(level) != null) {
+            // §54: bring the ores to the owner instead of the base chest, then go back to the tunnel
+            piece.setDepositPending(true);
+            sinceDeposit = 0;
+            walkTicks = 0;
+            state = State.WALK;
+            if (!isPickaxe(tool)) cursor = null;
+            return;
+        }
         switch (state) {
             case WALK -> walk(level, base);
             case DIG -> dig(level, base, tool);
@@ -143,8 +152,9 @@ public final class PieceMiner {
         }
         atFlag = false;
         Direction d = Direction.Plane.HORIZONTAL.getRandomDirection(piece.getRandom());
-        int x = base.getX() + d.getStepX() * START_DISTANCE + piece.getRandom().nextInt(7) - 3;
-        int z = base.getZ() + d.getStepZ() * START_DISTANCE + piece.getRandom().nextInt(7) - 3;
+        int dist = piece.getBaseRadius() + 4;
+        int x = base.getX() + d.getStepX() * dist + piece.getRandom().nextInt(7) - 3;
+        int z = base.getZ() + d.getStepZ() * dist + piece.getRandom().nextInt(7) - 3;
         BlockPos col = new BlockPos(x, base.getY(), z);
         if (!level.isLoaded(col)) return;
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
@@ -231,7 +241,7 @@ public final class PieceMiner {
         if (s.getDestroySpeed(level, p) < 0) return false;
         if (s.is(BlockTags.WITHER_IMMUNE) || s.is(BlockTags.FEATURES_CANNOT_REPLACE)) return false;
         double dx = p.getX() - base.getX(), dz = p.getZ() - base.getZ();
-        int protect = atFlag ? 6 : WhitePieceEntity.BASE_RADIUS; // with a flag the player chose the spot: only the base centre is kept
+        int protect = atFlag ? 6 : piece.getBaseRadius(); // with a flag the player chose the spot: only the base centre is kept
         if (dx * dx + dz * dz < protect * protect) return false;
         if (s.is(com.thechesspeadoor.registry.ModBlocks.MINE_FLAG)) return false;
         for (Direction d : Direction.values()) {

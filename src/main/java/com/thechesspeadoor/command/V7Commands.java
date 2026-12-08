@@ -39,14 +39,15 @@ public final class V7Commands {
      * {@code /chesspeadoor army <follow|stay|guard|mine|raid_castle|raid_village|cancel|status|spawn>}: orders the
      * nearest tamed White King (within 96 blocks) of the executing player, as the Army Command screen does.
      */
-    public static LiteralArgumentBuilder<CommandSourceStack> army() {
-        LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("army")
-                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
+    public static LiteralArgumentBuilder<CommandSourceStack> army(net.minecraft.commands.CommandBuildContext buildContext) {
+        // v8: the root is open (the §54 «Не надо мне» link runs "army decline" at permission level 0); every test
+        // sub-command still needs level 2.
+        LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("army");
         String[] names = {"follow", "stay", "guard", "mine", "raid_castle", "raid_village", "cancel"};
         int[][] codes = {{0, 0}, {1, 0}, {2, 0}, {3, 0}, {4, 0}, {4, 1}, {com.thechesspeadoor.network.ModPayloads.ArmyCommand.CANCEL, 0}};
         for (int i = 0; i < names.length; i++) {
             int order = codes[i][0], target = codes[i][1];
-            root.then(Commands.literal(names[i]).executes(ctx -> {
+            root.then(Commands.literal(names[i]).requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)).executes(ctx -> {
                 ServerPlayer p = ctx.getSource().getPlayerOrException();
                 WhiteKingEntity king = ArmyManager.nearestKing(p);
                 if (king == null) {
@@ -58,7 +59,7 @@ public final class V7Commands {
                 return 1;
             }));
         }
-        root.then(Commands.literal("status").executes(ctx -> {
+        root.then(Commands.literal("status").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)).executes(ctx -> {
             ServerPlayer p = ctx.getSource().getPlayerOrException();
             WhiteKingEntity king = ArmyManager.nearestKing(p);
             if (king == null) {
@@ -73,12 +74,13 @@ public final class V7Commands {
                     r == null ? Component.literal("-") : Component.translatable(r.phase.key())), false);
             return n;
         }));
-        root.then(Commands.literal("spawn").executes(ctx -> {
+        root.then(Commands.literal("spawn").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)).executes(ctx -> {
             ServerPlayer p = ctx.getSource().getPlayerOrException();
             WhiteKingEntity king = ArmyManager.spawnTestArmy(p);
             ctx.getSource().sendSuccess(() -> Component.translatable("commands.thechesspeadoor.army.spawned"), true);
             return king == null ? 0 : 1;
         }));
+        V8Commands.addArmy(root, buildContext);
         return root;
     }
 

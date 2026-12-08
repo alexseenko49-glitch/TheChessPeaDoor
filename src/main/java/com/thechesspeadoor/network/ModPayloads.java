@@ -366,11 +366,13 @@ public final class ModPayloads {
     // ------------------------------------------------------------------ v7 army (§47)
 
     /**
-     * C2S: an order from the Army Command screen. {@code order} = {@link #REFRESH}, an ArmyOrder ordinal or
-     * {@link #CANCEL}; {@code target} = 0 nearest Black castle/outpost, 1 nearest village (RAID only).
+     * C2S: an order from the Army Command screen. {@code order} = {@link #REFRESH}, an ArmyOrder ordinal,
+     * {@link #CANCEL}, v8 {@link #DELIVERY} (target 1 = to the player, 0 = into the chest) or {@link #RELEASE} (target =
+     * territory id). RAID {@code target}: bit 0 = village (else nearest Black castle/outpost), v8 bit 1
+     * ({@link #CAPTURE_BIT}) = capture instead of loot.
      */
     public record ArmyCommand(int kingId, int order, int target) implements CustomPacketPayload {
-        public static final int REFRESH = -1, CANCEL = 100;
+        public static final int REFRESH = -1, CANCEL = 100, DELIVERY = 101, RELEASE = 102, CAPTURE_BIT = 2;
         public static final Type<ArmyCommand> TYPE = payloadType("army_command");
         public static final StreamCodec<FriendlyByteBuf, ArmyCommand> CODEC = CustomPacketPayload.codec(ArmyCommand::write, ArmyCommand::new);
 
@@ -396,14 +398,16 @@ public final class ModPayloads {
      */
     public record ArmyStatus(int kingId, boolean open, int[] counts, int pickaxes, int swords, int order, boolean hasBase,
                              BlockPos base, int raidPhase, int raidTarget, int raidSurvivors, int raidDistance, int miners,
-                             boolean realm) implements CustomPacketPayload {
+                             boolean realm, int baseRadius, boolean deliverToPlayer, boolean hasFlag, BlockPos flag,
+                             boolean raidCapture, int territoryTotal, List<TerritoryEntry> territories) implements CustomPacketPayload {
         public static final Type<ArmyStatus> TYPE = payloadType("army_status");
         public static final StreamCodec<FriendlyByteBuf, ArmyStatus> CODEC = CustomPacketPayload.codec(ArmyStatus::write, ArmyStatus::new);
 
         private ArmyStatus(FriendlyByteBuf buf) {
             this(buf.readVarInt(), buf.readBoolean(), readCounts(buf), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
                     buf.readBoolean(), buf.readBlockPos(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
-                    buf.readVarInt(), buf.readBoolean());
+                    buf.readVarInt(), buf.readBoolean(), buf.readVarInt(), buf.readBoolean(), buf.readBoolean(), buf.readBlockPos(),
+                    buf.readBoolean(), buf.readVarInt(), buf.readList(TerritoryEntry::read));
         }
 
         private static int[] readCounts(FriendlyByteBuf buf) {
@@ -427,6 +431,13 @@ public final class ModPayloads {
             buf.writeVarInt(raidDistance);
             buf.writeVarInt(miners);
             buf.writeBoolean(realm);
+            buf.writeVarInt(baseRadius);
+            buf.writeBoolean(deliverToPlayer);
+            buf.writeBoolean(hasFlag);
+            buf.writeBlockPos(flag);
+            buf.writeBoolean(raidCapture);
+            buf.writeVarInt(territoryTotal);
+            buf.writeCollection(territories, (b, t) -> t.write(b));
         }
 
         public int total() {
@@ -438,6 +449,19 @@ public final class ModPayloads {
         @Override
         public Type<ArmyStatus> type() {
             return TYPE;
+        }
+    }
+
+    /** v8 territory line of the army menu (§52): id, Territories.Kind ordinal, centre. */
+    public record TerritoryEntry(int id, int kind, BlockPos pos) {
+        static TerritoryEntry read(FriendlyByteBuf buf) {
+            return new TerritoryEntry(buf.readVarInt(), buf.readVarInt(), buf.readBlockPos());
+        }
+
+        void write(FriendlyByteBuf buf) {
+            buf.writeVarInt(id);
+            buf.writeVarInt(kind);
+            buf.writeBlockPos(pos);
         }
     }
 

@@ -60,6 +60,7 @@ public final class ArmyManager {
     public static void init() {
         ServerPlayNetworking.registerGlobalReceiver(ModPayloads.ArmyCommand.TYPE, (payload, ctx) -> onCommand(ctx.player(), payload));
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> KINGS.clear());
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(PieceCrafter::tickVisuals);
         StructureEvents.onCastleKingDeath(dead -> {
             for (WeakReference<WhiteKingEntity> ref : KINGS.values()) {
                 WhiteKingEntity k = ref.get();
@@ -153,6 +154,13 @@ public final class ArmyManager {
             playCommand(level, king);
             return "gui.thechesspeadoor.army.msg.cancel";
         }
+        if (order == ModPayloads.ArmyCommand.DELIVERY) {
+            if (owner == null) return "gui.thechesspeadoor.army.msg.busy";
+            boolean toPlayer = target != 0;
+            ArmyData.get(level.getServer()).setDeliverToPlayer(owner, toPlayer);
+            playCommand(level, king);
+            return toPlayer ? "gui.thechesspeadoor.army.msg.deliver_player" : "gui.thechesspeadoor.army.msg.deliver_chest";
+        }
         ArmyOrder o = ArmyOrder.byId(order);
         if (o != ArmyOrder.RAID && king.getRaid() != null) {
             return "gui.thechesspeadoor.army.msg.busy";
@@ -169,24 +177,29 @@ public final class ArmyManager {
                 long picks = army.stream().filter(WhitePieceEntity::hasPickaxe).count();
                 if (picks == 0) return "gui.thechesspeadoor.army.need_pickaxes";
                 BlockPos base = king.getBase() != null ? king.getBase() : king.blockPosition();
+                int radius = king.getBase() != null ? king.getBaseRadius() : WhitePieceEntity.BASE_RADIUS;
                 for (WhitePieceEntity p : army) {
-                    p.setBase(base);
+                    p.setBase(base, radius);
                     p.setOrder(p.hasPickaxe() ? ArmyOrder.MINE : ArmyOrder.GUARD);
                 }
             }
             case RAID -> {
                 if (king.getRaid() != null) return "gui.thechesspeadoor.army.msg.already";
-                ArmyRaid raid = locateRaid(level, king, target);
+                boolean capture = (target & ModPayloads.ArmyCommand.CAPTURE_BIT) != 0;
+                int kind = (target & 1) != 0 ? ArmyRaid.TARGET_VILLAGE : ArmyRaid.TARGET_CASTLE;
+                ArmyRaid raid = locateRaid(level, king, kind);
                 if (raid == null) {
-                    return target == ArmyRaid.TARGET_VILLAGE ? "gui.thechesspeadoor.army.msg.no_village" : "gui.thechesspeadoor.army.msg.no_castle";
+                    return kind == ArmyRaid.TARGET_VILLAGE ? "gui.thechesspeadoor.army.msg.no_village" : "gui.thechesspeadoor.army.msg.no_castle";
                 }
+                raid.capture = capture;
+                if (capture && Territories.get(level.getServer()).find(level, raid.target) != null) return "gui.thechesspeadoor.army.msg.already_captured";
                 king.setRaid(raid);
                 for (WhitePieceEntity p : army) {
                     p.setOrder(ArmyOrder.RAID);
                     p.setDepositPending(false);
                 }
                 horn(level, king);
-                return "gui.thechesspeadoor.army.msg.raid";
+                return capture ? "gui.thechesspeadoor.army.msg.capture" : "gui.thechesspeadoor.army.msg.raid";
             }
         }
         playCommand(level, king);
@@ -235,7 +248,11 @@ public final class ArmyManager {
         else box = new BoundingBox(found.getX() - 24, found.getY() - 8, found.getZ() - 24, found.getX() + 24, found.getY() + 24, found.getZ() + 24);
         BlockPos c = box.getCenter();
         BlockPos home = king.getBase() != null ? king.getBase() : king.blockPosition();
-        return new ArmyRaid(kind, new BlockPos(c.getX(), c.getY(), c.getZ()), box, home);
+        ArmyRaid raid = new ArmyRaid(kind, new BlockPos(c.getX(), c.getY(), c.getZ()), box, home);
+        if (kind == ArmyRaid.TARGET_VILLAGE) raid.structureKind = Territories.Kind.VILLAGE.ordinal();
+        else if (start != null && RealmStructures.Kind.BLACK_OUTPOST.key().equals(start.key())) raid.structureKind = Territories.Kind.OUTPOST.ordinal();
+        else raid.structureKind = Territories.Kind.CASTLE.ordinal();
+        return raid;
     }
 
     // ------------------------------------------------------------------ status
@@ -260,9 +277,19 @@ public final class ArmyManager {
             BlockPos d = r.destination();
             dist = (int) Math.sqrt(Math.pow(d.getX() - king.getX(), 2) + Math.pow(d.getZ() - king.getZ(), 2));
         }
+        ArmyData data = ArmyData.get(level.getServer());
+        ArmyData.Flag flag = owner == null ? null : data.flag(owner);
+        boolean hasFlag = flag != null && flag.dimension() == level.dimension();
+        List<ModPayloads.TerritoryEntry> terr = new ArrayList<>();
+        List<Territories.Territory> owned = owner == null ? List.of() : Territories.get(level.getServer()).ofOwner(owner);
+        for (Territories.Territory t : owned) {
+            if (terr.size() >= 5) break;
+            terr.add(new ModPayloads.TerritoryEntry(t.id(), t.kind().ordinal(), t.center()));
+        }
         ServerPlayNetworking.send(player, new ModPayloads.ArmyStatus(king.getId(), open, counts, picks, swords, king.getOrder().ordinal(),
                 base != null, base != null ? base : BlockPos.ZERO, r == null ? -1 : r.phase.ordinal(), r == null ? 0 : r.targetKind,
-                r == null ? 0 : army.size(), dist, miners, ChessRealm.isRealm(level)));
+                r == null ? 0 : army.size(), dist, miners, ChessRealm.isRealm(level), king.getBaseRadius(), data.deliverToPlayer(owner),
+                hasFlag, hasFlag ? flag.pos() : BlockPos.ZERO, r != null && r.capture, owned.size(), terr));
     }
 
     // ------------------------------------------------------------------ messages / sounds
@@ -328,7 +355,7 @@ public final class ArmyManager {
      */
     public static void deposit(ServerLevel level, WhitePieceEntity piece, BlockPos at) {
         if (piece.bag().isEmpty()) return;
-        Container chest = nearestContainer(level, at, WhitePieceEntity.BASE_RADIUS, piece.position());
+        Container chest = nearestContainer(level, at, piece.getBaseRadius(), piece.position());
         WhiteKingEntity king = piece.king();
         Vec3 dropAt = king != null && king.distanceToSqr(piece) < 64 * 64 ? king.position() : piece.position();
         for (int i = 0; i < piece.bag().getContainerSize(); i++) {

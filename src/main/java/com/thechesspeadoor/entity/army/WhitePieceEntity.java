@@ -75,12 +75,15 @@ public class WhitePieceEntity extends TamableAnimal {
     /** Guard / base radius (blocks). */
     public static final int BASE_RADIUS = 24;
     public static final int BAG_SIZE = 9;
+    /** v8 §51: radius of a base set with the Black Crown. */
+    public static final int CROWN_BASE_RADIUS = 32;
 
     private final PieceKind kind;
     private int actionStart;
 
     @Nullable
     private BlockPos base;
+    private int baseRadius = BASE_RADIUS;
     private final SimpleContainer bag = new SimpleContainer(BAG_SIZE);
     private final PieceMiner miner = new PieceMiner(this);
     private boolean depositPending;
@@ -96,6 +99,12 @@ public class WhitePieceEntity extends TamableAnimal {
     private int lastEatTick = -1000;
     private ItemStack eatStack = ItemStack.EMPTY;
     private final PathBreaker pathBreaker = new PathBreaker(this);
+    private final PieceCrafter crafter = new PieceCrafter(this);
+    /** §54 delivery state. */
+    private boolean deliveryAnnounced;
+    private boolean noDeclineOffer;
+    private int deliverTicks;
+    private int waitMsgTicks;
 
     public WhitePieceEntity(EntityType<? extends WhitePieceEntity> type, Level level, PieceKind kind) {
         super(type, level);
@@ -151,6 +160,7 @@ public class WhitePieceEntity extends TamableAnimal {
         setOrderedToSit(o == ArmyOrder.STAY);
         setInSittingPose(o == ArmyOrder.STAY);
         if (o != ArmyOrder.RAID) raidChest = null;
+        if (o == ArmyOrder.RAID) crafter.stop();
         if (o == ArmyOrder.MINE) miner.reset();
         updateHome();
     }
@@ -160,19 +170,119 @@ public class WhitePieceEntity extends TamableAnimal {
     @Nullable
     public BlockPos getBase() { return base; }
 
-    public void setBase(@Nullable BlockPos pos) {
+    public void setBase(@Nullable BlockPos pos) { setBase(pos, BASE_RADIUS); }
+
+    /** v8: a crown base (§51) has radius {@link #CROWN_BASE_RADIUS}. */
+    public void setBase(@Nullable BlockPos pos, int radius) {
         this.base = pos == null ? null : pos.immutable();
+        this.baseRadius = Math.max(4, radius);
         updateHome();
     }
 
+    public int getBaseRadius() { return baseRadius; }
+
     private void updateHome() {
-        if (base != null && effectiveOrder() == ArmyOrder.GUARD) setHomeTo(base, BASE_RADIUS);
+        if (base != null && effectiveOrder() == ArmyOrder.GUARD) setHomeTo(base, baseRadius);
         else clearHome();
     }
 
     public SimpleContainer bag() { return bag; }
 
-    public void setDepositPending(boolean b) { depositPending = b; }
+    public void setDepositPending(boolean b) {
+        depositPending = b;
+        if (!b) { deliveryAnnounced = false; noDeclineOffer = false; }
+        deliverTicks = 0;
+    }
+
+    public boolean isDepositPending() { return depositPending; }
+
+    public PieceCrafter crafter() { return crafter; }
+
+    /** §55: the owner declined the loot: keep the bag and go crafting. False if there is nothing to keep. */
+    public boolean decline() {
+        if (bag.isEmpty() || crafter.active()) return false;
+        setDepositPending(false);
+        crafter.start();
+        return true;
+    }
+
+    /** §55 leftovers after crafting: back to the delivery logic (without another «Не надо мне» offer). */
+    void deliverLeftovers() {
+        depositPending = true;
+        noDeclineOffer = true;
+        deliveryAnnounced = true;
+        deliverTicks = 0;
+    }
+
+    /**
+     * §54: the owner to throw the loot to (delivery mode «игроку», online, same dimension, within 256 blocks), or
+     * null = deposit into the base chest.
+     */
+    @Nullable
+    public ServerPlayer deliveryTarget(ServerLevel level) {
+        UUID owner = ownerUUID();
+        if (owner == null || !ArmyData.get(level.getServer()).deliverToPlayer(owner)) return null;
+        ServerPlayer p = level.getServer().getPlayerList().getPlayer(owner);
+        if (p == null || p.level() != level || !p.isAlive() || p.isSpectator() || p.distanceToSqr(this) > 256 * 256) return null;
+        return p;
+    }
+
+    private static int freeSlots(ServerPlayer p) {
+        int n = 0;
+        for (ItemStack s : p.getInventory().getNonEquipmentItems()) if (s.isEmpty()) n++;
+        return n;
+    }
+
+    /** One tick of walking to the owner and throwing the bag at them, one stack per 10 ticks. */
+    private void tickDeliver(ServerLevel level, ServerPlayer to) {
+        deliverTicks++;
+        if (!deliveryAnnounced) {
+            deliveryAnnounced = true;
+            if (!noDeclineOffer) {
+                net.minecraft.network.chat.MutableComponent decline = net.minecraft.network.chat.Component
+                        .translatable("gui.thechesspeadoor.army.deliver.decline")
+                        .withStyle(st -> st.withColor(net.minecraft.ChatFormatting.RED).withUnderlined(true)
+                                .withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand("/chesspeadoor army decline " + getId()))
+                                .withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText(
+                                        net.minecraft.network.chat.Component.translatable("gui.thechesspeadoor.army.deliver.decline.hover"))));
+                to.displayClientMessage(net.minecraft.network.chat.Component.translatable("gui.thechesspeadoor.army.deliver.start",
+                        getDisplayName()).withStyle(net.minecraft.ChatFormatting.GOLD).append(" ").append(decline), false);
+            }
+        }
+        double d = distanceToSqr(to);
+        if (d > 9.0) {
+            if (deliverTicks % 20 == 1) getNavigation().moveTo(to, 1.2);
+            if (d > 64 * 64 || deliverTicks > 600) {
+                teleportNear(to.blockPosition(), false);
+                deliverTicks = 2;
+            }
+            return;
+        }
+        getNavigation().stop();
+        getLookControl().setLookAt(to);
+        if (freeSlots(to) < 3) {
+            if (--waitMsgTicks <= 0) {
+                waitMsgTicks = 40;
+                to.displayClientMessage(net.minecraft.network.chat.Component.translatable("gui.thechesspeadoor.army.deliver.full")
+                        .withStyle(net.minecraft.ChatFormatting.YELLOW), true);
+            }
+            return;
+        }
+        if (deliverTicks % 10 != 0) return;
+        for (int i = 0; i < bag.getContainerSize(); i++) {
+            ItemStack s = bag.removeItemNoUpdate(i);
+            if (s.isEmpty()) continue;
+            net.minecraft.world.entity.item.ItemEntity e = new net.minecraft.world.entity.item.ItemEntity(level, getX(), getEyeY() - 0.2, getZ(), s);
+            Vec3 v = to.getEyePosition().subtract(e.position());
+            e.setDeltaMovement(v.x * 0.12, v.y * 0.12 + 0.18, v.z * 0.12);
+            e.setNoPickUpDelay();
+            level.addFreshEntity(e);
+            holdAction(PieceAction.THROW, 10);
+            level.playSound(null, getX(), getY(), getZ(), ModSounds.ARMY_DELIVER, SoundSource.NEUTRAL, 0.9F, 0.9F + random.nextFloat() * 0.2F);
+            break;
+        }
+        if (bag.isEmpty()) setDepositPending(false);
+    }
 
     @Nullable
     public UUID ownerUUID() {
@@ -286,7 +396,7 @@ public class WhitePieceEntity extends TamableAnimal {
         if (e instanceof WhitePieceEntity || e instanceof TamableAnimal t && t.isTame()) return false;
         ArmyOrder o = effectiveOrder();
         return switch (o) {
-            case GUARD -> e instanceof Enemy && base != null && base.distToCenterSqr(e.position()) < BASE_RADIUS * BASE_RADIUS;
+            case GUARD -> e instanceof Enemy && base != null && base.distToCenterSqr(e.position()) < baseRadius * baseRadius;
             case MINE -> e instanceof Enemy && distanceToSqr(e) < 64.0;
             case RAID -> {
                 ArmyRaid r = raid();
@@ -557,25 +667,34 @@ public class WhitePieceEntity extends TamableAnimal {
         super.addAdditionalSaveData(out);
         out.putInt("Order", getOrder().ordinal());
         out.storeNullable("Base", BlockPos.CODEC, base);
+        out.putInt("BaseRadius", baseRadius);
         out.putBoolean("DepositPending", depositPending);
         bag.storeAsItemList(out.list("Bag", ItemStack.CODEC));
         miner.save(out);
+        crafter.save(out);
+        out.putBoolean("NoDeclineOffer", noDeclineOffer);
+        out.putBoolean("DeliveryAnnounced", deliveryAnnounced);
     }
 
     @Override
     protected void readAdditionalSaveData(ValueInput in) {
         super.readAdditionalSaveData(in);
         base = in.read("Base", BlockPos.CODEC).orElse(null);
+        baseRadius = in.getIntOr("BaseRadius", BASE_RADIUS);
         this.entityData.set(DATA_ORDER, (byte) ArmyOrder.byId(in.getIntOr("Order", 0)).ordinal());
         depositPending = in.getBooleanOr("DepositPending", false);
         in.list("Bag", ItemStack.CODEC).ifPresent(bag::fromItemList);
         miner.load(in);
+        crafter.load(in);
+        noDeclineOffer = in.getBooleanOr("NoDeclineOffer", false);
+        deliveryAnnounced = in.getBooleanOr("DeliveryAnnounced", false);
         updateHome();
     }
 
     @Override
     public void die(DamageSource source) {
         super.die(source);
+        crafter.stop();
         if (level() instanceof ServerLevel sl) {
             for (ItemStack s : bag.removeAllItems()) spawnAtLocation(sl, s);
         }
@@ -618,9 +737,9 @@ public class WhitePieceEntity extends TamableAnimal {
         @Override
         public boolean canUse() {
             if (!isTame() || isOrderedToSit() || isPassenger()) return false;
-            if (depositPending) return true;
+            if (crafter.active() || depositPending) return true;
             return switch (effectiveOrder()) {
-                case GUARD -> base != null && base.distToCenterSqr(position()) > (BASE_RADIUS - 2) * (BASE_RADIUS - 2);
+                case GUARD -> base != null && base.distToCenterSqr(position()) > (baseRadius - 2) * (baseRadius - 2);
                 case MINE, RAID -> true;
                 default -> false;
             };
@@ -648,14 +767,24 @@ public class WhitePieceEntity extends TamableAnimal {
         @Override
         public void tick() {
             if (!(level() instanceof ServerLevel level)) return;
+            if (crafter.active()) {
+                crafter.tick(level);
+                return;
+            }
             if (depositPending) {
+                if (bag.isEmpty()) { setDepositPending(false); return; }
+                ServerPlayer to = deliveryTarget(level);
+                if (to != null) {
+                    tickDeliver(level, to);
+                    return;
+                }
                 BlockPos dest = base;
                 WhiteKingEntity k = king();
                 if (dest == null && k != null) dest = k.blockPosition();
-                if (dest == null || bag.isEmpty()) { depositPending = false; return; }
+                if (dest == null) { setDepositPending(false); return; }
                 if (position().distanceToSqr(Vec3.atBottomCenterOf(dest)) < 49.0) {
                     ArmyManager.deposit(level, WhitePieceEntity.this, dest);
-                    depositPending = false;
+                    setDepositPending(false);
                 } else {
                     moveTo(dest, 1.0);
                     if (position().distanceToSqr(Vec3.atBottomCenterOf(dest)) > 96 * 96) teleportNear(dest, true);
