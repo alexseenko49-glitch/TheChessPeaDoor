@@ -49,31 +49,43 @@ public class ArmyCommandScreen extends Screen {
         ClientPlayNetworking.send(new ModPayloads.ArmyCommand(status.kingId(), order, target));
     }
 
+    // Layout of textures/gui/army_command.png (Texture side, §48): piece slots at y=34, buttons on recessed areas.
+    private static final int[] SLOT_X = {23, 61, 99, 137, 175, 213};
+
     @Override
     protected void init() {
         left = (this.width - W) / 2;
         top = (this.height - H) / 2;
-        int x = left + 12, y = top + 106;
-        addOrderButton(Component.translatable("gui.thechesspeadoor.army.button.follow"), x, y, 74, FOLLOW, 0, true, null);
-        addOrderButton(Component.translatable("gui.thechesspeadoor.army.button.stay"), x + 79, y, 74, STAY, 0, true, null);
-        addOrderButton(Component.translatable("gui.thechesspeadoor.army.button.guard"), x + 158, y, 74, GUARD, 0, true, null);
+        int x = left + 16, y = top + 110;
+        addOrderButton(Component.translatable("gui.thechesspeadoor.army.button.follow"), x, y, 72, FOLLOW, 0, true, null);
+        addOrderButton(Component.translatable("gui.thechesspeadoor.army.button.stay"), x + 76, y, 72, STAY, 0, true, null);
+        addOrderButton(Component.translatable("gui.thechesspeadoor.army.button.guard_short"), x + 152, y, 72, GUARD, 0, true,
+                Component.translatable("gui.thechesspeadoor.army.button.guard"));
         boolean picks = status.pickaxes() > 0;
-        addOrderButton(Component.translatable("gui.thechesspeadoor.army.button.mine"), x, y + 22, 114, MINE, 0, picks,
-                picks ? null : Component.translatable("gui.thechesspeadoor.army.need_pickaxes"));
-        addOrderButton(Component.translatable("gui.thechesspeadoor.army.button.cancel"), x + 118, y + 22, 114,
+        addOrderButton(Component.translatable("gui.thechesspeadoor.army.button.mine_short"), x, y + 24, 72, MINE, 0, picks,
+                picks ? Component.translatable("gui.thechesspeadoor.army.button.mine") : Component.translatable("gui.thechesspeadoor.army.need_pickaxes"));
+        addOrderButton(Component.translatable("gui.thechesspeadoor.army.button.cancel"), x + 76, y + 24, 148,
                 ModPayloads.ArmyCommand.CANCEL, 0, true, null);
         boolean raiding = status.raidPhase() >= 0;
         Component swordHint = status.swords() < status.total() ? Component.translatable("gui.thechesspeadoor.army.need_swords") : null;
-        addOrderButton(Component.translatable("gui.thechesspeadoor.army.button.raid",
-                        Component.translatable("gui.thechesspeadoor.army.target.castle")), x, y + 44, 232, RAID, 0,
-                !raiding && status.realm(), status.realm() ? swordHint : Component.translatable("gui.thechesspeadoor.army.target.castle.realm_only"));
-        addOrderButton(Component.translatable("gui.thechesspeadoor.army.button.raid",
-                        Component.translatable("gui.thechesspeadoor.army.target.village")), x, y + 66, 232, RAID, 1,
-                !raiding && !status.realm(), !status.realm() ? swordHint : Component.translatable("gui.thechesspeadoor.army.target.village.overworld_only"));
+        Component castleTip = status.realm()
+                ? (swordHint == null ? Component.translatable("gui.thechesspeadoor.army.target.castle") : swordHint)
+                : Component.translatable("gui.thechesspeadoor.army.target.castle.realm_only");
+        Component villageTip = !status.realm()
+                ? (swordHint == null ? Component.translatable("gui.thechesspeadoor.army.target.village") : swordHint)
+                : Component.translatable("gui.thechesspeadoor.army.target.village.overworld_only");
+        addOrderButton(Component.translatable("gui.thechesspeadoor.army.button.raid_castle"), left + 16, top + 160, 110, 18, RAID, 0,
+                !raiding && status.realm(), castleTip);
+        addOrderButton(Component.translatable("gui.thechesspeadoor.army.button.raid_village"), left + 130, top + 160, 110, 18, RAID, 1,
+                !raiding && !status.realm(), villageTip);
     }
 
     private void addOrderButton(Component label, int x, int y, int w, int order, int target, boolean active, Component tooltip) {
-        Button b = Button.builder(label, btn -> send(order, target)).bounds(x, y, w, 20)
+        addOrderButton(label, x, y, w, 20, order, target, active, tooltip);
+    }
+
+    private void addOrderButton(Component label, int x, int y, int w, int h, int order, int target, boolean active, Component tooltip) {
+        Button b = Button.builder(label, btn -> send(order, target)).bounds(x, y, w, h)
                 .tooltip(tooltip == null ? null : Tooltip.create(tooltip)).build();
         b.active = active;
         addRenderableWidget(b);
@@ -123,38 +135,40 @@ public class ArmyCommandScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
         int white = 0xFFF0E8D8, gold = 0xFFFFD060, grey = 0xFFB0A898, warn = 0xFFFF9060;
-        g.drawCenteredString(this.font, this.title, left + W / 2, top + 8, gold);
-        // counts per kind (3 columns x 2 rows)
+        g.drawCenteredString(this.font, this.title, left + 128, top + 18, gold);
+        // count under each piece slot (pawn..king)
         int[] counts = status.counts();
         for (int i = 0; i < KINDS.length; i++) {
-            int cx = left + 14 + (i % 3) * 78, cy = top + 22 + (i / 3) * 11;
-            g.drawString(this.font, Component.translatable("gui.thechesspeadoor.army.kind." + KINDS[i], i < counts.length ? counts[i] : 0),
-                    cx, cy, white);
+            int n = i < counts.length ? counts[i] : 0;
+            int sx = left + SLOT_X[i];
+            g.drawCenteredString(this.font, "x" + n, sx + 10, top + 57, n > 0 ? white : grey);
+            if (mouseX >= sx && mouseX < sx + 20 && mouseY >= top + 34 && mouseY < top + 54) {
+                g.setTooltipForNextFrame(Component.translatable("gui.thechesspeadoor.army.kind." + KINDS[i], n), mouseX, mouseY);
+            }
         }
+        int ly = top + 70;
         g.drawString(this.font, Component.translatable("gui.thechesspeadoor.army.equipment", status.total(), status.pickaxes(), status.swords()),
-                left + 14, top + 46, grey);
+                left + 18, ly, grey);
         String order = status.order() >= 0 && status.order() < ORDERS.length ? ORDERS[status.order()] : "follow";
         g.drawString(this.font, Component.translatable("gui.thechesspeadoor.army.current",
-                Component.translatable("gui.thechesspeadoor.army.order." + order)), left + 14, top + 57, white);
+                Component.translatable("gui.thechesspeadoor.army.order." + order)), left + 18, ly + 9, white);
         Component base = status.hasBase()
                 ? Component.translatable("gui.thechesspeadoor.army.base", status.base().getX(), status.base().getY(), status.base().getZ(), 24)
                 : Component.translatable("gui.thechesspeadoor.army.base.none");
-        g.drawString(this.font, base, left + 14, top + 68, grey);
+        g.drawString(this.font, base, left + 18, ly + 18, grey);
         if (status.raidPhase() >= 0) {
             String[] phases = {"march", "fight", "loot", "return"};
             String ph = phases[Math.min(phases.length - 1, status.raidPhase())];
             g.drawString(this.font, Component.translatable("gui.thechesspeadoor.army.raid.status",
                     Component.translatable("gui.thechesspeadoor.army.raid." + ph),
                     Component.translatable(status.raidTarget() == 1 ? "gui.thechesspeadoor.army.target.village" : "gui.thechesspeadoor.army.target.castle"),
-                    status.raidSurvivors(), status.raidDistance()), left + 14, top + 79, gold);
+                    status.raidSurvivors(), status.raidDistance()), left + 18, ly + 27, gold);
         } else if (status.miners() > 0) {
-            g.drawString(this.font, Component.translatable("gui.thechesspeadoor.army.miners", status.miners()), left + 14, top + 79, white);
+            g.drawString(this.font, Component.translatable("gui.thechesspeadoor.army.miners", status.miners()), left + 18, ly + 27, white);
         }
-        if (status.pickaxes() == 0) {
-            g.drawString(this.font, Component.translatable("gui.thechesspeadoor.army.need_pickaxes"), left + 14, top + 92, warn);
-        } else if (status.swords() < status.total()) {
-            g.drawString(this.font, Component.translatable("gui.thechesspeadoor.army.need_swords"), left + 14, top + 92, warn);
-        }
+        Component hint = status.pickaxes() == 0 ? Component.translatable("gui.thechesspeadoor.army.need_pickaxes")
+                : status.swords() < status.total() ? Component.translatable("gui.thechesspeadoor.army.need_swords") : null;
+        if (hint != null) g.drawCenteredString(this.font, hint, left + 128, top + 182, warn);
         super.render(g, mouseX, mouseY, partial);
     }
 }

@@ -627,5 +627,9 @@
   "subtitles.thechesspeadoor.trian.begin": "Восходит Триан",
   "subtitles.thechesspeadoor.music.trian": "Звучит музыка Триана",
   "subtitles.thechesspeadoor.music.boss": "Звучит музыка босса",
-  "subtitles.thechesspeadoor.music.chess_realm": "Звучит музыка Шахматного мира"
+  "subtitles.thechesspeadoor.music.chess_realm": "Звучит музыка Шахматного мира",
+  "gui.thechesspeadoor.army.button.guard_short": "Охрана базы",
+  "gui.thechesspeadoor.army.button.mine_short": "Добыча руды",
+  "gui.thechesspeadoor.army.button.raid_castle": "Налёт на замок",
+  "gui.thechesspeadoor.army.button.raid_village": "Налёт на деревню"
 }

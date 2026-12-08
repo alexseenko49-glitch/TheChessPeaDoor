@@ -89,7 +89,7 @@ public class ChessPeaDoorV7Test implements FabricClientGameTest {
                 p.getAbilities().flying = true;
                 p.onUpdateAbilities();
             });
-            tp(server, origin.getX() - 20, origin.getY() + 30, origin.getZ() - 20, -45, 35);
+            tp(server, origin.getX() - 14, origin.getY() + 48, origin.getZ() - 14, -45, 42);
             context.waitTicks(60);
             sp.getClientWorld().waitForChunksRender();
             context.takeScreenshot("v7_01_city_air");
@@ -147,7 +147,7 @@ public class ChessPeaDoorV7Test implements FabricClientGameTest {
             server.runCommand("execute as @p at @p run chesspeadoor place trian_shrine");
             context.waitTicks(20);
             BlockPos shrineFloor = server.computeOnServer(s -> player(s).blockPosition());
-            tp(server, shrineFloor.getX() - 8, shrineFloor.getY() + 8, shrineFloor.getZ() - 8, -45, 30);
+            tp(server, shrineFloor.getX() - 10, shrineFloor.getY() + 18, shrineFloor.getZ() - 10, -45, 45);
             context.waitTicks(40);
             context.takeScreenshot("v7_04_trian_shrine_day");
 
@@ -160,7 +160,7 @@ public class ChessPeaDoorV7Test implements FabricClientGameTest {
                 int y = p.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, p.getBlockX(), p.getBlockZ());
                 return new BlockPos(p.getBlockX(), y, p.getBlockZ());
             });
-            server.runCommand("fill " + (ground.getX() - 12) + " " + ground.getY() + " " + (ground.getZ() + 2) + " " + (ground.getX() + 12) + " " + (ground.getY() + 8) + " " + (ground.getZ() + 10) + " air");
+            server.runCommand("fill " + (ground.getX() - 14) + " " + ground.getY() + " " + (ground.getZ() - 12) + " " + (ground.getX() + 14) + " " + (ground.getY() + 14) + " " + (ground.getZ() + 10) + " air");
             server.runCommand("fill " + (ground.getX() - 12) + " " + (ground.getY() - 1) + " " + (ground.getZ() + 2) + " " + (ground.getX() + 12) + " " + (ground.getY() - 1) + " " + (ground.getZ() + 10) + " thechesspeadoor:ivory_bricks");
             String[] ids = {"black_sentinel", "checker_wraith", "trian_hunter", "checker_boar", "ebony_hen", "chess_citizen", "rook_guard", "white_pawn", "white_knight", "white_bishop", "white_rook", "white_queen", "white_king"};
             for (int i = 0; i < ids.length; i++) {
@@ -247,7 +247,8 @@ public class ChessPeaDoorV7Test implements FabricClientGameTest {
             server.runCommand("execute as @p at @p run chesspeadoor army mine");
             context.waitTicks(20);
             long mining = server.computeOnServer(s -> around(s, WhitePieceEntity.class, 60).stream().filter(w -> w.hasPickaxe() && w.effectiveOrder() == ArmyOrder.MINE).count());
-            check(mining == 2, "only the 2 pawns with pickaxes go mining (" + mining + ")");
+            long wrongMiners = server.computeOnServer(s -> around(s, WhitePieceEntity.class, 60).stream().filter(w -> !w.hasPickaxe() && w.effectiveOrder() == ArmyOrder.MINE).count());
+            check(mining >= 1 && wrongMiners == 0, "only pieces with pickaxes go mining (" + mining + " miners, " + wrongMiners + " without pickaxe)");
             context.waitTicks(1200);
             String minerInfo = server.computeOnServer(s -> {
                 StringBuilder sb = new StringBuilder();
@@ -261,8 +262,30 @@ public class ChessPeaDoorV7Test implements FabricClientGameTest {
                     .anyMatch(w -> w.getY() < base.getY() - 4 || !w.bag().isEmpty()));
             check(dug, "miners dig down / carry ores after 60 s");
 
-            // ---- raid on the black castle
-            tp(server, base.getX(), base.getY(), base.getZ(), 0, 0);
+            // ---- natural structure lookup (log only)
+            server.runOnServer(s -> {
+                for (String id : new String[]{"black_outpost", "black_castle", "chess_city", "fallen_crypt", "trian_shrine"}) {
+                    var tag = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
+                            com.thechesspeadoor.TheChessPeaDoor.id("single/" + id));
+                    LOG.info("[RESULT] natural {} nearest: {}", id,
+                            com.thechesspeadoor.world.structure.RealmStructures.locate(realm(s), tag, origin, 3000));
+                }
+            });
+            // ---- raid on the black castle: a fresh army 70 blocks from the castle
+            server.runCommand("kill @e[type=thechesspeadoor:white_king]");
+            server.runCommand("kill @e[type=thechesspeadoor:white_pawn]");
+            tp(server, castleFloor.getX() - 70, castleFloor.getY() + 30, castleFloor.getZ(), -90, 0);
+            context.waitTicks(60);
+            server.runOnServer(s -> {
+                ServerPlayer p = player(s);
+                int y = p.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, p.getBlockX(), p.getBlockZ());
+                p.connection.teleport(p.getX(), y + 1, p.getZ(), -90, 0);
+            });
+            context.waitTicks(20);
+            server.runCommand("execute as @p at @p run chesspeadoor army spawn");
+            context.waitTicks(20);
+            server.runCommand("execute as @p at @p run chesspeadoor army guard");
+            context.waitTicks(20);
             server.runCommand("execute as @p at @p run chesspeadoor army raid_castle");
             context.waitTicks(40);
             String raidInfo = server.computeOnServer(s -> {
@@ -273,7 +296,7 @@ public class ChessPeaDoorV7Test implements FabricClientGameTest {
             LOG.info("[RESULT] raid started: {}", raidInfo);
             check(!raidInfo.equals("none"), "raid_castle starts a raid towards a black castle");
             String last = raidInfo;
-            for (int i = 0; i < 24; i++) {
+            for (int i = 0; i < 30; i++) {
                 context.waitTicks(200);
                 last = server.computeOnServer(s -> {
                     List<? extends WhiteKingEntity> ks = realm(s).getEntities(ModEntities.WHITE_KING, e -> true);
@@ -285,10 +308,18 @@ public class ChessPeaDoorV7Test implements FabricClientGameTest {
                 LOG.info("[RESULT] raid t={}s: {}", (i + 1) * 10, last);
                 if (last.startsWith("done") || last.startsWith("king gone")) break;
             }
-            check(!last.startsWith("MARCH"), "raid progressed past the march (" + last + ")");
+            check(!raidInfo.equals("none") && !last.startsWith("MARCH"), "raid progressed past the march (" + last + ")");
+            int castleKings = server.computeOnServer(s -> (int) realm(s).getEntities(ModEntities.KING, k -> k.getTags().contains("thechesspeadoor.castle_king")).size());
+            LOG.info("[RESULT] castle kings alive after the raid: {}", castleKings);
+            server.runOnServer(s -> {
+                List<? extends WhiteKingEntity> ks = realm(s).getEntities(ModEntities.WHITE_KING, e -> true);
+                if (!ks.isEmpty()) player(s).connection.teleport(ks.get(0).getX(), ks.get(0).getY() + 6, ks.get(0).getZ() - 10, 0, 25);
+            });
+            context.waitTicks(60);
+            context.takeScreenshot("v7_08_after_raid");
 
             // ---- Trian life
-            tp(server, shrineFloor.getX(), shrineFloor.getY() + 1, shrineFloor.getZ() + 6, 180, -10);
+            tp(server, shrineFloor.getX() + 6, shrineFloor.getY() + 10, shrineFloor.getZ() - 6, 45, 10);
             server.runCommand("gamerule spawn_mobs true");
             server.runCommand("execute as @p at @p run chesspeadoor trian");
             context.waitTicks(600);

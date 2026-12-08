@@ -627,5 +627,9 @@
   "subtitles.thechesspeadoor.trian.begin": "The Trian rises",
   "subtitles.thechesspeadoor.music.trian": "Trian music plays",
   "subtitles.thechesspeadoor.music.boss": "Boss music plays",
-  "subtitles.thechesspeadoor.music.chess_realm": "Chess Realm music plays"
+  "subtitles.thechesspeadoor.music.chess_realm": "Chess Realm music plays",
+  "gui.thechesspeadoor.army.button.guard_short": "Guard base",
+  "gui.thechesspeadoor.army.button.mine_short": "Go mining",
+  "gui.thechesspeadoor.army.button.raid_castle": "Raid a castle",
+  "gui.thechesspeadoor.army.button.raid_village": "Raid a village"
 }

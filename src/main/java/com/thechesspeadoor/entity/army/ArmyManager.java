@@ -207,7 +207,28 @@ public final class ArmyManager {
             kind = ArmyRaid.TARGET_CASTLE;
         }
         BlockPos found = RealmStructures.locate(level, tag, king.blockPosition(), RAID_RANGE);
-        if (found == null) return null;
+        if (kind == ArmyRaid.TARGET_CASTLE) {
+            // A castle whose garrison is loaded (also castles built with /chesspeadoor place): its throne king.
+            net.minecraft.world.entity.Entity throne = null;
+            double best = found == null ? Double.MAX_VALUE : found.distSqr(king.blockPosition());
+            for (net.minecraft.world.entity.Entity e : level.getAllEntities()) {
+                if (e instanceof com.thechesspeadoor.entity.piece.KingEntity k && k.isAlive()
+                        && k.getTags().contains("thechesspeadoor.castle_king")) {
+                    double d = k.blockPosition().distSqr(king.blockPosition());
+                    if (d < best && d <= (double) RAID_RANGE * RAID_RANGE) { best = d; throne = k; }
+                }
+            }
+            if (throne != null) {
+                BlockPos t = throne.blockPosition();
+                BoundingBox box = new BoundingBox(t.getX() - 32, t.getY() - 10, t.getZ() - 32, t.getX() + 32, t.getY() + 24, t.getZ() + 32);
+                BlockPos home = king.getBase() != null ? king.getBase() : king.blockPosition();
+                return new ArmyRaid(kind, t, box, home);
+            }
+        }
+        if (found == null) {
+            TheChessPeaDoor.LOGGER.info("Army raid: no {} found within {} blocks of {}", tag.location(), RAID_RANGE, king.blockPosition());
+            return null;
+        }
         BoundingBox box;
         RealmStructures.Found start = RealmStructures.startAt(level, found, tag);
         if (start != null) box = start.start().getBoundingBox();
