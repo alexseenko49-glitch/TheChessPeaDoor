@@ -12,7 +12,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from texlib import arm, blocks, chess_oak, realm, trian, v5_ores, v5_grounds, v5_woods, v5_items, rookite, v4_mobs, companion, gear, grades_v3, gui, gui_v2, infection, items_v3, miners, creatures, icon, items, monster, overlay, particles, pieces, statue, variants, v7_blocks, v7_gui, v7_items, v7_mobs, v7_white, v8_armor, v8_blocks, v8_gui  # noqa: E402
+from texlib import arm, blocks, chess_oak, realm, trian, v5_ores, v5_grounds, v5_woods, v5_items, rookite, v4_mobs, companion, gear, grades_v3, gui, gui_v2, infection, items_v3, miners, creatures, icon, items, monster, overlay, particles, pieces, statue, variants, v7_blocks, v7_gui, v7_items, v7_mobs, v7_white, v8_armor, v8_blocks, v8_gui, v9_assets  # noqa: E402
 from texlib.javamodel import REPO  # noqa: E402
 
 ASSETS = os.path.join(REPO, "src", "main", "resources", "assets", "thechesspeadoor")
@@ -88,7 +88,8 @@ def main():
     # v6: Trian sky emblem + halo (§41)
     # v7: black / ivory bricks, Trian altar + lantern, chess berry bush (§48)
     # v8: mine flag (+ item), claimed black crown variant (replaces v7's items/black_crown.json) (§57)
-    for mod in (realm, chess_oak, v5_ores, v5_grounds, v5_woods, trian, v7_blocks, v8_blocks):
+    # v9: room divider (+ bound variant), country flag, King menu pages GUI + intellect icons (§63)
+    for mod in (realm, chess_oak, v5_ores, v5_grounds, v5_woods, trian, v7_blocks, v8_blocks, v9_assets):
         res = mod.generate_textures()
         tex, meta = res if isinstance(res, tuple) else (res, {})
         for rel, img in sorted(tex.items()):

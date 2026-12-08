@@ -56,7 +56,9 @@ CONTRACT_ITEMS = (["chess_berries", "raw_checker_pork", "cooked_checker_pork", "
                                                 "white_pawn", "white_knight", "white_bishop", "white_rook",
                                                 "white_queen", "white_king")]
                   # v8 (§50/§57)
-                  + ["mine_flag"])
+                  + ["mine_flag"]
+                  # v9 (§59/§63)
+                  + ["room_divider"])
 CONTRACT_TEXTURES = (["entity/black_sentinel/black_sentinel", "entity/black_sentinel/black_sentinel_eyes",
                       "entity/checker_wraith/checker_wraith", "entity/checker_wraith/checker_wraith_eyes",
                       "entity/trian_hunter/trian_hunter", "entity/trian_hunter/trian_hunter_mask",
