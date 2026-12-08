@@ -163,6 +163,8 @@ public final class ModCommands {
                         .then(Commands.argument("fen", com.mojang.brigadier.arguments.StringArgumentType.string())
                                 .then(Commands.argument("move", com.mojang.brigadier.arguments.StringArgumentType.word())
                                         .executes(ModCommands::gradeMove))))
+                .then(V7Commands.place())
+                .then(V7Commands.army())
                 .then(Commands.literal("accept").executes(ctx -> respond(ctx, true)))
                 .then(Commands.literal("decline").executes(ctx -> respond(ctx, false))));
     }

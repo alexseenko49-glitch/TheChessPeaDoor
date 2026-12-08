@@ -1,0 +1,8 @@
+{
+  "type": "thechesspeadoor:realm_structure",
+  "kind": "trian_shrine",
+  "biomes": "#thechesspeadoor:has_structure/trian_shrine",
+  "step": "top_layer_modification",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

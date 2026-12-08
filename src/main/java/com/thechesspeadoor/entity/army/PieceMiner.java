@@ -1,0 +1,285 @@
+package com.thechesspeadoor.entity.army;
+
+import com.thechesspeadoor.entity.piece.PieceAction;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * The mining job of a white piece holding a pickaxe (ARCHITECTURE.md §47): walk to a spot just outside the base,
+ * dig a staircase down to {@link #BRANCH_Y}, then a branch tunnel (turning every {@link #BRANCH_LENGTH} blocks).
+ * Vanilla tool rules; never breaks block entities (chests…), beds, doors, unbreakable blocks, the base area or
+ * blocks next to fluids. Keeps ore drops (and some stone) in the 9-slot bag; returns every
+ * {@link #RETURN_TICKS} or when the bag is full / the pickaxe broke, deposits, then goes back to the tunnel.
+ */
+public final class PieceMiner {
+    public static final int BRANCH_Y = 20;
+    public static final int BRANCH_LENGTH = 24;
+    public static final int RETURN_TICKS = 3600;
+    public static final int START_DISTANCE = WhitePieceEntity.BASE_RADIUS + 4;
+    private static final TagKey<Block> ORES = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("c", "ores"));
+
+    enum State { WALK, DIG, RETURN }
+
+    private final WhitePieceEntity piece;
+    private State state = State.WALK;
+    @Nullable
+    private BlockPos cursor;
+    private Direction dir = Direction.NORTH;
+    private int branchLen;
+    private int obstacles;
+    private int sinceDeposit;
+    private int walkTicks;
+    @Nullable
+    private BlockPos breakPos;
+    private int breakTicks;
+    private int breakNeeded;
+    private int lastStage = -1;
+
+    PieceMiner(WhitePieceEntity piece) { this.piece = piece; }
+
+    public String statusKey() {
+        return switch (state) {
+            case WALK -> "walk";
+            case DIG -> "dig";
+            case RETURN -> "return";
+        };
+    }
+
+    void reset() {
+        clearBreak();
+        state = State.WALK;
+    }
+
+    private static boolean isPickaxe(ItemStack s) { return !s.isEmpty() && s.is(ItemTags.PICKAXES); }
+
+    /** One server tick of the job (only while the piece's effective order is MINE and it has a base). */
+    void tick(ServerLevel level, BlockPos base) {
+        ItemStack tool = piece.getMainHandItem();
+        sinceDeposit++;
+        if (!isPickaxe(tool) && state != State.RETURN) { clearBreak(); state = State.RETURN; walkTicks = 0; }
+        switch (state) {
+            case WALK -> walk(level, base);
+            case DIG -> dig(level, base, tool);
+            case RETURN -> goHome(level, base);
+        }
+    }
+
+    private void walk(ServerLevel level, BlockPos base) {
+        if (cursor == null) chooseStart(level, base);
+        if (cursor == null) return;
+        if (!level.isLoaded(cursor)) return;
+        walkTicks++;
+        double d = piece.position().distanceToSqr(Vec3.atBottomCenterOf(cursor));
+        if (d < 2.5) { state = State.DIG; walkTicks = 0; return; }
+        if (walkTicks % 20 == 1) piece.getNavigation().moveTo(cursor.getX() + 0.5, cursor.getY(), cursor.getZ() + 0.5, 1.0);
+        if (walkTicks > 300) {
+            if (standable(level, cursor)) { piece.teleportNear(cursor, false); state = State.DIG; }
+            else cursor = null; // tunnel got blocked: start a new one
+            walkTicks = 0;
+        }
+    }
+
+    private void chooseStart(ServerLevel level, BlockPos base) {
+        Direction d = Direction.Plane.HORIZONTAL.getRandomDirection(piece.getRandom());
+        int x = base.getX() + d.getStepX() * START_DISTANCE + piece.getRandom().nextInt(7) - 3;
+        int z = base.getZ() + d.getStepZ() * START_DISTANCE + piece.getRandom().nextInt(7) - 3;
+        BlockPos col = new BlockPos(x, base.getY(), z);
+        if (!level.isLoaded(col)) return;
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        cursor = new BlockPos(x, y, z);
+        dir = d;
+        branchLen = 0;
+        obstacles = 0;
+    }
+
+    private static boolean standable(ServerLevel level, BlockPos p) {
+        return level.getBlockState(p).getCollisionShape(level, p).isEmpty()
+                && level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty();
+    }
+
+    private void dig(ServerLevel level, BlockPos base, ItemStack tool) {
+        if (cursor == null) { state = State.WALK; return; }
+        if (sinceDeposit > RETURN_TICKS || piece.bag().getContainerSize() > 0 && bagFull()) {
+            clearBreak();
+            state = State.RETURN;
+            walkTicks = 0;
+            return;
+        }
+        BlockPos next = cursor.relative(dir);
+        boolean descend = cursor.getY() > BRANCH_Y;
+        if (descend) next = next.below();
+        if (!level.isLoaded(next)) return;
+        // Cells to clear: feet + head of the next cell, plus headroom above it while descending.
+        BlockPos[] cells = descend ? new BlockPos[]{next.above(2), next.above(), next} : new BlockPos[]{next.above(), next};
+        for (BlockPos c : cells) {
+            BlockState s = level.getBlockState(c);
+            if (s.getCollisionShape(level, c).isEmpty() && s.getFluidState().isEmpty()) continue;
+            if (!mayBreak(level, c, s, base, tool)) { turn(); return; }
+            breakBlock(level, c, s, tool);
+            return;
+        }
+        // Floor under the next cell: keep walking on something (place cobble from the bag if it is a hole).
+        BlockState floor = level.getBlockState(next.below());
+        if (floor.getCollisionShape(level, next.below()).isEmpty()) {
+            if (!placeFloor(level, next.below())) { turn(); return; }
+        }
+        // Step into the next cell.
+        piece.getNavigation().stop();
+        Vec3 target = Vec3.atBottomCenterOf(next);
+        Vec3 delta = target.subtract(piece.position());
+        if (delta.horizontalDistanceSqr() < 0.09 && Math.abs(delta.y) < 0.6) {
+            cursor = next;
+            branchLen++;
+            walkTicks = 0;
+            if (!descend && branchLen >= BRANCH_LENGTH) { dir = dir.getClockWise(); branchLen = 0; }
+            return;
+        }
+        if (++walkTicks > 30) { piece.snapTo(target.x, target.y, target.z, piece.getYRot(), piece.getXRot()); walkTicks = 0; return; }
+        piece.getMoveControl().setWantedPosition(target.x, target.y, target.z, 0.8);
+    }
+
+    private boolean bagFull() {
+        for (int i = 0; i < piece.bag().getContainerSize(); i++) {
+            ItemStack s = piece.bag().getItem(i);
+            if (s.isEmpty() || s.getCount() < s.getMaxStackSize()) return false;
+        }
+        return true;
+    }
+
+    private void turn() {
+        clearBreak();
+        dir = dir.getClockWise();
+        branchLen = 0;
+        if (++obstacles > 6) {
+            // Boxed in: abandon this tunnel, bring the bag home, start a new one afterwards.
+            cursor = null;
+            obstacles = 0;
+            state = State.RETURN;
+            walkTicks = 0;
+        }
+    }
+
+    private boolean mayBreak(ServerLevel level, BlockPos p, BlockState s, BlockPos base, ItemStack tool) {
+        if (s.hasBlockEntity() || s.getBlock() instanceof BedBlock || s.getBlock() instanceof DoorBlock) return false;
+        if (!s.getFluidState().isEmpty()) return false;
+        if (s.getDestroySpeed(level, p) < 0) return false;
+        if (s.is(BlockTags.WITHER_IMMUNE) || s.is(BlockTags.FEATURES_CANNOT_REPLACE)) return false;
+        double dx = p.getX() - base.getX(), dz = p.getZ() - base.getZ();
+        if (dx * dx + dz * dz < WhitePieceEntity.BASE_RADIUS * WhitePieceEntity.BASE_RADIUS) return false;
+        for (Direction d : Direction.values()) {
+            if (!level.getFluidState(p.relative(d)).isEmpty()) return false; // would let water/lava flow in
+        }
+        return !s.requiresCorrectToolForDrops() || tool.isCorrectToolForDrops(s);
+    }
+
+    private void breakBlock(ServerLevel level, BlockPos p, BlockState s, ItemStack tool) {
+        if (!p.equals(breakPos)) {
+            clearBreak();
+            breakPos = p;
+            float hardness = s.getDestroySpeed(level, p);
+            float speed = Math.max(1.0F, tool.getDestroySpeed(s));
+            breakNeeded = Math.max(2, (int) Math.ceil(hardness * 30.0F / speed));
+            breakTicks = 0;
+        }
+        piece.setAction(PieceAction.MINE);
+        piece.getLookControl().setLookAt(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5);
+        if (breakTicks % 5 == 0) piece.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        breakTicks++;
+        int stage = Math.min(9, breakTicks * 10 / breakNeeded);
+        if (stage != lastStage) { level.destroyBlockProgress(piece.getId(), p, stage); lastStage = stage; }
+        if (breakTicks < breakNeeded) return;
+        BlockEntity be = level.getBlockEntity(p);
+        java.util.List<ItemStack> drops = Block.getDrops(s, level, p, be, piece, tool);
+        boolean ore = s.is(ORES);
+        level.levelEvent(2001, p, Block.getId(s));
+        level.removeBlock(p, false);
+        clearBreak();
+        for (ItemStack d : drops) {
+            boolean keep = ore || !(d.getItem() instanceof BlockItem) || piece.getRandom().nextInt(4) == 0;
+            if (!keep) continue;
+            ItemStack rest = piece.bag().addItem(d);
+            if (!rest.isEmpty()) {
+                piece.spawnAtLocation(level, rest);
+                state = State.RETURN;
+                walkTicks = 0;
+            }
+        }
+        tool.hurtAndBreak(1, piece, EquipmentSlot.MAINHAND);
+    }
+
+    private boolean placeFloor(ServerLevel level, BlockPos p) {
+        if (!level.getBlockState(p).canBeReplaced()) return false;
+        for (int i = 0; i < piece.bag().getContainerSize(); i++) {
+            ItemStack s = piece.bag().getItem(i);
+            if (s.getItem() instanceof BlockItem bi && bi.getBlock().defaultBlockState().isCollisionShapeFullBlock(level, p)
+                    && !bi.getBlock().defaultBlockState().hasBlockEntity()) {
+                level.setBlockAndUpdate(p, bi.getBlock().defaultBlockState());
+                s.shrink(1);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void clearBreak() {
+        if (breakPos != null && piece.level() instanceof ServerLevel sl) sl.destroyBlockProgress(piece.getId(), breakPos, -1);
+        breakPos = null;
+        breakTicks = 0;
+        lastStage = -1;
+    }
+
+    private void goHome(ServerLevel level, BlockPos base) {
+        walkTicks++;
+        if (piece.position().distanceToSqr(Vec3.atBottomCenterOf(base)) < 36.0) {
+            ArmyManager.deposit(level, piece, base);
+            sinceDeposit = 0;
+            walkTicks = 0;
+            state = State.WALK;
+            if (!isPickaxe(piece.getMainHandItem())) cursor = null;
+            return;
+        }
+        if (walkTicks % 20 == 1) piece.getNavigation().moveTo(base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 1.1);
+        if (walkTicks > 400) {
+            // Deep in the tunnel the path home is often too long: climb out (teleport near the base).
+            piece.teleportNear(base, true);
+            walkTicks = 0;
+        }
+    }
+
+    void save(ValueOutput out) {
+        out.putInt("MineState", state.ordinal());
+        out.storeNullable("MineCursor", BlockPos.CODEC, cursor);
+        out.putInt("MineDir", dir.get3DDataValue());
+        out.putInt("MineBranch", branchLen);
+        out.putInt("MineSince", sinceDeposit);
+    }
+
+    void load(ValueInput in) {
+        int st = in.getIntOr("MineState", 0);
+        state = st >= 0 && st < State.values().length ? State.values()[st] : State.WALK;
+        cursor = in.read("MineCursor", BlockPos.CODEC).orElse(null);
+        Direction d = Direction.from3DDataValue(in.getIntOr("MineDir", 2));
+        dir = d.getAxis().isHorizontal() ? d : Direction.NORTH;
+        branchLen = in.getIntOr("MineBranch", 0);
+        sinceDeposit = in.getIntOr("MineSince", 0);
+    }
+}

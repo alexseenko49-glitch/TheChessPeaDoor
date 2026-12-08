@@ -53,6 +53,8 @@ public final class ClientNetworking {
                 (payload, ctx) -> com.thechesspeadoor.client.screen.KeypadScreen.open(payload));
         ClientPlayNetworking.registerGlobalReceiver(ModPayloads.KeypadResult.TYPE,
                 (payload, ctx) -> com.thechesspeadoor.client.screen.KeypadScreen.onResult(payload));
+        ClientPlayNetworking.registerGlobalReceiver(ModPayloads.ArmyStatus.TYPE,
+                (payload, ctx) -> com.thechesspeadoor.client.screen.ArmyCommandScreen.onStatus(payload));
         ClientPlayNetworking.registerGlobalReceiver(ModPayloads.HorrorState.TYPE, (payload, ctx) -> {
             ClientHorrorState.night = payload.night();
             ClientHorrorState.beingHunted = payload.beingHunted();

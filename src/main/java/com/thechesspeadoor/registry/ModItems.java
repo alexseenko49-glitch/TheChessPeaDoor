@@ -193,6 +193,63 @@ public final class ModItems {
     /** Extreme Mode: 4 chips -> 1 oak planks. */
     public static final Item WOOD_CHIPS = register("wood_chips", Item::new, new Item.Properties());
 
+    // ---------------------------------------------------------------- v7 (ARCHITECTURE.md sections 42-47)
+    /** Food 2; plants a {@code chess_berry_bush}. */
+    public static final Item CHESS_BERRIES = register("chess_berries",
+            p -> new net.minecraft.world.item.BlockItem(ModBlocks.CHESS_BERRY_BUSH, p),
+            new Item.Properties().food(food(2, 0.1F)).useItemDescriptionPrefix());
+    public static final Item RAW_CHECKER_PORK = register("raw_checker_pork", Item::new, new Item.Properties().food(food(3, 0.3F)));
+    public static final Item COOKED_CHECKER_PORK = register("cooked_checker_pork", Item::new, new Item.Properties().food(food(8, 0.8F)));
+    public static final Item CHECKER_HIDE = register("checker_hide", Item::new, new Item.Properties());
+    public static final Item RAW_EBONY_CHICKEN = register("raw_ebony_chicken", Item::new,
+            new Item.Properties().food(food(2, 0.3F), net.minecraft.world.item.component.Consumables.CHICKEN));
+    public static final Item COOKED_EBONY_CHICKEN = register("cooked_ebony_chicken", Item::new, new Item.Properties().food(food(6, 0.6F)));
+    public static final Item EBONY_EGG = register("ebony_egg", Item::new, new Item.Properties().stacksTo(16));
+    public static final Item EBONY_OMELETTE = register("ebony_omelette", Item::new,
+            new Item.Properties().stacksTo(1).food(food(7, 0.6F)).usingConvertsTo(net.minecraft.world.item.Items.BOWL));
+    public static final Item CHESS_BERRY_PIE = register("chess_berry_pie", Item::new, new Item.Properties().food(food(8, 0.3F)));
+    public static final Item TRIAN_SHARD = register("trian_shard", Item::new, new Item.Properties().rarity(Rarity.UNCOMMON));
+    /** Drink: Night Vision 2 min + Speed I 1 min, leaves a glass bottle. */
+    public static final Item TRIAN_TONIC = register("trian_tonic", Item::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)
+            .component(DataComponents.CONSUMABLE, net.minecraft.world.item.component.Consumables.defaultDrink()
+                    .onConsume(new net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect(List.of(
+                            new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 2400, 0),
+                            new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SPEED, 1200, 0))))
+                    .build())
+            .usingConvertsTo(net.minecraft.world.item.Items.GLASS_BOTTLE));
+    /** Points (via the vanilla {@code lodestone_tracker} component) to the nearest chess city / black castle; use toggles. */
+    public static final Item TRIAN_COMPASS = register("trian_compass", com.thechesspeadoor.item.TrianCompassItem::new,
+            new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+    /** Trophy of a castle raid (the black King's crown). */
+    public static final Item BLACK_CROWN = register("black_crown", Item::new, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)
+            .fireResistant());
+
+    public static final Item BLACK_SENTINEL_SPAWN_EGG = registerEgg("black_sentinel_spawn_egg", ModEntities.BLACK_SENTINEL);
+    public static final Item CHECKER_WRAITH_SPAWN_EGG = registerEgg("checker_wraith_spawn_egg", ModEntities.CHECKER_WRAITH);
+    public static final Item TRIAN_HUNTER_SPAWN_EGG = registerEgg("trian_hunter_spawn_egg", ModEntities.TRIAN_HUNTER);
+    public static final Item TRIGON_SPAWN_EGG = registerEgg("trigon_spawn_egg", ModEntities.TRIGON);
+    public static final Item CHECKER_BOAR_SPAWN_EGG = registerEgg("checker_boar_spawn_egg", ModEntities.CHECKER_BOAR);
+    public static final Item EBONY_HEN_SPAWN_EGG = registerEgg("ebony_hen_spawn_egg", ModEntities.EBONY_HEN);
+    public static final Item CHESS_CITIZEN_SPAWN_EGG = registerEgg("chess_citizen_spawn_egg", ModEntities.CHESS_CITIZEN);
+    public static final Item ROOK_GUARD_SPAWN_EGG = registerEgg("rook_guard_spawn_egg", ModEntities.ROOK_GUARD);
+    public static final Item WHITE_PAWN_SPAWN_EGG = registerEgg("white_pawn_spawn_egg", ModEntities.WHITE_PAWN);
+    public static final Item WHITE_KNIGHT_SPAWN_EGG = registerEgg("white_knight_spawn_egg", ModEntities.WHITE_KNIGHT);
+    public static final Item WHITE_BISHOP_SPAWN_EGG = registerEgg("white_bishop_spawn_egg", ModEntities.WHITE_BISHOP);
+    public static final Item WHITE_ROOK_SPAWN_EGG = registerEgg("white_rook_spawn_egg", ModEntities.WHITE_ROOK);
+    public static final Item WHITE_QUEEN_SPAWN_EGG = registerEgg("white_queen_spawn_egg", ModEntities.WHITE_QUEEN);
+    public static final Item WHITE_KING_SPAWN_EGG = registerEgg("white_king_spawn_egg", ModEntities.WHITE_KING);
+
+    /** v7 items in creative-tab order (blocks come through {@link ModBlocks#ALL}). */
+    public static final List<Item> V7_ITEMS = List.of(CHESS_BERRIES, RAW_CHECKER_PORK, COOKED_CHECKER_PORK, CHECKER_HIDE, RAW_EBONY_CHICKEN,
+            COOKED_EBONY_CHICKEN, EBONY_EGG, EBONY_OMELETTE, CHESS_BERRY_PIE, TRIAN_SHARD, TRIAN_TONIC, TRIAN_COMPASS, BLACK_CROWN,
+            BLACK_SENTINEL_SPAWN_EGG, CHECKER_WRAITH_SPAWN_EGG, TRIAN_HUNTER_SPAWN_EGG, TRIGON_SPAWN_EGG, CHECKER_BOAR_SPAWN_EGG,
+            EBONY_HEN_SPAWN_EGG, CHESS_CITIZEN_SPAWN_EGG, ROOK_GUARD_SPAWN_EGG, WHITE_PAWN_SPAWN_EGG, WHITE_KNIGHT_SPAWN_EGG,
+            WHITE_BISHOP_SPAWN_EGG, WHITE_ROOK_SPAWN_EGG, WHITE_QUEEN_SPAWN_EGG, WHITE_KING_SPAWN_EGG);
+
+    private static net.minecraft.world.food.FoodProperties food(int nutrition, float saturation) {
+        return new net.minecraft.world.food.FoodProperties.Builder().nutrition(nutrition).saturationModifier(saturation).build();
+    }
+
     public static final ResourceKey<CreativeModeTab> TAB_KEY =
             ResourceKey.create(Registries.CREATIVE_MODE_TAB, TheChessPeaDoor.id("main"));
 
@@ -263,6 +320,7 @@ public final class ModItems {
                     output.accept(ROOKITE_LEGGINGS);
                     output.accept(ROOKITE_BOOTS);
                     output.accept(ROOKITE_SHIELD);
+                    for (Item item : V7_ITEMS) output.accept(item);
                     for (ItemStack doc : LabDocuments.all()) output.accept(doc);
                     for (Block b : ModBlocks.ALL) output.accept(b);
                 })

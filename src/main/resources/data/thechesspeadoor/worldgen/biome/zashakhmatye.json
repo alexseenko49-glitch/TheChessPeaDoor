@@ -63,7 +63,8 @@
     [
       "thechesspeadoor:trees_zashakhmatye",
       "thechesspeadoor:patch_grass_chess",
-      "thechesspeadoor:flower_chess"
+      "thechesspeadoor:flower_chess",
+      "thechesspeadoor:patch_chess_berry_rare"
     ],
     []
   ],
@@ -78,6 +79,54 @@
         "maxCount": 2,
         "minCount": 1,
         "weight": 10
+      },
+      {
+        "type": "thechesspeadoor:checker_boar",
+        "maxCount": 4,
+        "minCount": 2,
+        "weight": 18
+      },
+      {
+        "type": "thechesspeadoor:ebony_hen",
+        "maxCount": 4,
+        "minCount": 2,
+        "weight": 10
+      },
+      {
+        "type": "thechesspeadoor:white_pawn",
+        "maxCount": 2,
+        "minCount": 1,
+        "weight": 3
+      },
+      {
+        "type": "thechesspeadoor:white_knight",
+        "maxCount": 1,
+        "minCount": 1,
+        "weight": 2
+      },
+      {
+        "type": "thechesspeadoor:white_bishop",
+        "maxCount": 1,
+        "minCount": 1,
+        "weight": 2
+      },
+      {
+        "type": "thechesspeadoor:white_rook",
+        "maxCount": 1,
+        "minCount": 1,
+        "weight": 2
+      },
+      {
+        "type": "thechesspeadoor:white_queen",
+        "maxCount": 1,
+        "minCount": 1,
+        "weight": 1
+      },
+      {
+        "type": "thechesspeadoor:white_king",
+        "maxCount": 1,
+        "minCount": 1,
+        "weight": 1
       }
     ],
     "misc": [],
@@ -153,6 +202,18 @@
         "maxCount": 1,
         "minCount": 1,
         "weight": 5
+      },
+      {
+        "type": "thechesspeadoor:black_sentinel",
+        "maxCount": 1,
+        "minCount": 1,
+        "weight": 3
+      },
+      {
+        "type": "thechesspeadoor:checker_wraith",
+        "maxCount": 1,
+        "minCount": 1,
+        "weight": 6
       }
     ],
     "underground_water_creature": [],

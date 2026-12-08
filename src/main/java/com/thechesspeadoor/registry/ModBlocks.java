@@ -267,6 +267,50 @@ public final class ModBlocks {
             net.minecraft.world.level.block.state.properties.BlockSetType.MANGROVE);
     public static final java.util.List<ModWoodSet> WOOD_SETS = java.util.List.of(IVORY_BIRCH, EBONY_PINE, EBONY_WILLOW);
 
+    // ---------------------------------------------------------------- v7 (ARCHITECTURE.md sections 42-45)
+
+    public static final Block BLACK_BRICKS = register("black_bricks", Block::new, bricks(MapColor.COLOR_BLACK));
+    public static final Block BLACK_BRICK_STAIRS = register("black_brick_stairs",
+            p -> new net.minecraft.world.level.block.StairBlock(BLACK_BRICKS.defaultBlockState(), p), BlockBehaviour.Properties.ofFullCopy(BLACK_BRICKS));
+    public static final Block BLACK_BRICK_SLAB = register("black_brick_slab", net.minecraft.world.level.block.SlabBlock::new,
+            BlockBehaviour.Properties.ofFullCopy(BLACK_BRICKS));
+    public static final Block BLACK_BRICK_WALL = register("black_brick_wall", net.minecraft.world.level.block.WallBlock::new,
+            BlockBehaviour.Properties.ofFullCopy(BLACK_BRICKS).forceSolidOn());
+    public static final Block CRACKED_BLACK_BRICKS = register("cracked_black_bricks", Block::new, bricks(MapColor.COLOR_BLACK));
+
+    public static final Block IVORY_BRICKS = register("ivory_bricks", Block::new, bricks(MapColor.QUARTZ));
+    public static final Block IVORY_BRICK_STAIRS = register("ivory_brick_stairs",
+            p -> new net.minecraft.world.level.block.StairBlock(IVORY_BRICKS.defaultBlockState(), p), BlockBehaviour.Properties.ofFullCopy(IVORY_BRICKS));
+    public static final Block IVORY_BRICK_SLAB = register("ivory_brick_slab", net.minecraft.world.level.block.SlabBlock::new,
+            BlockBehaviour.Properties.ofFullCopy(IVORY_BRICKS));
+    public static final Block IVORY_BRICK_WALL = register("ivory_brick_wall", net.minecraft.world.level.block.WallBlock::new,
+            BlockBehaviour.Properties.ofFullCopy(IVORY_BRICKS).forceSolidOn());
+
+    /** Trian shrine altar: {@code lit} during the Trian (light 13, emissive), else a faint 4. */
+    public static final Block TRIAN_ALTAR = register("trian_altar", com.thechesspeadoor.block.TrianAltarBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GREEN).instrument(NoteBlockInstrument.BASEDRUM)
+                    .strength(3.0F, 9.0F).requiresCorrectToolForDrops().sound(SoundType.POLISHED_DEEPSLATE)
+                    .lightLevel(s -> s.getValue(com.thechesspeadoor.block.TrianAltarBlock.LIT) ? 13 : 4)
+                    .emissiveRendering((s, l, p) -> s.getValue(com.thechesspeadoor.block.TrianAltarBlock.LIT)));
+    public static final BlockEntityType<com.thechesspeadoor.block.entity.TrianAltarBlockEntity> TRIAN_ALTAR_BLOCK_ENTITY =
+            Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, TheChessPeaDoor.id("trian_altar"),
+                    FabricBlockEntityTypeBuilder.create(com.thechesspeadoor.block.entity.TrianAltarBlockEntity::new, TRIAN_ALTAR).build());
+
+    /** Green lantern (like the vanilla lantern: standing / {@code hanging}), light 15. */
+    public static final Block TRIAN_LANTERN = register("trian_lantern", net.minecraft.world.level.block.LanternBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GREEN).forceSolidOn().strength(3.5F).sound(SoundType.LANTERN)
+                    .lightLevel(s -> 15).noOcclusion().pushReaction(PushReaction.DESTROY));
+
+    /** Chess berry bush (no block item: planted with {@code chess_berries}). */
+    public static final Block CHESS_BERRY_BUSH = registerNoItem("chess_berry_bush", com.thechesspeadoor.block.ChessBerryBushBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).randomTicks().noCollision().sound(SoundType.SWEET_BERRY_BUSH)
+                    .pushReaction(PushReaction.DESTROY));
+
+    private static BlockBehaviour.Properties bricks(MapColor color) {
+        return BlockBehaviour.Properties.of().mapColor(color).instrument(NoteBlockInstrument.BASEDRUM).strength(2.0F, 6.0F)
+                .requiresCorrectToolForDrops().sound(SoundType.STONE);
+    }
+
     private ModBlocks() {}
 
     private static Block ore(String name, net.minecraft.util.valueproviders.IntProvider xp, MapColor color) {

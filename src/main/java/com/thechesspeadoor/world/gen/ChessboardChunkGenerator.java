@@ -202,6 +202,20 @@ public class ChessboardChunkGenerator extends ChunkGenerator {
         NaturalSpawner.spawnMobsForChunkGeneration(region, biome, chunkPos, random);
     }
 
+    /**
+     * v7 Trian spawns (ARCHITECTURE.md section 43): while the realm is in its Trian, the natural spawner gets the Trian lists
+     * ({@link com.thechesspeadoor.world.TrianLife#trianMobs}) instead of the biome's; structure spawn overrides (e.g. no
+     * monsters inside a chess city) still win.
+     */
+    @Override
+    public net.minecraft.util.random.WeightedList<net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData> getMobsAt(
+            Holder<Biome> biome, StructureManager structureManager, net.minecraft.world.entity.MobCategory category, BlockPos pos) {
+        var base = super.getMobsAt(biome, structureManager, category, pos);
+        if (!com.thechesspeadoor.world.RealmClock.trianActive()) return base;
+        if (base != biome.value().getMobSettings().getMobs(category)) return base; // a structure override applies
+        return com.thechesspeadoor.world.TrianLife.trianMobs(category);
+    }
+
     @Override
     public int getGenDepth() {
         return HEIGHT;

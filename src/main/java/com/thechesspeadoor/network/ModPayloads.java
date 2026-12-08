@@ -363,7 +363,87 @@ public final class ModPayloads {
         }
     }
 
+    // ------------------------------------------------------------------ v7 army (§47)
+
+    /**
+     * C2S: an order from the Army Command screen. {@code order} = {@link #REFRESH}, an ArmyOrder ordinal or
+     * {@link #CANCEL}; {@code target} = 0 nearest Black castle/outpost, 1 nearest village (RAID only).
+     */
+    public record ArmyCommand(int kingId, int order, int target) implements CustomPacketPayload {
+        public static final int REFRESH = -1, CANCEL = 100;
+        public static final Type<ArmyCommand> TYPE = payloadType("army_command");
+        public static final StreamCodec<FriendlyByteBuf, ArmyCommand> CODEC = CustomPacketPayload.codec(ArmyCommand::write, ArmyCommand::new);
+
+        private ArmyCommand(FriendlyByteBuf buf) {
+            this(buf.readVarInt(), buf.readVarInt(), buf.readVarInt());
+        }
+
+        private void write(FriendlyByteBuf buf) {
+            buf.writeVarInt(kingId);
+            buf.writeVarInt(order);
+            buf.writeVarInt(target);
+        }
+
+        @Override
+        public Type<ArmyCommand> type() {
+            return TYPE;
+        }
+    }
+
+    /**
+     * S2C: army overview for the Army Command screen ({@code open} = open the screen). {@code counts} per PieceKind
+     * ordinal; {@code raidPhase} -1 = no raid, else ArmyRaid.Phase ordinal; {@code raidDistance} blocks to the target.
+     */
+    public record ArmyStatus(int kingId, boolean open, int[] counts, int pickaxes, int swords, int order, boolean hasBase,
+                             BlockPos base, int raidPhase, int raidTarget, int raidSurvivors, int raidDistance, int miners,
+                             boolean realm) implements CustomPacketPayload {
+        public static final Type<ArmyStatus> TYPE = payloadType("army_status");
+        public static final StreamCodec<FriendlyByteBuf, ArmyStatus> CODEC = CustomPacketPayload.codec(ArmyStatus::write, ArmyStatus::new);
+
+        private ArmyStatus(FriendlyByteBuf buf) {
+            this(buf.readVarInt(), buf.readBoolean(), readCounts(buf), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
+                    buf.readBoolean(), buf.readBlockPos(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
+                    buf.readVarInt(), buf.readBoolean());
+        }
+
+        private static int[] readCounts(FriendlyByteBuf buf) {
+            int[] c = new int[6];
+            for (int i = 0; i < 6; i++) c[i] = buf.readVarInt();
+            return c;
+        }
+
+        private void write(FriendlyByteBuf buf) {
+            buf.writeVarInt(kingId);
+            buf.writeBoolean(open);
+            for (int i = 0; i < 6; i++) buf.writeVarInt(i < counts.length ? counts[i] : 0);
+            buf.writeVarInt(pickaxes);
+            buf.writeVarInt(swords);
+            buf.writeVarInt(order);
+            buf.writeBoolean(hasBase);
+            buf.writeBlockPos(base);
+            buf.writeVarInt(raidPhase);
+            buf.writeVarInt(raidTarget);
+            buf.writeVarInt(raidSurvivors);
+            buf.writeVarInt(raidDistance);
+            buf.writeVarInt(miners);
+            buf.writeBoolean(realm);
+        }
+
+        public int total() {
+            int t = 0;
+            for (int c : counts) t += c;
+            return t;
+        }
+
+        @Override
+        public Type<ArmyStatus> type() {
+            return TYPE;
+        }
+    }
+
     public static void register() {
+        PayloadTypeRegistry.playS2C().register(ArmyStatus.TYPE, ArmyStatus.CODEC);
+        PayloadTypeRegistry.playC2S().register(ArmyCommand.TYPE, ArmyCommand.CODEC);
         PayloadTypeRegistry.playS2C().register(RealmTime.TYPE, RealmTime.CODEC);
         PayloadTypeRegistry.playS2C().register(Shake.TYPE, Shake.CODEC);
         PayloadTypeRegistry.playS2C().register(ExtremeTitle.TYPE, ExtremeTitle.CODEC);
