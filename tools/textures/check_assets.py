@@ -40,7 +40,29 @@ CONTRACT_BLOCKS = (["chess_oak_planks", "rook_stone", "rook_gravel", "ivory_sand
                     "ebony_moss"]
                    + [f"chess_{k}_ore" for k in ("coal", "iron", "copper", "gold", "redstone", "lapis", "diamond",
                                                  "emerald")]
-                   + [p.format(w=w) for w in WOODS_V5 for p in WOOD_PARTS])
+                   + [p.format(w=w) for w in WOODS_V5 for p in WOOD_PARTS]
+                   # v7 (§45/§48)
+                   + ["black_bricks", "black_brick_stairs", "black_brick_slab", "black_brick_wall",
+                      "cracked_black_bricks", "ivory_bricks", "ivory_brick_stairs", "ivory_brick_slab",
+                      "ivory_brick_wall", "trian_altar", "trian_lantern", "chess_berry_bush"])
+# v7 item ids that need an item definition, and entity textures the v7 renderers load.
+CONTRACT_ITEMS = (["chess_berries", "raw_checker_pork", "cooked_checker_pork", "raw_ebony_chicken",
+                   "cooked_ebony_chicken", "ebony_egg", "ebony_omelette", "chess_berry_pie", "checker_hide",
+                   "trian_shard", "trian_tonic", "trian_compass", "black_crown"]
+                  + [e + "_spawn_egg" for e in ("black_sentinel", "checker_wraith", "trian_hunter", "trigon",
+                                                "checker_boar", "ebony_hen", "chess_citizen", "rook_guard",
+                                                "white_pawn", "white_knight", "white_bishop", "white_rook",
+                                                "white_queen", "white_king")])
+CONTRACT_TEXTURES = (["entity/black_sentinel/black_sentinel", "entity/black_sentinel/black_sentinel_eyes",
+                      "entity/checker_wraith/checker_wraith", "entity/checker_wraith/checker_wraith_eyes",
+                      "entity/trian_hunter/trian_hunter", "entity/trian_hunter/trian_hunter_mask",
+                      "entity/trigon/trigon", "entity/trigon/trigon_glow", "entity/checker_boar/checker_boar",
+                      "entity/ebony_hen/ebony_hen", "entity/rook_guard/rook_guard",
+                      "entity/rook_guard/rook_guard_eyes", "gui/army_command"]
+                     + [f"entity/chess_citizen/chess_citizen_{t}" for t in ("farmer", "smith", "scribe", "jeweller")]
+                     + [f"entity/white_piece/white_{k}{s}" for k in ("pawn", "knight", "bishop", "rook", "queen",
+                                                                       "king")
+                        for s in ("", "_tamed", "_eyes", "_glow")])
 REG_RE = re.compile(r'register(?:NoItem|Block)?\(\s*"([a-z0-9_]+)"\s*,\s*([\w.:]+)')
 
 
@@ -108,6 +130,12 @@ def main():
                 if img.height % img.width:
                     problems.append(f"{f}: frames not square ({img.size})")
     problems += check_blockstates()
+    for item in CONTRACT_ITEMS:
+        if not os.path.exists(os.path.join(ASSETS, "items", item + ".json")):
+            problems.append(f"item {item} (contract) has no items/{item}.json")
+    for tex in CONTRACT_TEXTURES:
+        if not os.path.exists(os.path.join(ASSETS, "textures", tex + ".png")):
+            problems.append(f"texture {tex}.png (contract) missing")
     for p in problems:
         print("PROBLEM", p)
     print(f"{len(problems)} problem(s)")

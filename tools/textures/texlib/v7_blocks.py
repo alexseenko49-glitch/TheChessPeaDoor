@@ -25,7 +25,7 @@ from .pixel import clamp, hash3, hexc, mix, pick, ramp
 NS = "thechesspeadoor"
 TEMPLATES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "templates", "v7_blockstates")
 
-EBON = ramp("#07060a", "#0e0c12", "#16131b", "#1f1b26", "#2a2433", "#372f42", "#463c54")
+EBON = ramp("#0b0a0f", "#14121a", "#1d1a25", "#272331", "#332e40", "#423b52", "#564c69", "#6e6386")
 EBON_MORTAR = ramp("#020203", "#050507", "#09080c")
 IVORY = ramp("#7d7464", "#988f7c", "#b2a993", "#c9c1aa", "#ddd6c0", "#ebe5d2", "#f7f3e7")
 IVORY_MORTAR = ramp("#4a4339", "#5b5347", "#6c6456")
@@ -72,7 +72,7 @@ def _bricks(pal, mortar_pal, seed, cracked=False, veins=False):
             return pick(mortar_pal, 0.3 + 0.5 * hash3(x, y, 1, seed), x, y, 0.3)
         tone = 0.42 + 0.22 * (hash3(bid[0], bid[1], 2, seed) - 0.5)
         n = pfbm(x, y, seed + 5, base=4, octaves=2)
-        v = tone + (n - 0.5) * 0.3
+        v = tone + (n - 0.5) * 0.18
         if ly == 0 or lx == 0:
             v += 0.16                          # lit bevel (top / left)
         if ly == 2 or lx == 6:
@@ -81,7 +81,7 @@ def _bricks(pal, mortar_pal, seed, cracked=False, veins=False):
             v -= 0.18                          # pits
         col = pick(pal, v, x, y, 0.3)
         # a carved 2x2 checker chip on a few bricks
-        if hash3(bid[0], bid[1], 4, seed) > 0.8 and lx in (2, 3) and ly in (1, 2):
+        if hash3(bid[0], bid[1], 4, seed) > 0.88 and lx in (2, 3) and ly in (1, 2):
             dark = (lx + ly) % 2 == 0
             col = pick(pal, 0.12 if dark else 0.8, x, y, 0)
         if veins:
@@ -107,7 +107,7 @@ def _bricks(pal, mortar_pal, seed, cracked=False, veins=False):
 
 # ===================================================================================== Trian altar
 
-def _tri_inside(x, y, cx=8.0, cy=8.6, r=6.2):
+def _tri_inside(x, y, cx=8.0, cy=9.4, r=7.6):
     """Point inside an upward equilateral triangle (centroid cx,cy, circumradius r); returns signed depth px."""
     px, py = x + 0.5 - cx, y + 0.5 - cy
     d = -1e9
@@ -135,8 +135,10 @@ def altar_top():
         d = _tri_inside(x, y)
         if 0 <= d < 1.1:
             return pick(EMERALD, 0.2, x, y, 0)                         # carved groove (dim, unlit)
-        if d >= 1.1 and _tri_inside(x, y, r=2.2) >= 0:
+        if d >= 1.1 and _tri_inside(x, y, r=2.8) >= 0:
             return pick(EMERALD, 0.12, x, y, 0)
+        if d >= 1.1:
+            return pick(EBON, 0.55 + 0.25 * (pfbm(x, y, 7104, base=4, octaves=2) - 0.5), x, y, 0.3)  # polished inlay
         return _altar_stone(x, y, 7101)
     return _paint(fn)
 
@@ -149,7 +151,7 @@ def altar_top_lit():
         d = _tri_inside(x, y)
         if 0 <= d < 1.1:
             return pick(EMERALD, 0.82 + 0.1 * math.sin(x * 0.9 + y * 0.4), x, y, 0)
-        if d >= 1.1 and _tri_inside(x, y, r=2.2) >= 0:
+        if d >= 1.1 and _tri_inside(x, y, r=2.8) >= 0:
             return EMERALD[8]
         return None
     return _paint(fn)

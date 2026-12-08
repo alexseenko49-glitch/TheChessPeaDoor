@@ -12,7 +12,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from texlib import arm, blocks, chess_oak, realm, trian, v5_ores, v5_grounds, v5_woods, v5_items, rookite, v4_mobs, companion, gear, grades_v3, gui, gui_v2, infection, items_v3, miners, creatures, icon, items, monster, overlay, particles, pieces, statue, variants  # noqa: E402
+from texlib import arm, blocks, chess_oak, realm, trian, v5_ores, v5_grounds, v5_woods, v5_items, rookite, v4_mobs, companion, gear, grades_v3, gui, gui_v2, infection, items_v3, miners, creatures, icon, items, monster, overlay, particles, pieces, statue, variants, v7_blocks, v7_gui, v7_items, v7_mobs, v7_white  # noqa: E402
 from texlib.javamodel import REPO  # noqa: E402
 
 ASSETS = os.path.join(REPO, "src", "main", "resources", "assets", "thechesspeadoor")
@@ -52,6 +52,11 @@ def main():
     outputs.update(overlay.generate())
     outputs.update(particles.generate())
     outputs["icon.png"] = icon.generate()
+    # v7 (§48): Chess City mobs, the white army, items + spawn eggs, army command GUI
+    outputs.update(v7_mobs.generate())
+    outputs.update(v7_white.generate())
+    outputs.update(v7_items.generate())
+    outputs.update(v7_gui.generate())
     for rel, img in sorted(outputs.items()):
         save(rel, img)
         print(f"{img.width:4d}x{img.height:<4d} {rel}")
@@ -74,10 +79,12 @@ def main():
     json_files.update(rookite.json_files())
     json_files.update(v4_mobs.json_files())
     json_files.update(v5_items.json_files())
+    json_files.update(v7_items.json_files())
     # v4: Chess Realm blocks, Rookite ore/block, Chess Oak wood set
     # v5: chess-stone ores (+ biome grounds and wood sets)
     # v6: Trian sky emblem + halo (§41)
-    for mod in (realm, chess_oak, v5_ores, v5_grounds, v5_woods, trian):
+    # v7: black / ivory bricks, Trian altar + lantern, chess berry bush (§48)
+    for mod in (realm, chess_oak, v5_ores, v5_grounds, v5_woods, trian, v7_blocks):
         res = mod.generate_textures()
         tex, meta = res if isinstance(res, tuple) else (res, {})
         for rel, img in sorted(tex.items()):

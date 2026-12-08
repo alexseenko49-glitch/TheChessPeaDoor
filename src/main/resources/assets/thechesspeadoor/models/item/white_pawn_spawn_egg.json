@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "thechesspeadoor:item/white_pawn_spawn_egg"
+  }
+}

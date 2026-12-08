@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "thechesspeadoor:block/trian_altar"
+    },
+    "lit=true": {
+      "model": "thechesspeadoor:block/trian_altar_lit"
+    }
+  }
+}
