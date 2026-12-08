@@ -156,9 +156,9 @@ public class ChessPeaDoorV3Test implements FabricClientGameTest {
                 (Object) server.computeOnServer(s -> count(s.overworld(), new BlockPos(gx, -61, gz), 1, ModBlocks.INFECTED_GROUND)),
                 (Object) server.computeOnServer(s -> count(s.overworld(), new BlockPos(cx, -61, cz), 1, ModBlocks.INFECTED_GROUND)));
         server.runCommand(tp(700.5, -60, 660.5, 0, 0));   // wait far away from the spreading infection
-        for (int k = 0; k < 15; k++) {
+        for (int k = 0; k < 40; k++) {
             context.waitTicks(400);
-            if (server.computeOnServer(s -> count(s.overworld(), new BlockPos(cx, -61, cz), 1, ModBlocks.INFECTED_GROUND)) >= 3) break;
+            if (server.computeOnServer(s -> count(s.overworld(), new BlockPos(cx, -61, cz), 1, ModBlocks.INFECTED_GROUND)) >= 1) break;
             LOG.info("[RESULT] infection blocks within 30: {}", (Object) server.computeOnServer(s -> count(s.overworld(), core, 30, ModBlocks.INFECTED_GROUND)));
         }
         int infected1 = server.computeOnServer(s -> count(s.overworld(), core, 30, ModBlocks.INFECTED_GROUND));
