@@ -6,6 +6,7 @@
   "environment": "*",
   "entrypoints": {
     "fabric-client-gametest": [
+      "com.thechesspeadoor.test.ChessPeaDoorV7Test",
       "com.thechesspeadoor.test.ChessPeaDoorV6Test",
       "com.thechesspeadoor.test.ChessPeaDoorV5Test",
       "com.thechesspeadoor.test.ChessPeaDoorV4Test",
