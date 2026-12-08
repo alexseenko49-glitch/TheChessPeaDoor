@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "thechesspeadoor:block/trian_lantern"
+    },
+    "hanging=true": {
+      "model": "thechesspeadoor:block/trian_lantern_hanging"
+    }
+  }
+}

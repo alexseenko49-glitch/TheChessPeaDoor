@@ -21,6 +21,15 @@ public final class ModModelLayers {
     public static final ModelLayerLocation CHESS_SPIDER = create("chess_spider");
     public static final ModelLayerLocation PAWN_MINER = create("pawn_miner");
     public static final ModelLayerLocation GOLDEN_ROOK = create("golden_rook");
+    // v7
+    public static final ModelLayerLocation BLACK_SENTINEL = create("black_sentinel");
+    public static final ModelLayerLocation CHECKER_WRAITH = create("checker_wraith");
+    public static final ModelLayerLocation TRIAN_HUNTER = create("trian_hunter");
+    public static final ModelLayerLocation TRIGON = create("trigon");
+    public static final ModelLayerLocation CHECKER_BOAR = create("checker_boar");
+    public static final ModelLayerLocation EBONY_HEN = create("ebony_hen");
+    public static final ModelLayerLocation CHESS_CITIZEN = create("chess_citizen");
+    public static final ModelLayerLocation ROOK_GUARD = create("rook_guard");
 
     private ModModelLayers() {}
 

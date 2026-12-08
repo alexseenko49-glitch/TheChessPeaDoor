@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "thechesspeadoor:block/ivory_bricks",
+    "top": "thechesspeadoor:block/ivory_bricks",
+    "side": "thechesspeadoor:block/ivory_bricks"
+  }
+}

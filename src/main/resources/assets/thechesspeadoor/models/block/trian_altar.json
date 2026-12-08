@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "thechesspeadoor:block/trian_altar_top",
+    "side": "thechesspeadoor:block/trian_altar_side",
+    "bottom": "thechesspeadoor:block/trian_altar_bottom"
+  }
+}

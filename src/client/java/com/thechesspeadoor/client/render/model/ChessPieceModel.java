@@ -2,6 +2,7 @@ package com.thechesspeadoor.client.render.model;
 
 import com.thechesspeadoor.client.render.state.ChessPieceRenderState;
 import com.thechesspeadoor.entity.piece.PieceAction;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
@@ -18,6 +19,7 @@ import static com.thechesspeadoor.client.render.model.PoseBlender.smooth;
 public abstract class ChessPieceModel<S extends ChessPieceRenderState> extends EntityModel<S> {
     protected static final float DEG = Mth.PI / 180.0F;
 
+    private final ModelPart rootPart;
     protected final ModelPart body;
     protected final ModelPart upper;
     protected final ModelPart head;
@@ -39,13 +41,22 @@ public abstract class ChessPieceModel<S extends ChessPieceRenderState> extends E
 
     protected ChessPieceModel(ModelPart root) {
         super(root);
-        this.body = root.getChild("root").getChild("body");
+        this.rootPart = root.getChild("root");
+        this.body = this.rootPart.getChild("body");
         this.upper = this.body.getChild("upper");
         this.head = this.upper.getChild("head");
         this.blender = new PoseBlender(this.allParts());
     }
 
     protected abstract Gait gait();
+
+    /** Moves the pose to the {@code upper} part's pivot (after setupAnim), e.g. to hang a held item on the piece. */
+    public void translateToUpper(PoseStack poseStack) {
+        this.root().translateAndRotate(poseStack);
+        this.rootPart.translateAndRotate(poseStack);
+        this.body.translateAndRotate(poseStack);
+        this.upper.translateAndRotate(poseStack);
+    }
 
     /** Piece-specific additions on top of the shared action pose. */
     protected abstract void animatePiece(S state, PieceAction action, float t);
