@@ -204,7 +204,12 @@ public class ChessPeaDoorV8bTest implements FabricClientGameTest {
                     if (k == null) return "king gone";
                     ArmyRaid r = k.getRaid();
                     Entity ck = castleKing(s, castle2);
-                    return (r == null ? "done" : r.phase.toString()) + " terr=" + territories(s) + " enemyKing=" + (ck == null ? "dead" : ((LivingEntity) ck).getHealth());
+                    StringBuilder sb = new StringBuilder();
+                    for (WhitePieceEntity w : lvl(s).getEntitiesOfClass(WhitePieceEntity.class, new AABB(castle2).inflate(120)))
+                        sb.append(" | ").append(w.getType().toShortString().replace("white_", "")).append("@").append(w.blockPosition().toShortString())
+                                .append(" t=").append(w.getTarget() == null ? "-" : w.getTarget().getType().toShortString())
+                                .append(" a=").append(w.getAction());
+                    return (r == null ? "done" : r.phase.toString()) + " terr=" + territories(s) + " enemyKing=" + (ck == null ? "dead" : ((LivingEntity) ck).getHealth() + "@" + ck.blockPosition().toShortString()) + sb;
                 });
                 LOG.info("[RESULT] capture t={}s: {}", (i + 1) * 10, last);
                 if (last.contains("terr=2")) break;
