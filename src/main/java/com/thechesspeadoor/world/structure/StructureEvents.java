@@ -57,7 +57,9 @@ public final class StructureEvents {
         });
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if (!(entity.level() instanceof ServerLevel level) || !entity.getTags().contains(RealmBuilder.CASTLE_KING_TAG)) return;
-            ItemEntity crown = new ItemEntity(level, entity.getX(), entity.getY() + 0.5, entity.getZ(), new ItemStack(ModItems.BLACK_CROWN));
+            ItemStack crownStack = new ItemStack(ModItems.BLACK_CROWN);
+            crownStack.set(com.thechesspeadoor.registry.ModComponents.CROWN_CASTLE, castleOf(level, entity));
+            ItemEntity crown = new ItemEntity(level, entity.getX(), entity.getY() + 0.5, entity.getZ(), crownStack);
             crown.setDefaultPickUpDelay();
             crown.setUnlimitedLifetime();
             level.addFreshEntity(crown);
@@ -69,6 +71,22 @@ public final class StructureEvents {
                 }
             }
         });
+    }
+
+    /** v8 §51: the castle the dying castle King guarded (worldgen start, else a box around the throne). */
+    private static com.thechesspeadoor.registry.ModComponents.CrownCastle castleOf(ServerLevel level, LivingEntity king) {
+        BlockPos at = king.blockPosition();
+        StructureStart start = RealmStructures.startContaining(level, at, RealmStructures.Kind.BLACK_CASTLE);
+        BoundingBox box;
+        if (start != null) {
+            box = start.getBoundingBox();
+        } else {
+            // castles built with /chesspeadoor place: the throne is at (23.5, 3, 10.5) of the 48x48 castle
+            int ox = at.getX() - 23, oz = at.getZ() - 10;
+            box = new BoundingBox(ox - 2, at.getY() - 6, oz - 2, ox + 49, at.getY() + 18, oz + 49);
+        }
+        BlockPos c = box.getCenter();
+        return new com.thechesspeadoor.registry.ModComponents.CrownCastle(level.dimension(), box, c);
     }
 
     private static int cityFloor(StructureStart start) {

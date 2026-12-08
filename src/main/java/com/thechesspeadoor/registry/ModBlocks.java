@@ -306,6 +306,15 @@ public final class ModBlocks {
             BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).randomTicks().noCollision().sound(SoundType.SWEET_BERRY_BUSH)
                     .pushReaction(PushReaction.DESTROY));
 
+    // ------------------------------------------------------------------ v8
+    /** Mine flag (§50): horizontal {@code facing}; block entity = owner. */
+    public static final Block MINE_FLAG = register("mine_flag", com.thechesspeadoor.block.MineFlagBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.WOOL).strength(0.5F).sound(SoundType.WOOD).noOcclusion()
+                    .noCollision().pushReaction(PushReaction.DESTROY));
+    public static final BlockEntityType<com.thechesspeadoor.block.entity.MineFlagBlockEntity> MINE_FLAG_BLOCK_ENTITY =
+            Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, TheChessPeaDoor.id("mine_flag"),
+                    FabricBlockEntityTypeBuilder.create(com.thechesspeadoor.block.entity.MineFlagBlockEntity::new, MINE_FLAG).build());
+
     private static BlockBehaviour.Properties bricks(MapColor color) {
         return BlockBehaviour.Properties.of().mapColor(color).instrument(NoteBlockInstrument.BASEDRUM).strength(2.0F, 6.0F)
                 .requiresCorrectToolForDrops().sound(SoundType.STONE);

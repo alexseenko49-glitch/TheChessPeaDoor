@@ -49,6 +49,36 @@ public final class ModComponents {
             TheChessPeaDoor.id("compass_target"),
             DataComponentType.<Integer>builder().persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT).build());
 
+    /**
+     * v8 (§51): the castle a {@code black_crown} was taken from (set when a castle King drops it). Right-clicking one's
+     * own tamed White King with such a crown captures that castle.
+     */
+    public record CrownCastle(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension,
+                              net.minecraft.world.level.levelgen.structure.BoundingBox box, net.minecraft.core.BlockPos center) {
+        public static final Codec<CrownCastle> CODEC = RecordCodecBuilder.create(i -> i.group(
+                net.minecraft.world.level.Level.RESOURCE_KEY_CODEC.fieldOf("dimension").forGetter(CrownCastle::dimension),
+                net.minecraft.world.level.levelgen.structure.BoundingBox.CODEC.fieldOf("box").forGetter(CrownCastle::box),
+                net.minecraft.core.BlockPos.CODEC.fieldOf("center").forGetter(CrownCastle::center)
+        ).apply(i, CrownCastle::new));
+        private static final StreamCodec<ByteBuf, net.minecraft.world.level.levelgen.structure.BoundingBox> BOX_STREAM = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, net.minecraft.world.level.levelgen.structure.BoundingBox::minX,
+                ByteBufCodecs.VAR_INT, net.minecraft.world.level.levelgen.structure.BoundingBox::minY,
+                ByteBufCodecs.VAR_INT, net.minecraft.world.level.levelgen.structure.BoundingBox::minZ,
+                ByteBufCodecs.VAR_INT, net.minecraft.world.level.levelgen.structure.BoundingBox::maxX,
+                ByteBufCodecs.VAR_INT, net.minecraft.world.level.levelgen.structure.BoundingBox::maxY,
+                ByteBufCodecs.VAR_INT, net.minecraft.world.level.levelgen.structure.BoundingBox::maxZ,
+                net.minecraft.world.level.levelgen.structure.BoundingBox::new);
+        public static final StreamCodec<ByteBuf, CrownCastle> STREAM_CODEC = StreamCodec.composite(
+                net.minecraft.resources.ResourceKey.streamCodec(net.minecraft.core.registries.Registries.DIMENSION), CrownCastle::dimension,
+                BOX_STREAM, CrownCastle::box,
+                net.minecraft.core.BlockPos.STREAM_CODEC, CrownCastle::center,
+                CrownCastle::new);
+    }
+
+    public static final DataComponentType<CrownCastle> CROWN_CASTLE = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+            TheChessPeaDoor.id("crown_castle"),
+            DataComponentType.<CrownCastle>builder().persistent(CrownCastle.CODEC).networkSynchronized(CrownCastle.STREAM_CODEC).build());
+
     private ModComponents() {}
 
     public static void init() {}

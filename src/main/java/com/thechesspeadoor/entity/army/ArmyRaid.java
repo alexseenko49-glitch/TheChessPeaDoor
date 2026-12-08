@@ -34,6 +34,10 @@ public final class ArmyRaid {
     /** FIGHT: consecutive checks without enemies. */
     public int quietChecks;
     public boolean enemyKingDead;
+    /** v8 §52: capture the structure instead of looting it. */
+    public boolean capture;
+    /** v8: what the target is (Territories.Kind ordinal: castle / outpost / village). */
+    public int structureKind;
     /** LOOT: containers of the structure, and those already emptied. */
     @Nullable
     public List<BlockPos> chests;
@@ -87,6 +91,8 @@ public final class ArmyRaid {
         out.putInt("Phase", phase.ordinal());
         out.putInt("PhaseTicks", phaseTicks);
         out.putBoolean("EnemyKingDead", enemyKingDead);
+        out.putBoolean("Capture", capture);
+        out.putInt("StructureKind", structureKind);
         out.store("Looted", BlockPos.CODEC.listOf(), new ArrayList<>(looted));
     }
 
@@ -100,6 +106,8 @@ public final class ArmyRaid {
         r.phase = Phase.byId(in.getIntOr("Phase", 0));
         r.phaseTicks = in.getIntOr("PhaseTicks", 0);
         r.enemyKingDead = in.getBooleanOr("EnemyKingDead", false);
+        r.capture = in.getBooleanOr("Capture", false);
+        r.structureKind = in.getIntOr("StructureKind", r.village() ? 2 : 0);
         in.read("Looted", BlockPos.CODEC.listOf()).ifPresent(r.looted::addAll);
         return r;
     }

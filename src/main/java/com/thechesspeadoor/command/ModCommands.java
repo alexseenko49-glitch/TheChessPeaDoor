@@ -26,7 +26,7 @@ public final class ModCommands {
     private ModCommands() {}
 
     public static void init() {
-        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, env) -> register(dispatcher));
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, env) -> register(dispatcher, registryAccess));
     }
 
     private interface PlayerAction {
@@ -73,7 +73,7 @@ public final class ModCommands {
         return (int) inCycle;
     }
 
-    private static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    private static void register(CommandDispatcher<CommandSourceStack> dispatcher, net.minecraft.commands.CommandBuildContext buildContext) {
         dispatcher.register(Commands.literal("chesspeadoor")
                 .then(admin("status", (ctx, p) -> {
                     for (Component line : NightDirector.describe(p)) {
@@ -164,7 +164,8 @@ public final class ModCommands {
                                 .then(Commands.argument("move", com.mojang.brigadier.arguments.StringArgumentType.word())
                                         .executes(ModCommands::gradeMove))))
                 .then(V7Commands.place())
-                .then(V7Commands.army())
+                .then(V7Commands.army(buildContext))
+                .then(V8Commands.base())
                 .then(Commands.literal("accept").executes(ctx -> respond(ctx, true)))
                 .then(Commands.literal("decline").executes(ctx -> respond(ctx, false))));
     }

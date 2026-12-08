@@ -221,7 +221,7 @@ public final class ModItems {
     public static final Item TRIAN_COMPASS = register("trian_compass", com.thechesspeadoor.item.TrianCompassItem::new,
             new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
     /** Trophy of a castle raid (the black King's crown). */
-    public static final Item BLACK_CROWN = register("black_crown", Item::new, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)
+    public static final Item BLACK_CROWN = register("black_crown", com.thechesspeadoor.item.BlackCrownItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)
             .fireResistant());
 
     public static final Item BLACK_SENTINEL_SPAWN_EGG = registerEgg("black_sentinel_spawn_egg", ModEntities.BLACK_SENTINEL);
