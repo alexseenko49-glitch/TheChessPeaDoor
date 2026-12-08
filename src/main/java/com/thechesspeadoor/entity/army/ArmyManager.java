@@ -211,28 +211,6 @@ public final class ArmyManager {
         return "gui.thechesspeadoor.army.msg.order." + o.name().toLowerCase(java.util.Locale.ROOT);
     }
 
-    /** A village start in the loaded chunks around {@code at} (villages placed with /place are not found by locate). */
-    @Nullable
-    private static BlockPos loadedVillage(ServerLevel level, BlockPos at) {
-        var structures = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
-        BlockPos best = null;
-        double bestD = Double.MAX_VALUE;
-        int cx0 = at.getX() >> 4, cz0 = at.getZ() >> 4;
-        for (int cx = cx0 - 12; cx <= cx0 + 12; cx++) {
-            for (int cz = cz0 - 12; cz <= cz0 + 12; cz++) {
-                net.minecraft.world.level.chunk.LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
-                if (chunk == null) continue;
-                for (var e : chunk.getAllStarts().entrySet()) {
-                    if (!e.getValue().isValid() || !structures.wrapAsHolder(e.getKey()).is(StructureTags.VILLAGE)) continue;
-                    BlockPos c = e.getValue().getBoundingBox().getCenter();
-                    double d = c.distSqr(at);
-                    if (d < bestD) { bestD = d; best = c; }
-                }
-            }
-        }
-        return best;
-    }
-
     @Nullable
     private static ArmyRaid locateRaid(ServerLevel level, WhiteKingEntity king, int target) {
         TagKey<Structure> tag;
@@ -265,7 +243,6 @@ public final class ArmyManager {
                 return new ArmyRaid(kind, t, box, home);
             }
         }
-        if (found == null && kind == ArmyRaid.TARGET_VILLAGE) found = loadedVillage(level, king.blockPosition());
         if (found == null) {
             TheChessPeaDoor.LOGGER.info("Army raid: no {} found within {} blocks of {}", tag.location(), RAID_RANGE, king.blockPosition());
             return null;
