@@ -646,6 +646,16 @@ public class WhitePieceEntity extends TamableAnimal {
             }
             return InteractionResult.PASS;
         }
+        // armour put on by hand: right-click with a helmet / chestplate / leggings / boots
+        net.minecraft.world.item.equipment.Equippable eq = stack.get(net.minecraft.core.component.DataComponents.EQUIPPABLE);
+        if (eq != null && eq.slot().getType() == EquipmentSlot.Type.HUMANOID_ARMOR) {
+            ItemStack old = getItemBySlot(eq.slot());
+            setItemSlot(eq.slot(), stack.split(1));
+            setDropChance(eq.slot(), 2.0F);
+            if (!old.isEmpty() && !player.getInventory().add(old) && level() instanceof ServerLevel sl) spawnAtLocation(sl, old);
+            playSound(SoundEvents.ARMOR_EQUIP_IRON.value(), 0.8F, 1.0F);
+            return InteractionResult.SUCCESS_SERVER;
+        }
         if (stack.is(ItemTags.PICKAXES) || stack.is(ItemTags.SWORDS)) {
             ItemStack old = equipTool(stack.split(1));
             if (!old.isEmpty() && level() instanceof ServerLevel sl) spawnAtLocation(sl, old);
