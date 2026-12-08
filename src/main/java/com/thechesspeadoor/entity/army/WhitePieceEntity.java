@@ -123,7 +123,7 @@ public class WhitePieceEntity extends TamableAnimal {
                 .add(Attributes.MAX_HEALTH, hp)
                 .add(Attributes.ATTACK_DAMAGE, dmg)
                 .add(Attributes.MOVEMENT_SPEED, kind == PieceKind.KNIGHT ? 0.33 : 0.28)
-                .add(Attributes.FOLLOW_RANGE, 32.0)
+                .add(Attributes.FOLLOW_RANGE, 48.0)
                 .add(Attributes.ARMOR, kind == PieceKind.ROOK ? 8.0 : 2.0);
     }
 
@@ -471,6 +471,11 @@ public class WhitePieceEntity extends TamableAnimal {
         if (garrisonId != 0 && tickCount % 200 == 17 && Territories.get(level.getServer()).byId(garrisonId) == null) clearGarrison();
         LivingEntity target = getTarget();
         if (target != null && isTame() && isOwnedBy(target)) { setTarget(null); target = null; }
+        // §53: in a raid fight the melee goal walks into walls when the foe is indoors: dig through
+        if (target != null && target.isAlive() && getOrder() == ArmyOrder.RAID && raid() != null
+                && raid().phase == ArmyRaid.Phase.FIGHT && distanceToSqr(target) > 6.25) {
+            pathBreaker.tick(level, target.position());
+        }
         if (specialTicks > 0) {
             tickSpecial(level, target);
             return;
@@ -786,6 +791,8 @@ public class WhitePieceEntity extends TamableAnimal {
     /** Carries out GUARD (stay inside the base), MINE, RAID and pending deposits. */
     private class ArmyTaskGoal extends Goal {
         private int recalc;
+        @Nullable
+        private BlockPos fightGoal;
 
         ArmyTaskGoal() { setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK)); }
 
@@ -820,6 +827,16 @@ public class WhitePieceEntity extends TamableAnimal {
 
         @Override
         public boolean requiresUpdateEveryTick() { return true; }
+
+        /** moveTo, but a far goal (beyond the path range) is approached through a waypoint 20 blocks towards it. */
+        private void approach(BlockPos p, double speed) {
+            double dx = p.getX() + 0.5 - getX(), dz = p.getZ() + 0.5 - getZ();
+            double dist = Math.sqrt(dx * dx + dz * dz);
+            if (dist <= 28 || !(level() instanceof ServerLevel sl)) { moveTo(p, speed); return; }
+            int wx = (int) Math.floor(getX() + dx / dist * 20), wz = (int) Math.floor(getZ() + dz / dist * 20);
+            int wy = sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, wx, wz);
+            moveTo(new BlockPos(wx, Math.min(wy, p.getY() + 8), wz), speed);
+        }
 
         private void moveTo(BlockPos p, double speed) {
             if (--recalc <= 0) {
@@ -891,24 +908,30 @@ public class WhitePieceEntity extends TamableAnimal {
                 case FIGHT -> {
                     // pick a foe inside the structure even without line of sight (the castle king sits on his throne indoors)
                     LivingEntity foe = getTarget();
+                    LivingEntity near = null;
                     if ((foe == null || !foe.isAlive()) && tickCount % 20 == id() % 20) {
-                        foe = level.getEntitiesOfClass(LivingEntity.class, net.minecraft.world.phys.AABB.of(r.box.inflatedBy(8)),
+                        near = level.getEntitiesOfClass(LivingEntity.class, net.minecraft.world.phys.AABB.of(r.box.inflatedBy(8)),
                                         e -> e.isAlive() && isArmyEnemy(e))
                                 .stream().min(java.util.Comparator.comparingDouble(WhitePieceEntity.this::distanceToSqr)).orElse(null);
-                        if (foe != null) setTarget(foe);
+                        // close enough for the melee goal to path to it: make it the target
+                        if (near != null && distanceToSqr(near) < 24 * 24) { setTarget(near); foe = near; }
+                        else if (near != null) fightGoal = near.blockPosition();
                     }
-                    if (tickCount % 100 == 0) com.thechesspeadoor.TheChessPeaDoor.LOGGER.info("[FIGHTDBG] {} at {} foe={} foePos={} nav={} breaker={}", getId(), blockPosition(),
-                            foe == null ? null : foe.getType().toShortString(), foe == null ? null : foe.blockPosition(), getNavigation().isDone(), pathBreaker.busy());
                     if (foe != null && foe.isAlive()) {
                         // the melee goal could not find a path: walk / dig towards the foe
-                        moveTo(foe.blockPosition(), 1.15);
+                        approach(foe.blockPosition(), 1.15);
                         pathBreaker.tick(level, foe.position());
+                    } else if (fightGoal != null && level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(fightGoal).inflate(3),
+                            e -> e.isAlive() && isArmyEnemy(e)).size() > 0) {
+                        approach(fightGoal, 1.15);
+                        pathBreaker.tick(level, Vec3.atBottomCenterOf(fightGoal));
                     } else {
+                        fightGoal = null;
                         BlockPos c = r.box.getCenter();
                         BlockPos centre = r.village()
                                 ? new BlockPos(c.getX(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, c.getX(), c.getZ()), c.getZ())
                                 : r.target;
-                        if (distanceToSqr(Vec3.atCenterOf(centre)) > 36) { moveTo(centre, 1.1); pathBreaker.tick(level, Vec3.atBottomCenterOf(centre)); }
+                        if (distanceToSqr(Vec3.atCenterOf(centre)) > 36) { approach(centre, 1.1); pathBreaker.tick(level, Vec3.atBottomCenterOf(centre)); }
                     }
                     if (toKing > 64 * 64) teleportNear(k.blockPosition(), false);
                 }
