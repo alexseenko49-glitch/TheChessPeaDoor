@@ -218,9 +218,24 @@ public class ChessPeaDoorV4Test implements FabricClientGameTest {
                 return r.getUUID();
             });
             boolean bartered = false;
+            List<String> early = new ArrayList<>();
             for (int t = 0; t < 200; t++) {
                 context.waitTick();
-                bartered |= server.computeOnServer(s -> player(s).level().getEntity(rook) instanceof GoldenRookEntity r && r.isBartering());
+                boolean now = server.computeOnServer(s -> player(s).level().getEntity(rook) instanceof GoldenRookEntity r && r.isBartering());
+                if (bartered && !now && early.isEmpty()) {
+                    // collect the reward right away (in water it floats off before the end of the window)
+                    early.addAll(server.computeOnServer(s -> {
+                        List<String> out = new ArrayList<>();
+                        for (ItemEntity e : player(s).level().getEntitiesOfClass(ItemEntity.class, new AABB(player(s).blockPosition()).inflate(24))) {
+                            if (!e.getItem().is(Items.GOLD_INGOT)) {
+                                out.add(BuiltInRegistries.ITEM.getKey(e.getItem().getItem()).getPath() + "x" + e.getItem().getCount());
+                                e.discard();
+                            }
+                        }
+                        return out;
+                    }));
+                }
+                bartered |= now;
                 if (bartered && t % 10 == 0 && round == 0 && t < 60) context.takeScreenshot("v4_07_golden_rook_bartering");
                 if (round == 0 && t % 20 == 0) LOG.info("[RESULT] rook dbg t={} {}", t, (Object) server.computeOnServer(s -> {
                     var e = player(s).level().getEntity(rook);
@@ -238,6 +253,7 @@ public class ChessPeaDoorV4Test implements FabricClientGameTest {
                 }
                 return out;
             });
+            drops.addAll(early);
             if (bartered && !drops.isEmpty()) got++;
             loot.addAll(drops);
             server.runOnServer(s -> {
