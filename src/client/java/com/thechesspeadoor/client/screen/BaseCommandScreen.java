@@ -117,7 +117,7 @@ public class BaseCommandScreen extends Screen {
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partial) {
         super.renderBackground(g, mouseX, mouseY, partial);
         if (hasTexture()) {
-            g.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, left, top, 0.0F, 0.0F, W, H, 256, 256);
+            g.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, left, top, 0.0F, 0.0F, W, H, 256, 200);
             return;
         }
         // drawn panel: ivory board with a chessboard border, a recessed info area and a bar
@@ -144,9 +144,11 @@ public class BaseCommandScreen extends Screen {
             g.fill(left + 16, top + 36, left + 126, top + 94, 0xFF15120F);
             g.fill(left + 130, top + 36, left + 240, top + 94, 0xFF15120F);
         }
-        g.renderItem(new ItemStack(com.thechesspeadoor.registry.ModBlocks.IVORY_BRICKS), left + 18, top + 38);
-        g.renderItem(new ItemStack(Items.OAK_PLANKS), left + 18, top + 55);
-        g.renderItem(new ItemStack(Items.GLASS), left + 18, top + 72);
+        if (!hasTexture()) { // the texture has its own material icons
+            g.renderItem(new ItemStack(com.thechesspeadoor.registry.ModBlocks.IVORY_BRICKS), left + 18, top + 38);
+            g.renderItem(new ItemStack(Items.OAK_PLANKS), left + 18, top + 55);
+            g.renderItem(new ItemStack(Items.GLASS), left + 18, top + 72);
+        }
         Component[] mats = {
                 Component.translatable("gui.thechesspeadoor.base.mat.white", status.whiteHave()),
                 Component.translatable("gui.thechesspeadoor.base.mat.planks", status.planks()),

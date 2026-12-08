@@ -157,7 +157,7 @@ public class ArmyCommandScreen extends Screen {
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partial) {
         super.renderBackground(g, mouseX, mouseY, partial);
         if (hasTexture()) {
-            g.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, left, top, 0.0F, 0.0F, W, H, 256, 256);
+            g.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, left, top, 0.0F, 0.0F, W, H, 256, 200);
         } else {
             // Plain panel: dark board with a checkered border.
             g.fill(left, top, left + W, top + H, 0xF0201C18);
