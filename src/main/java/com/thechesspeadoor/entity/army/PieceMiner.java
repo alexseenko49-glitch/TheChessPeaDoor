@@ -73,7 +73,7 @@ public final class PieceMiner {
 
     /** One server tick of the job (only while the piece's effective order is MINE and it has a base). */
     void tick(ServerLevel level, BlockPos base) {
-        ItemStack tool = piece.getMainHandItem();
+        ItemStack tool = piece.pickaxe();
         sinceDeposit++;
         if (!isPickaxe(tool) && state != State.RETURN) { clearBreak(); state = State.RETURN; walkTicks = 0; }
         switch (state) {
@@ -202,7 +202,8 @@ public final class PieceMiner {
         }
         piece.setAction(PieceAction.MINE);
         piece.getLookControl().setLookAt(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5);
-        if (breakTicks % 5 == 0) piece.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        if (breakTicks % 5 == 0) piece.swing(piece.pickaxeSlot() == EquipmentSlot.OFFHAND
+                ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND);
         breakTicks++;
         int stage = Math.min(9, breakTicks * 10 / breakNeeded);
         if (stage != lastStage) { level.destroyBlockProgress(piece.getId(), p, stage); lastStage = stage; }
@@ -223,7 +224,8 @@ public final class PieceMiner {
                 walkTicks = 0;
             }
         }
-        tool.hurtAndBreak(1, piece, EquipmentSlot.MAINHAND);
+        EquipmentSlot slot = piece.pickaxeSlot();
+        tool.hurtAndBreak(1, piece, slot == null ? EquipmentSlot.MAINHAND : slot);
     }
 
     private boolean placeFloor(ServerLevel level, BlockPos p) {
@@ -254,7 +256,7 @@ public final class PieceMiner {
             sinceDeposit = 0;
             walkTicks = 0;
             state = State.WALK;
-            if (!isPickaxe(piece.getMainHandItem())) cursor = null;
+            if (!isPickaxe(piece.pickaxe())) cursor = null;
             return;
         }
         if (walkTicks % 20 == 1) piece.getNavigation().moveTo(base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 1.1);

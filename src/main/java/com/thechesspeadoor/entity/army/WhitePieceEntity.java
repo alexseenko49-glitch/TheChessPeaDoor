@@ -90,11 +90,17 @@ public class WhitePieceEntity extends TamableAnimal {
     private int specialCooldown = 40;
     private int specialTicks;
     private boolean specialHit;
+    // v8
+    /** Ticks the current one-shot action (EAT, THROW, CRAFT, BUILD…) is kept before WALK/IDLE take over again. */
+    private int actionHold;
+    private int lastEatTick = -1000;
+    private ItemStack eatStack = ItemStack.EMPTY;
+    private final PathBreaker pathBreaker = new PathBreaker(this);
 
     public WhitePieceEntity(EntityType<? extends WhitePieceEntity> type, Level level, PieceKind kind) {
         super(type, level);
         this.kind = kind;
-        setDropChance(EquipmentSlot.MAINHAND, 2.0F);
+        for (EquipmentSlot slot : EquipmentSlot.values()) setDropChance(slot, 2.0F);
     }
 
     public static AttributeSupplier.Builder createAttributes(PieceKind kind) {
@@ -130,6 +136,13 @@ public class WhitePieceEntity extends TamableAnimal {
     }
 
     public int getActionTicks() { return Math.max(0, tickCount - actionStart); }
+
+    /** Plays a one-shot action for {@code ticks} (restarts it if it is already playing). */
+    public void holdAction(PieceAction a, int ticks) {
+        if (getAction() == a) { this.entityData.set(DATA_ACTION, (byte) PieceAction.IDLE.ordinal()); }
+        setAction(a);
+        actionHold = ticks;
+    }
 
     public ArmyOrder getOrder() { return ArmyOrder.byId(this.entityData.get(DATA_ORDER)); }
 
@@ -167,9 +180,51 @@ public class WhitePieceEntity extends TamableAnimal {
         return ref == null ? null : ref.getUUID();
     }
 
-    public boolean hasPickaxe() { return getMainHandItem().is(ItemTags.PICKAXES); }
+    /** v8 §53: a pickaxe in either hand counts. */
+    public boolean hasPickaxe() { return pickaxeSlot() != null; }
 
-    public boolean hasSword() { return getMainHandItem().is(ItemTags.SWORDS); }
+    public boolean hasSword() { return getMainHandItem().is(ItemTags.SWORDS) || getOffhandItem().is(ItemTags.SWORDS); }
+
+    /** The hand holding a pickaxe (main first), or null. */
+    @Nullable
+    public EquipmentSlot pickaxeSlot() {
+        if (getMainHandItem().is(ItemTags.PICKAXES)) return EquipmentSlot.MAINHAND;
+        if (getOffhandItem().is(ItemTags.PICKAXES)) return EquipmentSlot.OFFHAND;
+        return null;
+    }
+
+    /** The held pickaxe (either hand) or EMPTY. */
+    public ItemStack pickaxe() {
+        EquipmentSlot s = pickaxeSlot();
+        return s == null ? ItemStack.EMPTY : getItemBySlot(s);
+    }
+
+    public PathBreaker pathBreaker() { return pathBreaker; }
+
+    /**
+     * v8 §53 equip rules: a pickaxe given to a piece holding a sword goes to the off-hand; a sword given to a piece
+     * holding a pickaxe becomes the main-hand item and the pickaxe moves to the off-hand. The replaced item is returned
+     * (EMPTY if none) so the caller can drop / hand it back.
+     */
+    public ItemStack equipTool(ItemStack tool) {
+        ItemStack main = getMainHandItem(), off = getOffhandItem();
+        if (tool.is(ItemTags.PICKAXES)) {
+            if (main.is(ItemTags.SWORDS)) {
+                setItemSlot(EquipmentSlot.OFFHAND, tool);
+                return off;
+            }
+            setItemSlot(EquipmentSlot.MAINHAND, tool);
+            return main;
+        }
+        // sword (or anything else): main hand; a pickaxe there moves to the off-hand
+        if (main.is(ItemTags.PICKAXES)) {
+            setItemSlot(EquipmentSlot.OFFHAND, main);
+            setItemSlot(EquipmentSlot.MAINHAND, tool);
+            return off;
+        }
+        setItemSlot(EquipmentSlot.MAINHAND, tool);
+        return main;
+    }
 
     public String minerStatus() { return miner.statusKey(); }
 
@@ -268,10 +323,31 @@ public class WhitePieceEntity extends TamableAnimal {
             double d = distanceTo(target);
             if (d > 3.0 && d < 8.0 && hasLineOfSight(target) && startSpecial(target)) return;
         }
+        if (target != null && target.isAlive() && getOrder() == ArmyOrder.RAID && raid() != null) {
+            pathBreaker.tick(level, target.position()); // §53: dig towards an enemy behind a wall
+        }
+        if (actionHold > 0) {
+            actionHold--;
+            tickHeldAction(level);
+            return;
+        }
         if (isInSittingPose()) { setAction(PieceAction.IDLE); return; }
         if (getAction() == PieceAction.MINE && tickCount - actionStart < 10) return;
         Vec3 v = getDeltaMovement();
         setAction(v.x * v.x + v.z * v.z > 0.0004 ? PieceAction.WALK : PieceAction.IDLE);
+    }
+
+    /** Effects of a held action (EAT crumbs and munching). */
+    private void tickHeldAction(ServerLevel level) {
+        if (getAction() == PieceAction.EAT && !eatStack.isEmpty()) {
+            if (actionHold % 4 == 0) {
+                Vec3 look = getLookAngle();
+                level.sendParticles(new net.minecraft.core.particles.ItemParticleOption(net.minecraft.core.particles.ParticleTypes.ITEM, eatStack),
+                        getX() + look.x * 0.4, getEyeY() - 0.2, getZ() + look.z * 0.4, 4, 0.12, 0.08, 0.12, 0.05);
+            }
+            if (actionHold % 8 == 0) playSound(ModSounds.PIECE_EAT, 0.7F, 0.9F + random.nextFloat() * 0.2F);
+            if (actionHold == 0) eatStack = ItemStack.EMPTY;
+        }
     }
 
     /** Piece-specific move (as the black pieces): knight leaps, bishop dashes diagonally, rook charges, queen dashes. */
@@ -392,22 +468,47 @@ public class WhitePieceEntity extends TamableAnimal {
                 ArmyManager.sendStatus(sp, king, true);
                 return InteractionResult.SUCCESS_SERVER;
             }
-            ItemStack held = getMainHandItem();
+            // §53: the off-hand item first, then the main hand
+            EquipmentSlot from = !getOffhandItem().isEmpty() ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND;
+            ItemStack held = getItemBySlot(from);
             if (!held.isEmpty()) {
-                setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+                setItemSlot(from, ItemStack.EMPTY);
                 player.setItemInHand(hand, held);
                 playSound(SoundEvents.ITEM_PICKUP, 0.6F, 1.0F);
+                if (getOrder() == ArmyOrder.MINE) miner.reset();
                 return InteractionResult.SUCCESS_SERVER;
             }
             return InteractionResult.PASS;
         }
         if (stack.is(ItemTags.PICKAXES) || stack.is(ItemTags.SWORDS)) {
-            ItemStack old = getMainHandItem();
-            setItemSlot(EquipmentSlot.MAINHAND, stack.split(1));
+            ItemStack old = equipTool(stack.split(1));
             if (!old.isEmpty() && level() instanceof ServerLevel sl) spawnAtLocation(sl, old);
             playSound(SoundEvents.ARMOR_EQUIP_IRON.value(), 0.8F, 1.0F);
             if (getOrder() == ArmyOrder.MINE) miner.reset();
             updateHome();
+            return InteractionResult.SUCCESS_SERVER;
+        }
+        net.minecraft.world.food.FoodProperties food = stack.get(net.minecraft.core.component.DataComponents.FOOD);
+        if (food != null) {
+            // §56: any food; max once per 2 s
+            if (tickCount - lastEatTick < 40) return InteractionResult.SUCCESS_SERVER;
+            lastEatTick = tickCount;
+            eatStack = stack.copyWithCount(1);
+            boolean hurt = getHealth() < getMaxHealth();
+            heal(food.nutrition() * 2.0F);
+            stack.consume(1, player);
+            getNavigation().stop();
+            holdAction(PieceAction.EAT, 30);
+            playSound(ModSounds.PIECE_EAT, 1.0F, 1.0F);
+            if (hurt) {
+                level().broadcastEntityEvent(this, (byte) 7);
+            } else {
+                // happy bounce
+                if (onGround()) setDeltaMovement(getDeltaMovement().add(0, 0.32, 0));
+                if (level() instanceof ServerLevel sl) {
+                    sl.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, getX(), getY() + getBbHeight(), getZ(), 6, 0.3, 0.2, 0.3, 0.0);
+                }
+            }
             return InteractionResult.SUCCESS_SERVER;
         }
         if ((stack.is(Items.GOLD_NUGGET) || stack.is(ModItems.CHESS_BERRIES)) && getHealth() < getMaxHealth()) {
@@ -573,7 +674,9 @@ public class WhitePieceEntity extends TamableAnimal {
             WhiteKingEntity k = king();
             ArmyRaid r = raid();
             if (k == null || r == null) return;
+            if (pathBreaker.busy()) { pathBreaker.tick(level, position()); return; }
             if (WhitePieceEntity.this == k && (r.phase == ArmyRaid.Phase.MARCH || r.phase == ArmyRaid.Phase.RETURN)) {
+                pathBreaker.tick(level, Vec3.atBottomCenterOf(r.destination()));
                 k.leadMarch(level, r);
                 return;
             }
@@ -581,12 +684,12 @@ public class WhitePieceEntity extends TamableAnimal {
             switch (r.phase) {
                 case MARCH, RETURN -> {
                     if (toKing > 40 * 40) teleportNear(k.blockPosition(), false);
-                    else if (toKing > 25) moveTo(k.blockPosition(), 1.25);
+                    else if (toKing > 25) { moveTo(k.blockPosition(), 1.25); pathBreaker.tick(level, k.position()); }
                 }
                 case FIGHT -> {
                     BlockPos c = r.box.getCenter();
                     BlockPos centre = new BlockPos(c.getX(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, c.getX(), c.getZ()), c.getZ());
-                    if (distanceToSqr(Vec3.atCenterOf(centre)) > 36) moveTo(centre, 1.1);
+                    if (distanceToSqr(Vec3.atCenterOf(centre)) > 36) { moveTo(centre, 1.1); pathBreaker.tick(level, Vec3.atBottomCenterOf(centre)); }
                     if (toKing > 64 * 64) teleportNear(k.blockPosition(), false);
                 }
                 case LOOT -> {
@@ -607,6 +710,7 @@ public class WhitePieceEntity extends TamableAnimal {
                         raidChest = null;
                     } else {
                         moveTo(raidChest, 1.1);
+                        pathBreaker.tick(level, Vec3.atCenterOf(raidChest));
                     }
                 }
             }
