@@ -1,6 +1,23 @@
 package com.thechesspeadoor.client.render;
 
 import com.thechesspeadoor.client.render.entity.BishopRenderer;
+import com.thechesspeadoor.client.render.entity.BlackSentinelRenderer;
+import com.thechesspeadoor.client.render.entity.CheckerBoarRenderer;
+import com.thechesspeadoor.client.render.entity.CheckerWraithRenderer;
+import com.thechesspeadoor.client.render.entity.ChessCitizenRenderer;
+import com.thechesspeadoor.client.render.entity.EbonyHenRenderer;
+import com.thechesspeadoor.client.render.entity.RookGuardRenderer;
+import com.thechesspeadoor.client.render.entity.TrianHunterRenderer;
+import com.thechesspeadoor.client.render.entity.TrigonRenderer;
+import com.thechesspeadoor.client.render.entity.WhitePieceRenderer;
+import com.thechesspeadoor.client.render.model.BlackSentinelModel;
+import com.thechesspeadoor.client.render.model.CheckerBoarModel;
+import com.thechesspeadoor.client.render.model.CheckerWraithModel;
+import com.thechesspeadoor.client.render.model.ChessCitizenModel;
+import com.thechesspeadoor.client.render.model.EbonyHenModel;
+import com.thechesspeadoor.client.render.model.RookGuardModel;
+import com.thechesspeadoor.client.render.model.TrianHunterModel;
+import com.thechesspeadoor.client.render.model.TrigonModel;
 import com.thechesspeadoor.client.render.entity.ChessMonsterRenderer;
 import com.thechesspeadoor.client.render.entity.KingRenderer;
 import com.thechesspeadoor.client.render.entity.KnightRenderer;
@@ -78,6 +95,15 @@ public final class ModRendering {
         EntityModelLayerRegistry.registerModelLayer(ModModelLayers.CHESS_SPIDER, ChessSpiderModel::createBodyLayer);
         EntityModelLayerRegistry.registerModelLayer(ModModelLayers.PAWN_MINER, PawnMinerModel::createBodyLayer);
         EntityModelLayerRegistry.registerModelLayer(ModModelLayers.GOLDEN_ROOK, GoldenRookModel::createBodyLayer);
+        // v7
+        EntityModelLayerRegistry.registerModelLayer(ModModelLayers.BLACK_SENTINEL, BlackSentinelModel::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(ModModelLayers.CHECKER_WRAITH, CheckerWraithModel::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(ModModelLayers.TRIAN_HUNTER, TrianHunterModel::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(ModModelLayers.TRIGON, TrigonModel::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(ModModelLayers.CHECKER_BOAR, CheckerBoarModel::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(ModModelLayers.EBONY_HEN, EbonyHenModel::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(ModModelLayers.CHESS_CITIZEN, ChessCitizenModel::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(ModModelLayers.ROOK_GUARD, RookGuardModel::createBodyLayer);
 
         // entity renderers
         EntityRenderers.register(ModEntities.CHESS_MONSTER, ChessMonsterRenderer::new);
@@ -105,6 +131,21 @@ public final class ModRendering {
         EntityRenderers.register(ModEntities.GOLDEN_ROOK, GoldenRookRenderer::new);
         // v5
         EntityRenderers.register(ModEntities.GIANT_CHESS_MONSTER, GiantChessMonsterRenderer::new);
+        // v7 (ARCHITECTURE.md §42-§48)
+        EntityRenderers.register(ModEntities.BLACK_SENTINEL, BlackSentinelRenderer::new);
+        EntityRenderers.register(ModEntities.CHECKER_WRAITH, CheckerWraithRenderer::new);
+        EntityRenderers.register(ModEntities.TRIAN_HUNTER, TrianHunterRenderer::new);
+        EntityRenderers.register(ModEntities.TRIGON, TrigonRenderer::new);
+        EntityRenderers.register(ModEntities.CHECKER_BOAR, CheckerBoarRenderer::new);
+        EntityRenderers.register(ModEntities.EBONY_HEN, EbonyHenRenderer::new);
+        EntityRenderers.register(ModEntities.CHESS_CITIZEN, ChessCitizenRenderer::new);
+        EntityRenderers.register(ModEntities.ROOK_GUARD, RookGuardRenderer::new);
+        EntityRenderers.register(ModEntities.WHITE_PAWN, ctx -> WhitePieceRenderer.create(ctx, "pawn"));
+        EntityRenderers.register(ModEntities.WHITE_KNIGHT, ctx -> WhitePieceRenderer.create(ctx, "knight"));
+        EntityRenderers.register(ModEntities.WHITE_BISHOP, ctx -> WhitePieceRenderer.create(ctx, "bishop"));
+        EntityRenderers.register(ModEntities.WHITE_ROOK, ctx -> WhitePieceRenderer.create(ctx, "rook"));
+        EntityRenderers.register(ModEntities.WHITE_QUEEN, ctx -> WhitePieceRenderer.create(ctx, "queen"));
+        EntityRenderers.register(ModEntities.WHITE_KING, ctx -> WhitePieceRenderer.create(ctx, "king"));
 
         // block entity renderers
         BlockEntityRenderers.register(ModBlocks.CHESS_STATUE_BLOCK_ENTITY, ChessStatueRenderer::new);
@@ -147,6 +188,11 @@ public final class ModRendering {
             blockLayer(wood + "_door", ChunkSectionLayer.CUTOUT);
             blockLayer(wood + "_trapdoor", ChunkSectionLayer.CUTOUT);
         }
+
+        // v7: berry bush and lantern are cut out; the altar's emissive triangle overlay is cut out
+        blockLayer("chess_berry_bush", ChunkSectionLayer.CUTOUT);
+        blockLayer("trian_lantern", ChunkSectionLayer.CUTOUT);
+        blockLayer("trian_altar", ChunkSectionLayer.CUTOUT);
 
         // HUD
         HorrorOverlay.register();

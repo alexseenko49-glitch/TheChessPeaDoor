@@ -3,6 +3,7 @@ package com.thechesspeadoor.client.render.state;
 import com.thechesspeadoor.entity.piece.PieceAction;
 import com.thechesspeadoor.entity.piece.PieceKind;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 
 /** Common per-frame snapshot of a living chess piece. Piece-specific states extend this. */
 public class ChessPieceRenderState extends LivingEntityRenderState {
@@ -28,4 +29,12 @@ public class ChessPieceRenderState extends LivingEntityRenderState {
     public float eyeGlow = 0.9F;
     /** Brightness of the emissive inlay glow (0..1): telegraphs wind-ups, commands, promotion. */
     public float inlayGlow;
+
+    // ---- v7 white pieces (unused by the black pieces)
+    /** Tamed white piece: gold collar/crest texture variant. */
+    public boolean tamed;
+    /** The main-hand item (pickaxe / sword) a tamed white piece was given; empty otherwise. */
+    public final ItemStackRenderState heldItem = new ItemStackRenderState();
+    /** Vanilla melee swing progress 0..1 (swings the held item). */
+    public float attackTime;
 }
