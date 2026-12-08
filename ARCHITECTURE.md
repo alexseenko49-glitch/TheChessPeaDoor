@@ -931,3 +931,34 @@ health still eat (small "happy" bounce), max once per 2 s.
 
 ## 58. Sounds v8 (Lead)
 Every id in the `ModSounds` v8 block.
+
+---
+
+# v9 — Room Divider, Intelligence levels, Countries (the biggest update)
+
+Ownership as §1. Code Agent owns all new Java under `src/main/**`, lang, data, `client/{network,screen,sound}`, and adds new enum constants (append-only) and new ModSounds/ModEntities/ModItems registrations itself. Texture Agent owns `client/render/**` and all assets (textures, models, items, blockstates, GUI). **Commit after every phase** (the session may be cut off at any time). Ids below are the contract.
+
+## §59 Room Divider (`thechesspeadoor:room_divider` item)
+- White King menu gets a «Комнаты» page: list of army members (kind + short id); clicking one writes `thechesspeadoor:room_target` data component (entity UUID + display name) into the Room Divider held in the main hand (if none held: message).
+- Using the item: 1st click on a block = corner A, 2nd = corner B → box stored on the piece (`room` BoundingBox in ArmyData); piece then idles/sleeps inside its room when ordered GUARD/STAY at base. Shift+use clears. Particles outline the box while held.
+- Pieces can open doors (all levels): GroundPathNavigation canOpenDoors + OpenDoorGoal(closeDoor=true).
+- Texture: item `room_divider` (white measuring-rod with gold ends), variant model `room_divider_bound` via `minecraft:has_component` on `thechesspeadoor:room_target`.
+
+## §60 Intelligence (per piece, level 1..5, default 1 = v8 behaviour)
+- Stored on WhitePieceEntity (`Intellect` int, synced `DATA_INTELLECT`). White King menu «Интеллект» page: select a member, button «Прокачать»; cost taken from player inventory: L2 = 16 iron + 8 books, L3 = 8 gold + 4 diamonds + 16 books, L4 = 8 diamonds + 4 emeralds blocks + 1 enchanting table, L5 = 2 netherite ingots + 1 nether star. Show cost; disabled if missing.
+- Any level: player can give items into the piece bag (Shift+RMB with an item that is not tool/armour/food → into bag).
+- **L2:** golem tactic (take 3 dirt/blocks (prefer from village houses), hit golem, retreat, pillar 3 up, fight from top); MINE: scans ±4 incl. up/down/diagonals for ores and digs them; covers lava next to it with cobble/dirt; steps away from falling gravel/sand and breaks it if buried; bridges 1-block gaps slowly (place block in front) and jumps up 1-block steps.
+- **L3:** +25% max HP; smelts ore in a furnace (finds or places one); keeps resources for own "desires" (hidden: random goal like `armor`, `netherite`, `sword`, `house` — not shown to player); chops a tree before mining to craft a crafting table, places it, breaks it after; shared memory between army pieces (claimed mine lanes / ore spots so two pieces never dig the same spot); sleep at night (SLEEP action, lies down, cute closed-eye animation `PieceAction.SLEEP`), wakes when player RMB or hurt.
+- **L4:** enchants own armour/weapon (needs enchanting table nearby + lapis + XP points it collects from ores); builds simple redstone mechanisms (auto door with pressure plates at base); goes to the Nether (portal must exist) to mine ancient debris → netherite gear for itself or player; tool switching: shovel for dirt/sand/gravel, pickaxe for stone/ores, hoe makes farmland + plants seeds near water, sword to fight, axe for logs and a jump-attack; builds a «Дом переговоров» (negotiation hall) next to a Black castle and holds negotiations (scripted scene, random outcome: peace for N days / tribute / war), player only watches; mimics the owner's movement pattern (records last 200 player steps, replays the "style": sprint/jump/sneak) to surprise; White Knight gets an L-jump (leaps 2+1 blocks).
+- **L5:** builds a whole city on command (button «Построить город» in King menu, area cleared, houses, smithy, farm, guards), spawns ChessCitizen residents; city upgrades in King menu (better houses, smithy → forge, more farms, more guards); automatic raids on villages/castles on their own (once per in-game day max) and capture black pieces as prisoners (`prisoner` tag, follow army, kept in city jail).
+
+## §61 Bugs / extras
+- Houses must never be built outside the castle territory box (findHouseSite: site must be inside `rebuildBox`/territory box when the base is a captured castle).
+- «Расширить замок»: Base menu button, costs ivory bricks; extends the castle territory box by 8 blocks each side and builds an outer wall ring.
+
+## §62 Countries
+- Every territory owner is a «страна»: White (player), Black castles, outposts, villages each get a flag/banner block (`thechesspeadoor:country_flag` block, colour by owner) placed at structure centre on generation/capture.
+- King menu «Карта» page: top-down map (128×128 px, sampled via MapColor around the king, radius 512) with white markers for own territories and black/grey markers for others; legend.
+
+## §63 Assets (Texture Agent)
+- Item `room_divider` (+ bound variant), `country_flag` block (white/black/grey variants via blockstate `owner`), GUI `textures/gui/king_pages.png` (256×200: tabs «Армия/Комнаты/Интеллект/Карта/Город» at top y=4 h=14, list area (12,24,110,150), detail area (130,24,114,150), buttons row y=178), intellect level icons `textures/gui/intellect_1..5.png` (16×16), SLEEP pose + closed-eye texture overlay for white pieces, prisoner shackles layer for black pieces, negotiation hall can use vanilla blocks. Render `PieceAction.SLEEP` (lying, eyes closed, slow breathing), knight L-jump pose.
