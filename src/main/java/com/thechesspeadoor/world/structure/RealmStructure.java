@@ -166,6 +166,10 @@ public class RealmStructure extends Structure {
             this.seed = seed;
         }
 
+        public BlockPos origin() { return origin; }
+
+        public RealmStructures.Kind kind() { return kind; }
+
         public Piece(CompoundTag tag) {
             super(PIECE, tag);
             RealmStructures.Kind k = RealmStructures.Kind.byId(tag.getStringOr("Kind", "black_outpost"));
