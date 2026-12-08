@@ -846,7 +846,7 @@ block entity stores the owner UUID); sound `mine_flag.place`. One flag per owner
 one, which drops). **Miners of that owner's army (§47 MINE) dig at the flag**: they enter there and drive their
 staircase/tunnels **in the flag's facing direction** (fan out ±1 tunnel apart), deliver as before. Without a flag the
 v7 behaviour stays. The army menu shows the flag position ("Шахта: x y z" or "Шахта: не указана — поставьте Флаг
-шахты"). Recipe: stick + white wool + iron pickaxe? → no: 3 sticks + 1 white wool + 1 iron ingot (shaped like a flag).
+шахты"). Recipe: 3 sticks + 1 white wool + 1 iron ingot (shaped like a flag).
 
 ## 51. Bases with the Black Crown (Code: logic + `BaseCommandScreen`; Texture: GUI art)
 `black_crown` (v7 trophy) gets a data component `crown_castle` (dimension + castle bounding box/center) set when it
