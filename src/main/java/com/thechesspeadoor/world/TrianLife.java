@@ -86,6 +86,14 @@ public final class TrianLife {
 
     static void onPhaseChange(ServerLevel level, @Nullable RealmClock.Phase before, RealmClock.Phase now) {
         if (before == RealmClock.Phase.TRIAN && now != RealmClock.Phase.TRIAN) {
+            // Creatures in loaded but non-ticking chunks would otherwise linger until they tick again.
+            java.util.List<Entity> leftovers = new java.util.ArrayList<>();
+            for (Entity e : level.getAllEntities()) {
+                if ((e instanceof TrigonEntity || e instanceof TrianHunterEntity) && !level.isPositionEntityTicking(e.blockPosition())) {
+                    leftovers.add(e);
+                }
+            }
+            for (Entity e : leftovers) e.discard();
             for (ServerPlayer p : level.players()) {
                 boolean near = !level.getEntitiesOfClass(Entity.class, p.getBoundingBox().inflate(48.0),
                         e -> e instanceof TrigonEntity || e instanceof TrianHunterEntity).isEmpty();
