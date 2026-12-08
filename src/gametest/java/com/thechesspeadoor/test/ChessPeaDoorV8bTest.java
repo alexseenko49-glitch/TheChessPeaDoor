@@ -39,6 +39,7 @@ import java.util.List;
 public class ChessPeaDoorV8bTest implements FabricClientGameTest {
     static final Logger LOG = LoggerFactory.getLogger("ChessPeaDoorV8b");
     final List<String> failures = new ArrayList<>();
+    static final boolean QUICK = false;
 
     void check(boolean ok, String what) {
         LOG.info("[RESULT] {} : {}", ok ? "PASS" : "FAIL", what);
@@ -136,12 +137,12 @@ public class ChessPeaDoorV8bTest implements FabricClientGameTest {
 
             int ivory0 = server.computeOnServer(s -> countIvory(s, castle1, 30));
             BlockPos chest = castle1.south(2);
-            server.runCommand("setblock " + chest.getX() + " " + chest.getY() + " " + chest.getZ() + " chest");
+            server.runCommand("execute at @p run setblock " + chest.getX() + " " + chest.getY() + " " + chest.getZ() + " chest");
             for (int i = 0; i < 27; i++)
-                server.runCommand("item replace block " + chest.getX() + " " + chest.getY() + " " + chest.getZ() + " container." + i + " with thechesspeadoor:ivory_bricks 64");
+                server.runCommand("execute at @p run item replace block " + chest.getX() + " " + chest.getY() + " " + chest.getZ() + " container." + i + " with thechesspeadoor:ivory_bricks 64");
             server.runCommand("execute as @p at @p run chesspeadoor base rebuild");
             int ivory = ivory0;
-            for (int i = 0; i < 12; i++) {
+            for (int i = 0; i < (QUICK ? 3 : 12); i++) {
                 context.waitTicks(200);
                 ivory = server.computeOnServer(s -> countIvory(s, castle1, 30));
                 LOG.info("[RESULT] rebuild t={}s ivory blocks {} -> {}", (i + 1) * 10, ivory0, ivory);
@@ -152,6 +153,7 @@ public class ChessPeaDoorV8bTest implements FabricClientGameTest {
             sp.getClientWorld().waitForChunksRender();
             context.takeScreenshot("v8b_02_castle_rebuilt");
             server.runCommand("execute as @p at @p run chesspeadoor base stop");
+            if (QUICK) return;
 
             // ================= B: capture a second castle (+ path breaking during the march)
             surface(server, context, origin.getX() + 400.5, origin.getZ() + 0.5, 0, 0);
@@ -159,12 +161,11 @@ public class ChessPeaDoorV8bTest implements FabricClientGameTest {
             context.waitTicks(60);
             BlockPos castle2 = server.computeOnServer(s -> castleKing(s, player(s).blockPosition()).blockPosition());
             surface(server, context, castle2.getX() - 60.5, castle2.getZ() + 0.5, -90, 0);
-            server.runCommand("execute as @p at @p run chesspeadoor army follow");
-            server.runOnServer(s -> {
-                WhiteKingEntity k = whiteKing(s);
-                for (WhitePieceEntity w : lvl(s).getEntitiesOfClass(WhitePieceEntity.class, new AABB(k.blockPosition()).inflate(60)))
-                    w.teleportNear(player(s).blockPosition(), true);
-            });
+            // a fresh army here (the first one stays at castle 1, far away and unloaded)
+            for (String t : new String[]{"white_king", "white_pawn", "white_knight", "white_bishop", "white_rook", "white_queen"})
+                server.runCommand("kill @e[type=thechesspeadoor:" + t + "]");
+            context.waitTicks(10);
+            server.runCommand("execute as @p at @p run chesspeadoor army spawn");
             context.waitTicks(40);
             armUp(server);
             server.runCommand("execute as @p at @p run chesspeadoor army guard");
