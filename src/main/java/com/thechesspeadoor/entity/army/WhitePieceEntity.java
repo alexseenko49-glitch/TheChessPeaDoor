@@ -399,7 +399,13 @@ public class WhitePieceEntity extends TamableAnimal {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(1, new SitWhenOrderedToGoal(this));
+        this.goalSelector.addGoal(1, new SitWhenOrderedToGoal(this) {
+            @Override
+            public boolean canUse() { return !crafter.active() && !depositPending && super.canUse(); }
+
+            @Override
+            public boolean canContinueToUse() { return !crafter.active() && !depositPending && super.canContinueToUse(); }
+        });
         this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.2, true) {
             @Override
             public boolean canUse() { return specialTicks == 0 && super.canUse(); }
@@ -783,8 +789,9 @@ public class WhitePieceEntity extends TamableAnimal {
 
         @Override
         public boolean canUse() {
-            if (!isTame() || isOrderedToSit() || isPassenger()) return false;
+            if (!isTame() || isPassenger()) return false;
             if (crafter.active() || depositPending) return true;
+            if (isOrderedToSit()) return false;
             return switch (effectiveOrder()) {
                 case GUARD -> base != null && base.distToCenterSqr(position()) > (baseRadius - 2) * (baseRadius - 2);
                 case GARRISON -> garrisonBox != null && !garrisonBox.inflatedBy(-2).isInside(new BlockPos(getBlockX(), garrisonBox.getCenter().getY(), getBlockZ()));
@@ -797,10 +804,17 @@ public class WhitePieceEntity extends TamableAnimal {
         public boolean canContinueToUse() { return canUse(); }
 
         @Override
-        public void start() { recalc = 0; }
+        public void start() {
+            recalc = 0;
+            // a sitting (STAY) piece still stands up to deliver its loot or to craft, then sits back down
+            if (isOrderedToSit()) { setOrderedToSit(false); setInSittingPose(false); }
+        }
 
         @Override
-        public void stop() { getNavigation().stop(); }
+        public void stop() {
+            getNavigation().stop();
+            if (getOrder() == ArmyOrder.STAY) { setOrderedToSit(true); setInSittingPose(true); }
+        }
 
         @Override
         public boolean requiresUpdateEveryTick() { return true; }
