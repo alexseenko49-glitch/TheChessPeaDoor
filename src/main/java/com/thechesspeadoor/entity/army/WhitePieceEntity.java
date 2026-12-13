@@ -72,6 +72,10 @@ public class WhitePieceEntity extends TamableAnimal {
             SynchedEntityData.defineId(WhitePieceEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DATA_ORDER =
             SynchedEntityData.defineId(WhitePieceEntity.class, EntityDataSerializers.BYTE);
+    /** v9 §60 intelligence level 1..5. RENDER CONTRACT: {@link #getIntellect()}. */
+    private static final EntityDataAccessor<Integer> DATA_INTELLECT =
+            SynchedEntityData.defineId(WhitePieceEntity.class, EntityDataSerializers.INT);
+    private static final net.minecraft.resources.Identifier HP_BONUS = com.thechesspeadoor.TheChessPeaDoor.id("intellect_health");
     /** Guard / base radius (blocks). */
     public static final int BASE_RADIUS = 24;
     public static final int BAG_SIZE = 9;
@@ -114,6 +118,11 @@ public class WhitePieceEntity extends TamableAnimal {
         super(type, level);
         this.kind = kind;
         for (EquipmentSlot slot : EquipmentSlot.values()) setDropChance(slot, 2.0F);
+        // v9 §59: every white piece can open (and close behind itself) wooden doors
+        if (getNavigation() instanceof net.minecraft.world.entity.ai.navigation.GroundPathNavigation nav) {
+            nav.setCanOpenDoors(true);
+            nav.getNodeEvaluator().setCanPassDoors(true);
+        }
     }
 
     public static AttributeSupplier.Builder createAttributes(PieceKind kind) {
@@ -132,6 +141,45 @@ public class WhitePieceEntity extends TamableAnimal {
         super.defineSynchedData(builder);
         builder.define(DATA_ACTION, (byte) PieceAction.IDLE.ordinal());
         builder.define(DATA_ORDER, (byte) ArmyOrder.FOLLOW.ordinal());
+        builder.define(DATA_INTELLECT, Intellect.MIN);
+    }
+
+    // ------------------------------------------------------------------ v9 intellect (§60)
+
+    public int getIntellect() { return this.entityData.get(DATA_INTELLECT); }
+
+    /** v9 L3: asleep at night (action SLEEP). */
+    public boolean isPieceSleeping() { return getAction() == PieceAction.SLEEP; }
+
+    public void setIntellect(int level) {
+        int l = Math.max(Intellect.MIN, Math.min(Intellect.MAX, level));
+        this.entityData.set(DATA_INTELLECT, l);
+        var hp = getAttribute(Attributes.MAX_HEALTH);
+        if (hp != null) {
+            if (l >= 3) {
+                hp.addOrReplacePermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(HP_BONUS, 0.25,
+                        net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+            } else {
+                hp.removeModifier(HP_BONUS);
+            }
+            if (getHealth() > getMaxHealth()) setHealth(getMaxHealth());
+        }
+    }
+
+    /** Short id shown in the King menu (last 4 hex digits of the UUID). */
+    public String shortId() {
+        String u = getUUID().toString();
+        return u.substring(u.length() - 4);
+    }
+
+    /** v9: items given by hand into the bag (Shift+RMB): anything that is not a tool, weapon, armour or food. */
+    public static boolean isBaggable(ItemStack s) {
+        if (s.isEmpty()) return false;
+        if (s.is(ItemTags.PICKAXES) || s.is(ItemTags.SWORDS) || s.is(ItemTags.AXES) || s.is(ItemTags.SHOVELS) || s.is(ItemTags.HOES)) return false;
+        if (s.has(net.minecraft.core.component.DataComponents.FOOD)) return false;
+        var eq = s.get(net.minecraft.core.component.DataComponents.EQUIPPABLE);
+        if (eq != null && eq.slot().getType() == EquipmentSlot.Type.HUMANOID_ARMOR) return false;
+        return !s.is(ModItems.BLACK_CROWN);
     }
 
     @Override
@@ -399,6 +447,7 @@ public class WhitePieceEntity extends TamableAnimal {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(4, new net.minecraft.world.entity.ai.goal.OpenDoorGoal(this, true));
         this.goalSelector.addGoal(1, new SitWhenOrderedToGoal(this) {
             @Override
             public boolean canUse() { return !crafter.active() && !depositPending && super.canUse(); }
@@ -628,6 +677,21 @@ public class WhitePieceEntity extends TamableAnimal {
             if (BaseManager.crownOnKing(sp, king, stack)) setAction(PieceAction.COMMAND);
             return InteractionResult.SUCCESS_SERVER;
         }
+        if (player.isShiftKeyDown() && isBaggable(stack)) {
+            // v9: Shift+RMB with a plain item puts it into the piece's bag
+            ItemStack rest = bag.addItem(stack.copy());
+            int given = stack.getCount() - rest.getCount();
+            if (given <= 0) {
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("gui.thechesspeadoor.army.bag_full")
+                        .withStyle(net.minecraft.ChatFormatting.YELLOW), true);
+                return InteractionResult.SUCCESS_SERVER;
+            }
+            if (!player.getAbilities().instabuild) stack.shrink(given);
+            playSound(SoundEvents.ITEM_PICKUP, 0.6F, 0.8F);
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("gui.thechesspeadoor.army.bag_given", given,
+                    rest.isEmpty() ? stack.getHoverName() : rest.getHoverName()), true);
+            return InteractionResult.SUCCESS_SERVER;
+        }
         if (player.isShiftKeyDown() && stack.isEmpty()) {
             if (this instanceof WhiteKingEntity king && player instanceof ServerPlayer sp) {
                 setAction(PieceAction.COMMAND);
@@ -732,6 +796,7 @@ public class WhitePieceEntity extends TamableAnimal {
     protected void addAdditionalSaveData(ValueOutput out) {
         super.addAdditionalSaveData(out);
         out.putInt("Order", getOrder().ordinal());
+        out.putInt("Intellect", getIntellect());
         out.storeNullable("Base", BlockPos.CODEC, base);
         out.putInt("BaseRadius", baseRadius);
         out.putBoolean("DepositPending", depositPending);
@@ -750,6 +815,7 @@ public class WhitePieceEntity extends TamableAnimal {
         base = in.read("Base", BlockPos.CODEC).orElse(null);
         baseRadius = in.getIntOr("BaseRadius", BASE_RADIUS);
         this.entityData.set(DATA_ORDER, (byte) ArmyOrder.byId(in.getIntOr("Order", 0)).ordinal());
+        this.entityData.set(DATA_INTELLECT, Math.max(Intellect.MIN, Math.min(Intellect.MAX, in.getIntOr("Intellect", Intellect.MIN))));
         depositPending = in.getBooleanOr("DepositPending", false);
         in.list("Bag", ItemStack.CODEC).ifPresent(bag::fromItemList);
         miner.load(in);

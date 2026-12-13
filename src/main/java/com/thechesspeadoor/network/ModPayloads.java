@@ -538,7 +538,110 @@ public final class ModPayloads {
         }
     }
 
+    // ------------------------------------------------------------------ v9 King menu pages (§59–§62)
+
+    /**
+     * C2S: a click in the White King menu pages. {@code action}: {@link #OPEN_ARMY} (back to the army page),
+     * {@link #PAGE} (arg = page, opens it), {@link #ROOM_SELECT} / {@link #ROOM_CLEAR} (entity = the member),
+     * {@link #UPGRADE} (entity), {@link #CITY_BUILD}, {@link #CITY_UPGRADE} (arg = upgrade id), {@link #NEGOTIATE}.
+     */
+    public record KingAction(int kingId, int action, int entity, int arg) implements CustomPacketPayload {
+        public static final int OPEN_ARMY = 0, PAGE = 1, ROOM_SELECT = 2, UPGRADE = 3, CITY_BUILD = 4, CITY_UPGRADE = 5, NEGOTIATE = 6,
+                ROOM_CLEAR = 7;
+        public static final int PAGE_ARMY = 0, PAGE_ROOMS = 1, PAGE_INTELLECT = 2, PAGE_MAP = 3, PAGE_CITY = 4;
+        public static final Type<KingAction> TYPE = payloadType("king_action");
+        public static final StreamCodec<FriendlyByteBuf, KingAction> CODEC = CustomPacketPayload.codec(KingAction::write, KingAction::new);
+
+        private KingAction(FriendlyByteBuf buf) {
+            this(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt());
+        }
+
+        private void write(FriendlyByteBuf buf) {
+            buf.writeVarInt(kingId);
+            buf.writeVarInt(action);
+            buf.writeVarInt(entity);
+            buf.writeVarInt(arg);
+        }
+
+        @Override
+        public Type<KingAction> type() {
+            return TYPE;
+        }
+    }
+
+    /** One army member line of the King menu pages. */
+    public record MemberEntry(int entityId, int kind, String shortId, int intellect, boolean hasRoom, boolean canUpgrade, boolean sleeping) {
+        static MemberEntry read(FriendlyByteBuf buf) {
+            return new MemberEntry(buf.readVarInt(), buf.readVarInt(), buf.readUtf(16), buf.readVarInt(), buf.readBoolean(), buf.readBoolean(),
+                    buf.readBoolean());
+        }
+
+        void write(FriendlyByteBuf buf) {
+            buf.writeVarInt(entityId);
+            buf.writeVarInt(kind);
+            buf.writeUtf(shortId, 16);
+            buf.writeVarInt(intellect);
+            buf.writeBoolean(hasRoom);
+            buf.writeBoolean(canUpgrade);
+            buf.writeBoolean(sleeping);
+        }
+    }
+
+    /** A map marker: pixel (0..127) and type: 0 own territory, 1 black country, 2 grey (village), 3 the king, 4 own city. */
+    public record MapMarker(int x, int z, int type) {
+        static MapMarker read(FriendlyByteBuf buf) {
+            return new MapMarker(buf.readVarInt(), buf.readVarInt(), buf.readVarInt());
+        }
+
+        void write(FriendlyByteBuf buf) {
+            buf.writeVarInt(x);
+            buf.writeVarInt(z);
+            buf.writeVarInt(type);
+        }
+    }
+
+    /**
+     * S2C: data of a King menu page ({@code open} = open/replace the screen). {@code map} = 128×128 packed MapColor ids
+     * (only for the map page, else empty), {@code mapScale} = blocks per pixel. City: {@code cityState} 0 none / 1 building
+     * / 2 built, {@code cityProgress} %, {@code upgrades} (houses, forge, farms, guards), {@code best} = highest
+     * intellect in the army, {@code note} = a translation key or "".
+     */
+    public record KingPage(int kingId, int page, boolean open, List<MemberEntry> members, byte[] map, int mapScale, List<MapMarker> markers,
+                           int cityState, int cityProgress, int[] upgrades, int best, int peaceDays, String note) implements CustomPacketPayload {
+        public static final Type<KingPage> TYPE = payloadType("king_page");
+        public static final StreamCodec<FriendlyByteBuf, KingPage> CODEC = CustomPacketPayload.codec(KingPage::write, KingPage::new);
+
+        private KingPage(FriendlyByteBuf buf) {
+            this(buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), buf.readList(MemberEntry::read), buf.readByteArray(16384),
+                    buf.readVarInt(), buf.readList(MapMarker::read), buf.readVarInt(), buf.readVarInt(), buf.readVarIntArray(8),
+                    buf.readVarInt(), buf.readVarInt(), buf.readUtf(256));
+        }
+
+        private void write(FriendlyByteBuf buf) {
+            buf.writeVarInt(kingId);
+            buf.writeVarInt(page);
+            buf.writeBoolean(open);
+            buf.writeCollection(members, (b, m) -> m.write(b));
+            buf.writeByteArray(map);
+            buf.writeVarInt(mapScale);
+            buf.writeCollection(markers, (b, m) -> m.write(b));
+            buf.writeVarInt(cityState);
+            buf.writeVarInt(cityProgress);
+            buf.writeVarIntArray(upgrades);
+            buf.writeVarInt(best);
+            buf.writeVarInt(peaceDays);
+            buf.writeUtf(note, 256);
+        }
+
+        @Override
+        public Type<KingPage> type() {
+            return TYPE;
+        }
+    }
+
     public static void register() {
+        PayloadTypeRegistry.playC2S().register(KingAction.TYPE, KingAction.CODEC);
+        PayloadTypeRegistry.playS2C().register(KingPage.TYPE, KingPage.CODEC);
         PayloadTypeRegistry.playS2C().register(BaseStatus.TYPE, BaseStatus.CODEC);
         PayloadTypeRegistry.playC2S().register(BaseCommand.TYPE, BaseCommand.CODEC);
         PayloadTypeRegistry.playS2C().register(ArmyStatus.TYPE, ArmyStatus.CODEC);
