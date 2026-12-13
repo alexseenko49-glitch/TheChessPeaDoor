@@ -98,6 +98,20 @@ public final class Territories extends SavedData {
         return t;
     }
 
+    /** v9 §61: replaces the box of territory {@code id} (castle extension). */
+    @Nullable
+    public Territory resize(int id, BoundingBox box) {
+        for (int i = 0; i < list.size(); i++) {
+            Territory t = list.get(i);
+            if (t.id() != id) continue;
+            Territory n = new Territory(t.id(), t.owner(), t.kind(), t.dimension(), box, t.banner());
+            list.set(i, n);
+            setDirty();
+            return n;
+        }
+        return null;
+    }
+
     public boolean remove(int id) {
         boolean r = list.removeIf(t -> t.id() == id);
         if (r) setDirty();

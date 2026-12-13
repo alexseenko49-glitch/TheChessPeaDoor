@@ -233,8 +233,39 @@ public class WhitePieceEntity extends TamableAnimal {
 
     public int getBaseRadius() { return baseRadius; }
 
+    // ------------------------------------------------------------------ v9 room (§59)
+    @Nullable
+    private net.minecraft.world.level.levelgen.structure.BoundingBox room;
+    private boolean roomLoaded;
+
+    /** Reloads this piece's room from {@link ArmyData} (server side). */
+    public void refreshRoom() {
+        roomLoaded = true;
+        if (!(level() instanceof ServerLevel sl)) return;
+        ArmyData.Room r = ArmyData.get(sl.getServer()).room(getUUID());
+        room = r != null && r.dimension() == sl.dimension() ? r.box() : null;
+        updateHome();
+    }
+
+    @Nullable
+    public net.minecraft.world.level.levelgen.structure.BoundingBox getRoom() { return room; }
+
+    /** Guarding / staying with a room nearby: the piece keeps to its room. */
+    public boolean roomMode() {
+        if (room == null || !isTame()) return false;
+        ArmyOrder o = getOrder();
+        return (o == ArmyOrder.GUARD || o == ArmyOrder.STAY) && room.getCenter().distToCenterSqr(position()) < 128 * 128;
+    }
+
+    public boolean inRoom() { return room != null && room.inflatedBy(0).isInside(blockPosition()); }
+
     private void updateHome() {
         ArmyOrder o = effectiveOrder();
+        if (roomMode()) {
+            setHomeTo(new BlockPos(room.getCenter().getX(), room.minY(), room.getCenter().getZ()),
+                    Math.max(1, Math.min(room.getXSpan(), room.getZSpan()) / 2));
+            return;
+        }
         if (o == ArmyOrder.GARRISON && garrisonBox != null) {
             setHomeTo(garrisonBox.getCenter(), Math.max(8, Math.max(garrisonBox.getXSpan(), garrisonBox.getZSpan()) / 2));
         } else if (base != null && (o == ArmyOrder.GUARD || o == ArmyOrder.BUILD)) setHomeTo(base, baseRadius + (o == ArmyOrder.BUILD ? 8 : 0));
@@ -450,7 +481,7 @@ public class WhitePieceEntity extends TamableAnimal {
         this.goalSelector.addGoal(4, new net.minecraft.world.entity.ai.goal.OpenDoorGoal(this, true));
         this.goalSelector.addGoal(1, new SitWhenOrderedToGoal(this) {
             @Override
-            public boolean canUse() { return !crafter.active() && !depositPending && super.canUse(); }
+            public boolean canUse() { return !crafter.active() && !depositPending && (!roomMode() || inRoom()) && super.canUse(); }
 
             @Override
             public boolean canContinueToUse() { return !crafter.active() && !depositPending && super.canContinueToUse(); }
@@ -517,6 +548,7 @@ public class WhitePieceEntity extends TamableAnimal {
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
         if (specialCooldown > 0) specialCooldown--;
+        if (!roomLoaded || tickCount % 100 == 3) refreshRoom();
         if (garrisonId != 0 && tickCount % 200 == 17 && Territories.get(level.getServer()).byId(garrisonId) == null) clearGarrison();
         LivingEntity target = getTarget();
         if (target != null && isTame() && isOwnedBy(target)) { setTarget(null); target = null; }
@@ -878,6 +910,7 @@ public class WhitePieceEntity extends TamableAnimal {
         public boolean canUse() {
             if (!isTame() || isPassenger()) return false;
             if (crafter.active() || depositPending) return true;
+            if (roomMode()) return !inRoom();
             if (isOrderedToSit()) return false;
             return switch (effectiveOrder()) {
                 case GUARD -> base != null && base.distToCenterSqr(position()) > (baseRadius - 2) * (baseRadius - 2);
@@ -948,6 +981,12 @@ public class WhitePieceEntity extends TamableAnimal {
                     moveTo(dest, 1.0);
                     if (position().distanceToSqr(Vec3.atBottomCenterOf(dest)) > 96 * 96) teleportNear(dest, true);
                 }
+                return;
+            }
+            if (roomMode() && !inRoom()) {
+                BlockPos to = new BlockPos(room.getCenter().getX(), room.minY(), room.getCenter().getZ());
+                moveTo(to, 1.0);
+                if (position().distanceToSqr(Vec3.atBottomCenterOf(to)) > 48 * 48 && level.isLoaded(to)) teleportNear(to, false);
                 return;
             }
             switch (effectiveOrder()) {

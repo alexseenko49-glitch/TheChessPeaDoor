@@ -469,7 +469,7 @@ public final class ModPayloads {
 
     /** C2S: a button of the Black Crown's Base Command screen for the spot {@code pos}. */
     public record BaseCommand(BlockPos pos, int action, int count) implements CustomPacketPayload {
-        public static final int REFRESH = -1, CLAIM = 0, REBUILD = 1, HOUSE = 2, STOP = 3;
+        public static final int REFRESH = -1, CLAIM = 0, REBUILD = 1, HOUSE = 2, STOP = 3, EXTEND = 4;
         public static final Type<BaseCommand> TYPE = payloadType("base_command");
         public static final StreamCodec<FriendlyByteBuf, BaseCommand> CODEC = CustomPacketPayload.codec(BaseCommand::write, BaseCommand::new);
 

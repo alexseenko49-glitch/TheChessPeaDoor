@@ -36,6 +36,7 @@ public final class BaseManager {
     public static void init() {
         ServerPlayNetworking.registerGlobalReceiver(ModPayloads.BaseCommand.TYPE, (payload, ctx) -> onCommand(ctx.player(), payload));
         BaseBuilder.init();
+        CastleWall.init();
     }
 
     private static void onCommand(ServerPlayer player, ModPayloads.BaseCommand msg) {
@@ -46,6 +47,7 @@ public final class BaseManager {
                 case ModPayloads.BaseCommand.REBUILD -> rebuild(player);
                 case ModPayloads.BaseCommand.HOUSE -> house(player, msg.count());
                 case ModPayloads.BaseCommand.STOP -> stop(player);
+                case ModPayloads.BaseCommand.EXTEND -> extend(player);
                 default -> null;
             };
             if (result != null) player.displayClientMessage(Component.translatable(result).withStyle(ChatFormatting.GOLD), true);
@@ -172,6 +174,42 @@ public final class BaseManager {
         ArmyData.get(level.getServer()).setDirty();
         orderBuild(level, king, b);
         return "gui.thechesspeadoor.base.msg.house";
+    }
+
+    /** v9 §61 cost of «Расширить замок» in ivory bricks. */
+    public static final int EXTEND_COST = 64;
+
+    /** v9 §61 «Расширить замок»: +8 blocks on every side of the castle territory and an outer wall ring. */
+    public static String extend(ServerPlayer player) {
+        ServerLevel level = player.level();
+        WhiteKingEntity king = king(player);
+        if (king == null) return "gui.thechesspeadoor.base.msg.no_king";
+        BaseBuild b = BaseBuilder.build(level, player.getUUID());
+        if (b == null) return "gui.thechesspeadoor.base.msg.no_base";
+        Territories.Territory terr = TerritoryManager.ownedAt(level, player.getUUID(), b.base);
+        if (terr == null || terr.kind() == Territories.Kind.VILLAGE) return "gui.thechesspeadoor.base.msg.not_castle";
+        if (b.wallBox != null) return "gui.thechesspeadoor.base.msg.extend_busy";
+        net.minecraft.world.item.Item bricks = com.thechesspeadoor.registry.ModBlocks.IVORY_BRICKS.asItem();
+        if (!player.getAbilities().instabuild) {
+            if (Intellect.count(player, bricks) < EXTEND_COST) return "gui.thechesspeadoor.base.msg.extend_cost";
+            int left = EXTEND_COST;
+            for (ItemStack s : player.getInventory().getNonEquipmentItems()) {
+                if (left <= 0) break;
+                if (!s.is(bricks)) continue;
+                int take = Math.min(left, s.getCount());
+                s.shrink(take);
+                left -= take;
+            }
+        }
+        BoundingBox old = terr.box();
+        BoundingBox box = new BoundingBox(old.minX() - 8, old.minY(), old.minZ() - 8, old.maxX() + 8, old.maxY(), old.maxZ() + 8);
+        Territories.get(level.getServer()).resize(terr.id(), box);
+        if (b.rebuildBox != null) b.rebuildBox = box;
+        b.wallBox = box;
+        b.wallProgress = 0;
+        ArmyData.get(level.getServer()).setDirty();
+        level.playSound(null, king.getX(), king.getY(), king.getZ(), ModSounds.ARMY_COMMAND, SoundSource.NEUTRAL, 1.0F, 1.0F);
+        return "gui.thechesspeadoor.base.msg.extend";
     }
 
     /** Stops the building (the house under construction is finished). */

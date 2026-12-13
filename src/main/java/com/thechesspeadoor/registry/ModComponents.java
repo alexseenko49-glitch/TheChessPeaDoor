@@ -79,6 +79,28 @@ public final class ModComponents {
             TheChessPeaDoor.id("crown_castle"),
             DataComponentType.<CrownCastle>builder().persistent(CrownCastle.CODEC).networkSynchronized(CrownCastle.STREAM_CODEC).build());
 
+    /** v9 §59: the army member a {@code room_divider} marks a room for. CONTRACT id {@code thechesspeadoor:room_target}. */
+    public record RoomTarget(java.util.UUID entity, String name) {
+        public static final Codec<RoomTarget> CODEC = RecordCodecBuilder.create(i -> i.group(
+                net.minecraft.core.UUIDUtil.CODEC.fieldOf("entity").forGetter(RoomTarget::entity),
+                Codec.STRING.fieldOf("name").forGetter(RoomTarget::name)
+        ).apply(i, RoomTarget::new));
+        public static final StreamCodec<ByteBuf, RoomTarget> STREAM_CODEC = StreamCodec.composite(
+                net.minecraft.core.UUIDUtil.STREAM_CODEC, RoomTarget::entity,
+                ByteBufCodecs.STRING_UTF8, RoomTarget::name,
+                RoomTarget::new);
+    }
+
+    public static final DataComponentType<RoomTarget> ROOM_TARGET = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+            TheChessPeaDoor.id("room_target"),
+            DataComponentType.<RoomTarget>builder().persistent(RoomTarget.CODEC).networkSynchronized(RoomTarget.STREAM_CODEC).build());
+
+    /** v9 §59: corner A of the room being marked with a {@code room_divider}. */
+    public static final DataComponentType<net.minecraft.core.BlockPos> ROOM_CORNER = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+            TheChessPeaDoor.id("room_corner"),
+            DataComponentType.<net.minecraft.core.BlockPos>builder().persistent(net.minecraft.core.BlockPos.CODEC)
+                    .networkSynchronized(net.minecraft.core.BlockPos.STREAM_CODEC).build());
+
     private ModComponents() {}
 
     public static void init() {}

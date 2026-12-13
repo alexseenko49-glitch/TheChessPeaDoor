@@ -811,5 +811,12 @@
   "gui.thechesspeadoor.negotiation.peace_result": "[Чёрный Король] Что ж, мир. На %s дн.",
   "gui.thechesspeadoor.negotiation.tribute_result": "[Чёрный Король] Возьмите дань и уходите.",
   "gui.thechesspeadoor.negotiation.war_result": "[Чёрный Король] ВОЙНА! Стража, взять их!",
-  "commands.thechesspeadoor.army.intellect": "У %s теперь интеллект %s"
+  "commands.thechesspeadoor.army.intellect": "У %s теперь интеллект %s",
+  "item.thechesspeadoor.room_divider": "Разделитель комнат",
+  "gui.thechesspeadoor.base.button.extend": "Расширить замок (64 слоновых кирпича)",
+  "gui.thechesspeadoor.base.button.extend.tip": "+8 блоков с каждой стороны территории замка и новая внешняя стена с четырьмя воротами",
+  "gui.thechesspeadoor.base.msg.extend": "Замок растёт: армия строит внешнюю стену",
+  "gui.thechesspeadoor.base.msg.extend_cost": "Нужно 64 слоновых кирпича",
+  "gui.thechesspeadoor.base.msg.extend_busy": "Внешняя стена ещё строится",
+  "gui.thechesspeadoor.base.msg.extend_done": "Внешняя стена замка готова!"
 }

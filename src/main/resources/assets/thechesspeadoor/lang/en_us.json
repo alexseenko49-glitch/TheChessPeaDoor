@@ -811,5 +811,12 @@
   "gui.thechesspeadoor.negotiation.peace_result": "[Black King] Peace, then. For %s days.",
   "gui.thechesspeadoor.negotiation.tribute_result": "[Black King] Take this tribute and leave.",
   "gui.thechesspeadoor.negotiation.war_result": "[Black King] WAR! Guards, seize them!",
-  "commands.thechesspeadoor.army.intellect": "%s now has intellect level %s"
+  "commands.thechesspeadoor.army.intellect": "%s now has intellect level %s",
+  "item.thechesspeadoor.room_divider": "Room Divider",
+  "gui.thechesspeadoor.base.button.extend": "Extend the castle (64 ivory bricks)",
+  "gui.thechesspeadoor.base.button.extend.tip": "+8 blocks on every side of the castle territory and a new outer wall with four gates",
+  "gui.thechesspeadoor.base.msg.extend": "The castle grows: the army is building the outer wall",
+  "gui.thechesspeadoor.base.msg.extend_cost": "Need 64 ivory bricks",
+  "gui.thechesspeadoor.base.msg.extend_busy": "The outer wall is still being built",
+  "gui.thechesspeadoor.base.msg.extend_done": "The outer castle wall is finished!"
 }
