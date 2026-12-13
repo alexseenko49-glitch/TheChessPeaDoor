@@ -137,6 +137,8 @@ public final class PieceMiner {
         if (flag != null) {
             // §50: enter at the flag, tunnels fan out one block apart (lanes -1, 0, +1) in the flag's direction
             int lane = Math.floorMod(piece.getId(), 3) - 1;
+            // v9 L3 shared memory: every smart miner gets its own lane
+            if (piece.getIntellect() >= 3 && piece.ownerUUID() != null) lane = ArmyMemory.claimLane(piece.ownerUUID(), piece.getId(), level.getGameTime());
             Direction side = flag.facing().getClockWise();
             BlockPos start = flag.pos().relative(flag.facing()).relative(side, lane * 2);
             if (!level.isLoaded(start)) return;
@@ -177,6 +179,14 @@ public final class PieceMiner {
             walkTicks = 0;
             return;
         }
+        // v9 L2: ores within reach (±4, also up/down/diagonal) are dug first
+        if (piece.getIntellect() >= 2) {
+            BlockPos ore = oreTarget(level, base, tool);
+            if (ore != null) {
+                breakBlock(level, ore, level.getBlockState(ore), tool);
+                return;
+            }
+        }
         BlockPos next = cursor.relative(dir);
         boolean descend = cursor.getY() > BRANCH_Y;
         if (descend) next = next.below();
@@ -211,6 +221,40 @@ public final class PieceMiner {
         }
         if (++walkTicks > 30) { piece.snapTo(target.x, target.y, target.z, piece.getYRot(), piece.getXRot()); walkTicks = 0; return; }
         piece.getMoveControl().setWantedPosition(target.x, target.y, target.z, 0.8);
+    }
+
+    private int oreScan;
+    @Nullable
+    private BlockPos oreTarget;
+
+    /** v9 L2: the ore block being dug or a new one within reach; L3 respects the army's shared claims. */
+    @Nullable
+    private BlockPos oreTarget(ServerLevel level, BlockPos base, ItemStack tool) {
+        java.util.UUID owner = piece.ownerUUID();
+        boolean shared = piece.getIntellect() >= 3 && owner != null;
+        if (oreTarget != null) {
+            BlockState s = level.getBlockState(oreTarget);
+            if (s.is(ORES) && mayBreak(level, oreTarget, s, base, tool) && piece.getEyePosition().distanceToSqr(Vec3.atCenterOf(oreTarget)) < 30) {
+                return oreTarget;
+            }
+            if (shared) ArmyMemory.releaseOre(owner, oreTarget);
+            oreTarget = null;
+        }
+        if (--oreScan > 0) return null;
+        oreScan = 20;
+        BlockPos at = piece.blockPosition();
+        double best = Double.MAX_VALUE;
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-4, -4, -4), at.offset(4, 4, 4))) {
+            BlockState s = level.getBlockState(p);
+            if (!s.is(ORES)) continue;
+            double d = piece.getEyePosition().distanceToSqr(Vec3.atCenterOf(p));
+            if (d >= 30 || d >= best || !mayBreak(level, p, s, base, tool)) continue;
+            if (shared && ArmyMemory.oreClaimedByOther(owner, p, piece.getId(), level.getGameTime())) continue;
+            best = d;
+            oreTarget = p.immutable();
+        }
+        if (oreTarget != null && shared) ArmyMemory.claimOre(owner, oreTarget, piece.getId(), level.getGameTime());
+        return oreTarget;
     }
 
     private boolean bagFull() {
@@ -270,6 +314,7 @@ public final class PieceMiner {
         BlockEntity be = level.getBlockEntity(p);
         java.util.List<ItemStack> drops = Block.getDrops(s, level, p, be, piece, tool);
         boolean ore = s.is(ORES);
+        if (ore) piece.addOreXp(s); // v9 L4 enchanting points
         level.levelEvent(2001, p, Block.getId(s));
         level.removeBlock(p, false);
         clearBreak();

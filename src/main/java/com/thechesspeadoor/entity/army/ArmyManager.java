@@ -59,7 +59,7 @@ public final class ArmyManager {
 
     public static void init() {
         ServerPlayNetworking.registerGlobalReceiver(ModPayloads.ArmyCommand.TYPE, (payload, ctx) -> onCommand(ctx.player(), payload));
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> KINGS.clear());
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> { KINGS.clear(); ArmyMemory.clear(); });
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(PieceCrafter::tickVisuals);
         StructureEvents.onCastleKingDeath(dead -> {
             for (WeakReference<WhiteKingEntity> ref : KINGS.values()) {

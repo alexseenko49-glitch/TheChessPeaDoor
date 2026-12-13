@@ -104,6 +104,8 @@ public class WhitePieceEntity extends TamableAnimal {
     private ItemStack eatStack = ItemStack.EMPTY;
     private final PathBreaker pathBreaker = new PathBreaker(this);
     private final PieceCrafter crafter = new PieceCrafter(this);
+    /** v9 §60 L2+ behaviours. */
+    private final PieceSmarts smarts = new PieceSmarts(this);
     /** §54 delivery state. */
     private boolean deliveryAnnounced;
     private boolean noDeclineOffer;
@@ -422,6 +424,21 @@ public class WhitePieceEntity extends TamableAnimal {
 
     public PathBreaker pathBreaker() { return pathBreaker; }
 
+    public PieceSmarts smarts() { return smarts; }
+
+    /** v9 L4: experience points collected from mined ores (spent on enchanting). */
+    private int oreXp;
+
+    public int oreXp() { return oreXp; }
+
+    public void spendOreXp(int n) { oreXp = Math.max(0, oreXp - n); }
+
+    void addOreXp(BlockState ore) {
+        int xp = ore.is(net.minecraft.world.level.block.Blocks.DIAMOND_ORE) || ore.is(net.minecraft.world.level.block.Blocks.DEEPSLATE_DIAMOND_ORE)
+                || ore.is(net.minecraft.world.level.block.Blocks.EMERALD_ORE) ? 5 : ore.is(net.minecraft.tags.BlockTags.COAL_ORES) ? 1 : 3;
+        oreXp = Math.min(1000, oreXp + xp);
+    }
+
     /**
      * v8 §53 equip rules: a pickaxe given to a piece holding a sword goes to the off-hand; a sword given to a piece
      * holding a pickaxe becomes the main-hand item and the pickaxe moves to the off-hand. The replaced item is returned
@@ -488,7 +505,10 @@ public class WhitePieceEntity extends TamableAnimal {
         });
         this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.2, true) {
             @Override
-            public boolean canUse() { return specialTicks == 0 && super.canUse(); }
+            public boolean canUse() { return specialTicks == 0 && !smarts.golemActive() && super.canUse(); }
+
+            @Override
+            public boolean canContinueToUse() { return !smarts.golemActive() && super.canContinueToUse(); }
         });
         this.goalSelector.addGoal(3, new ArmyTaskGoal());
         this.goalSelector.addGoal(5, new FollowOwnerGoal(this, 1.1, 10.0F, 3.0F) {
@@ -549,6 +569,12 @@ public class WhitePieceEntity extends TamableAnimal {
         super.customServerAiStep(level);
         if (specialCooldown > 0) specialCooldown--;
         if (!roomLoaded || tickCount % 100 == 3) refreshRoom();
+        smarts.tick(level);
+        if (smarts.holdsPosition()) getMoveControl().setWantedPosition(getX(), getY(), getZ(), 0.0);
+        if (smarts.golemActive()) {
+            if (actionHold > 0) actionHold--;
+            return;
+        }
         if (garrisonId != 0 && tickCount % 200 == 17 && Territories.get(level.getServer()).byId(garrisonId) == null) clearGarrison();
         LivingEntity target = getTarget();
         if (target != null && isTame() && isOwnedBy(target)) { setTarget(null); target = null; }
@@ -829,6 +855,7 @@ public class WhitePieceEntity extends TamableAnimal {
         super.addAdditionalSaveData(out);
         out.putInt("Order", getOrder().ordinal());
         out.putInt("Intellect", getIntellect());
+        out.putInt("OreXp", oreXp);
         out.storeNullable("Base", BlockPos.CODEC, base);
         out.putInt("BaseRadius", baseRadius);
         out.putBoolean("DepositPending", depositPending);
@@ -855,6 +882,7 @@ public class WhitePieceEntity extends TamableAnimal {
         noDeclineOffer = in.getBooleanOr("NoDeclineOffer", false);
         deliveryAnnounced = in.getBooleanOr("DeliveryAnnounced", false);
         garrisonId = in.getIntOr("GarrisonId", 0);
+        oreXp = in.getIntOr("OreXp", 0);
         garrisonBox = in.read("GarrisonBox", net.minecraft.world.level.levelgen.structure.BoundingBox.CODEC).orElse(null);
         updateHome();
     }
@@ -908,7 +936,7 @@ public class WhitePieceEntity extends TamableAnimal {
 
         @Override
         public boolean canUse() {
-            if (!isTame() || isPassenger()) return false;
+            if (!isTame() || isPassenger() || smarts.golemActive()) return false;
             if (crafter.active() || depositPending) return true;
             if (roomMode()) return !inRoom();
             if (isOrderedToSit()) return false;
