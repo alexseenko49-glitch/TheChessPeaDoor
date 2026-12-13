@@ -725,6 +725,7 @@ public class WhitePieceEntity extends TamableAnimal {
 
     public boolean isArmyEnemy(LivingEntity e) {
         if (e instanceof WhitePieceEntity || e instanceof TamableAnimal t && t.isTame()) return false;
+        if (e instanceof AbstractChessPieceEntity a && a.isPrisoner()) return false;
         ArmyOrder o = effectiveOrder();
         return switch (o) {
             case GUARD -> e instanceof Enemy && base != null && base.distToCenterSqr(e.position()) < baseRadius * baseRadius;
@@ -739,6 +740,25 @@ public class WhitePieceEntity extends TamableAnimal {
             }
             default -> false;
         };
+    }
+
+    /** v9 L5: a beaten black piece (below 35 % health) is taken prisoner instead of being killed. */
+    @Override
+    public boolean doHurtTarget(ServerLevel level, Entity target) {
+        boolean hit = super.doHurtTarget(level, target);
+        if (hit && getIntellect() >= 5 && target instanceof AbstractChessPieceEntity a && a.isAlive() && !a.isPrisoner()
+                && !a.getTags().contains(com.thechesspeadoor.world.structure.RealmBuilder.CASTLE_KING_TAG)
+                && a.getHealth() < a.getMaxHealth() * 0.35F && ownerUUID() != null) {
+            a.makePrisoner(ownerUUID());
+            if (getTarget() == a) setTarget(null);
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, a.getX(), a.getY() + 1, a.getZ(), 10, 0.3, 0.4, 0.3, 0.1);
+            level.playSound(null, a.getX(), a.getY(), a.getZ(), SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 1.0F, 0.8F);
+            if (getOwner() instanceof ServerPlayer sp) {
+                sp.displayClientMessage(net.minecraft.network.chat.Component.translatable("gui.thechesspeadoor.city.msg.prisoner", a.getDisplayName())
+                        .withStyle(net.minecraft.ChatFormatting.GOLD), false);
+            }
+        }
+        return hit;
     }
 
     @Override

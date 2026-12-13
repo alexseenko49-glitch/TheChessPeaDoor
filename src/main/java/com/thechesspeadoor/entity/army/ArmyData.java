@@ -39,21 +39,32 @@ public final class ArmyData extends SavedData {
         ).apply(i, Room::new));
     }
 
+    /** v9 §60 L5 city: centre (y = ground), upgrade ids in purchase order, steps of the plan done. */
+    public record City(ResourceKey<Level> dimension, BlockPos center, List<Integer> upgrades, int progress) {
+        public static final Codec<City> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Level.RESOURCE_KEY_CODEC.fieldOf("dimension").forGetter(City::dimension),
+                BlockPos.CODEC.fieldOf("center").forGetter(City::center),
+                Codec.INT.listOf().optionalFieldOf("upgrades", List.of()).forGetter(City::upgrades),
+                Codec.INT.optionalFieldOf("progress", 0).forGetter(City::progress)
+        ).apply(i, City::new));
+    }
+
     private record Stored(Map<UUID, Flag> flags, List<UUID> chest, Map<UUID, BaseBuild> builds, Map<UUID, Room> rooms,
-                          Map<UUID, Long> peace, Map<UUID, Long> lastAutoRaid) {
+                          Map<UUID, Long> peace, Map<UUID, Long> lastAutoRaid, Map<UUID, City> cities) {
         static final Codec<Stored> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.unboundedMap(UUIDUtil.STRING_CODEC, Flag.CODEC).optionalFieldOf("flags", Map.of()).forGetter(Stored::flags),
                 UUIDUtil.CODEC.listOf().optionalFieldOf("chest_delivery", List.of()).forGetter(Stored::chest),
                 Codec.unboundedMap(UUIDUtil.STRING_CODEC, BaseBuild.CODEC).optionalFieldOf("builds", Map.of()).forGetter(Stored::builds),
                 Codec.unboundedMap(UUIDUtil.STRING_CODEC, Room.CODEC).optionalFieldOf("rooms", Map.of()).forGetter(Stored::rooms),
                 Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG).optionalFieldOf("peace_until", Map.of()).forGetter(Stored::peace),
-                Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG).optionalFieldOf("last_auto_raid", Map.of()).forGetter(Stored::lastAutoRaid)
+                Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG).optionalFieldOf("last_auto_raid", Map.of()).forGetter(Stored::lastAutoRaid),
+                Codec.unboundedMap(UUIDUtil.STRING_CODEC, City.CODEC).optionalFieldOf("cities", Map.of()).forGetter(Stored::cities)
         ).apply(i, Stored::new));
     }
 
     public static final Codec<ArmyData> CODEC = Stored.CODEC.xmap(ArmyData::new,
             d -> new Stored(Map.copyOf(d.flags), List.copyOf(d.chestDelivery), Map.copyOf(d.builds), Map.copyOf(d.rooms),
-                    Map.copyOf(d.peaceUntil), Map.copyOf(d.lastAutoRaid)));
+                    Map.copyOf(d.peaceUntil), Map.copyOf(d.lastAutoRaid), Map.copyOf(d.cities)));
     @SuppressWarnings("DataFlowIssue")
     public static final SavedDataType<ArmyData> TYPE = new SavedDataType<>("thechesspeadoor_army", ArmyData::new, CODEC, null);
 
@@ -63,6 +74,7 @@ public final class ArmyData extends SavedData {
     private final Map<UUID, Room> rooms = new HashMap<>();
     private final Map<UUID, Long> peaceUntil = new HashMap<>();
     private final Map<UUID, Long> lastAutoRaid = new HashMap<>();
+    private final Map<UUID, City> cities = new HashMap<>();
 
     public ArmyData() {}
 
@@ -73,7 +85,18 @@ public final class ArmyData extends SavedData {
         rooms.putAll(s.rooms());
         peaceUntil.putAll(s.peace());
         lastAutoRaid.putAll(s.lastAutoRaid());
+        cities.putAll(s.cities());
     }
+
+    @Nullable
+    public City city(UUID owner) { return cities.get(owner); }
+
+    public void setCity(UUID owner, @Nullable City city) {
+        if (city == null) cities.remove(owner); else cities.put(owner, city);
+        setDirty();
+    }
+
+    public Map<UUID, City> cities() { return cities; }
 
     // ------------------------------------------------------------------ v9 rooms (§59), peace & auto raids (§60)
 

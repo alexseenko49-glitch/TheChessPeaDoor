@@ -595,7 +595,7 @@ public final class BaseBuilder {
         }
     }
 
-    private static void place(ServerLevel level, Placement p) {
+    static void place(ServerLevel level, Placement p) {
         BlockState state = p.state;
         if (!state.isAir() && p.pos2 == null) state = Block.updateFromNeighbourShapes(state, level, p.pos);
         BlockState old = level.getBlockState(p.pos);

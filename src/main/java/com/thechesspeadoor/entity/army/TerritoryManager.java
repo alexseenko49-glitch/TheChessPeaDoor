@@ -56,7 +56,7 @@ public final class TerritoryManager {
 
     /** Black pieces and sentinels: never spawn or survive inside a captured territory. */
     public static boolean isBlackGarrison(Entity e) {
-        return e instanceof AbstractChessPieceEntity || e instanceof BlackSentinelEntity;
+        return e instanceof AbstractChessPieceEntity a && !a.isPrisoner() || e instanceof BlackSentinelEntity;
     }
 
     private static void tick(ServerLevel level) {
