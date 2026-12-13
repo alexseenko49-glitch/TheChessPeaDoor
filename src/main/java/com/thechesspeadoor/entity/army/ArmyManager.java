@@ -192,6 +192,7 @@ public final class ArmyManager {
                 if (king.getRaid() != null) return "gui.thechesspeadoor.army.msg.already";
                 boolean capture = (target & ModPayloads.ArmyCommand.CAPTURE_BIT) != 0;
                 int kind = (target & 1) != 0 ? ArmyRaid.TARGET_VILLAGE : ArmyRaid.TARGET_CASTLE;
+                if (kind == ArmyRaid.TARGET_CASTLE && Negotiation.atPeace(level, owner)) return "gui.thechesspeadoor.negotiation.msg.at_peace";
                 ArmyRaid raid = locateRaid(level, king, kind);
                 if (raid == null) {
                     return kind == ArmyRaid.TARGET_VILLAGE ? "gui.thechesspeadoor.army.msg.no_village" : "gui.thechesspeadoor.army.msg.no_castle";

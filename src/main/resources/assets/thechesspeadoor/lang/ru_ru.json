@@ -818,5 +818,6 @@
   "gui.thechesspeadoor.base.msg.extend": "Замок растёт: армия строит внешнюю стену",
   "gui.thechesspeadoor.base.msg.extend_cost": "Нужно 64 слоновых кирпича",
   "gui.thechesspeadoor.base.msg.extend_busy": "Внешняя стена ещё строится",
-  "gui.thechesspeadoor.base.msg.extend_done": "Внешняя стена замка готова!"
+  "gui.thechesspeadoor.base.msg.extend_done": "Внешняя стена замка готова!",
+  "gui.thechesspeadoor.negotiation.msg.at_peace": "У вас мир с Чёрными — набеги на замки запрещены, пока он длится"
 }

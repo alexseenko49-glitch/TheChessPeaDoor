@@ -818,5 +818,6 @@
   "gui.thechesspeadoor.base.msg.extend": "The castle grows: the army is building the outer wall",
   "gui.thechesspeadoor.base.msg.extend_cost": "Need 64 ivory bricks",
   "gui.thechesspeadoor.base.msg.extend_busy": "The outer wall is still being built",
-  "gui.thechesspeadoor.base.msg.extend_done": "The outer castle wall is finished!"
+  "gui.thechesspeadoor.base.msg.extend_done": "The outer castle wall is finished!",
+  "gui.thechesspeadoor.negotiation.msg.at_peace": "You are at peace with the Black — no castle raids until it ends"
 }
