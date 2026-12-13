@@ -14,6 +14,7 @@ public class PawnRenderer extends ChessPieceRenderer<PawnEntity, PawnRenderState
 
     public PawnRenderer(EntityRendererProvider.Context context) {
         super(context, new PawnModel(context.bakeLayer(ModModelLayers.PAWN)), 0.35F, "pawn");
+        this.addShackles(context, com.thechesspeadoor.entity.piece.PieceKind.PAWN, ModModelLayers.WHITE_ARMOR_PAWN, 5.5F, -1.25F);
     }
 
     @Override

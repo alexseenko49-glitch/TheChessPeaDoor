@@ -24,6 +24,7 @@ public class BishopRenderer extends ChessPieceRenderer<BishopEntity, BishopRende
 
     public BishopRenderer(EntityRendererProvider.Context context) {
         super(context, new BishopModel(context.bakeLayer(ModModelLayers.BISHOP)), 0.5F, "bishop");
+        this.addShackles(context, com.thechesspeadoor.entity.piece.PieceKind.BISHOP, ModModelLayers.WHITE_ARMOR_BISHOP, 7.5F, -1.75F);
     }
 
     @Override

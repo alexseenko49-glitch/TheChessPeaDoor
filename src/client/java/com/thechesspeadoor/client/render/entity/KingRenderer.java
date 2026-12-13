@@ -12,6 +12,7 @@ import net.minecraft.util.Mth;
 public class KingRenderer extends ChessPieceRenderer<KingEntity, KingRenderState, KingModel> {
     public KingRenderer(EntityRendererProvider.Context context) {
         super(context, new KingModel(context.bakeLayer(ModModelLayers.KING)), 0.5F, "king");
+        this.addShackles(context, com.thechesspeadoor.entity.piece.PieceKind.KING, ModModelLayers.WHITE_ARMOR_KING, 7.5F, -2.25F);
     }
 
     @Override

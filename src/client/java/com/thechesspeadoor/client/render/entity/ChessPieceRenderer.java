@@ -1,6 +1,17 @@
 package com.thechesspeadoor.client.render.entity;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import com.thechesspeadoor.TheChessPeaDoor;
+import com.thechesspeadoor.client.render.ModModelLayers;
+import com.thechesspeadoor.client.render.RenderHooks;
+import com.thechesspeadoor.client.render.model.PieceArmorModel;
+import com.thechesspeadoor.client.render.model.ShackleChainModel;
+import com.thechesspeadoor.entity.piece.PieceKind;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import com.thechesspeadoor.client.render.model.ChessPieceModel;
 import com.thechesspeadoor.client.render.model.PoseBlender;
 import com.thechesspeadoor.client.render.state.ChessPieceRenderState;
@@ -85,6 +96,7 @@ public abstract class ChessPieceRenderer<T extends AbstractChessPieceEntity, S e
         state.airborne = !entity.onGround();
         state.side = (entity.getId() & 1) == 0 ? 1.0F : -1.0F;
         state.seed = (entity.getId() * 7919) % 1000;
+        state.prisoner = RenderHooks.isPrisonerTagged(entity);
         this.extractPiece(entity, state, partialTick, tracker);
         state.eyeGlow = Mth.clamp(this.eyeGlow(state), 0.0F, 1.0F);
         state.inlayGlow = Mth.clamp(this.inlayGlow(state), 0.0F, 1.0F);
@@ -123,6 +135,55 @@ public abstract class ChessPieceRenderer<T extends AbstractChessPieceEntity, S e
             case LEAP -> 0.35F;
             default -> 0.0F;
         };
+    }
+
+    /**
+     * v9 (§60/§63): adds the prisoner shackles layer — a rusty iron band round the base (the {@code boots} plate of the
+     * white pieces' {@link PieceArmorModel} for this kind, textured {@code textures/entity/piece/shackles/<kind>.png})
+     * plus a chain trailing back to an iron ball ({@link ShackleChainModel}). {@code bandHalf} / {@code bandY}: the
+     * band's half width and middle height in body space (px), where the chain starts at the back.
+     */
+    protected final void addShackles(EntityRendererProvider.Context context, PieceKind kind, ModelLayerLocation armorLayer,
+                                     float bandHalf, float bandY) {
+        this.addLayer(new ShacklesLayer(new PieceArmorModel(context.bakeLayer(armorLayer), kind),
+                new ShackleChainModel(context.bakeLayer(ModModelLayers.SHACKLE_CHAIN)),
+                TheChessPeaDoor.id("textures/entity/piece/shackles/" + kind.name().toLowerCase(java.util.Locale.ROOT) + ".png"),
+                bandHalf, bandY));
+    }
+
+    private final class ShacklesLayer extends RenderLayer<S, M> {
+        private final PieceArmorModel band;
+        private final ShackleChainModel chain;
+        private final Identifier bandTexture;
+        private final Identifier chainTexture = TheChessPeaDoor.id("textures/entity/piece/shackle_chain.png");
+        private final float bandHalf;
+        private final float bandY;
+
+        ShacklesLayer(PieceArmorModel band, ShackleChainModel chain, Identifier bandTexture, float bandHalf, float bandY) {
+            super(ChessPieceRenderer.this);
+            this.band = band;
+            this.chain = chain;
+            this.bandTexture = bandTexture;
+            this.bandHalf = bandHalf;
+            this.bandY = bandY;
+        }
+
+        @Override
+        public void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, S state, float yRot, float xRot) {
+            if (!state.prisoner || state.isInvisible) {
+                return;
+            }
+            poseStack.pushPose();
+            ChessPieceRenderer.this.getModel().translateTo(poseStack, PieceArmorModel.BODY);
+            collector.order(1).submitModelPart(this.band.slot(PieceArmorModel.BOOTS), poseStack,
+                    RenderTypes.entityCutoutNoCull(this.bandTexture), light, OverlayTexture.NO_OVERLAY, null, -1, null);
+            poseStack.translate(0.0F, this.bandY / 16.0F, this.bandHalf / 16.0F);
+            // the chain drags behind and sways a little as the prisoner shuffles along
+            poseStack.mulPose(Axis.YP.rotation(Mth.sin(state.walkAnimationPos * 0.4F) * 0.25F * Math.min(1.0F, state.walkAnimationSpeed * 2.0F)));
+            collector.order(1).submitModelPart(this.chain.chain(), poseStack,
+                    RenderTypes.entityCutoutNoCull(this.chainTexture), light, OverlayTexture.NO_OVERLAY, null, -1, null);
+            poseStack.popPose();
+        }
     }
 
     /** Per-entity memory used for smooth transitions. */

@@ -14,6 +14,7 @@ public class RookRenderer extends ChessPieceRenderer<RookEntity, RookRenderState
 
     public RookRenderer(EntityRendererProvider.Context context) {
         super(context, new RookModel(context.bakeLayer(ModModelLayers.ROOK)), 0.55F, "rook");
+        this.addShackles(context, com.thechesspeadoor.entity.piece.PieceKind.ROOK, ModModelLayers.WHITE_ARMOR_ROOK, 7.5F, -1.75F);
     }
 
     @Override

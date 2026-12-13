@@ -30,6 +30,7 @@ public class QueenRenderer extends ChessPieceRenderer<QueenEntity, QueenRenderSt
 
     public QueenRenderer(EntityRendererProvider.Context context) {
         super(context, new QueenModel(context.bakeLayer(ModModelLayers.QUEEN)), 0.45F, "queen");
+        this.addShackles(context, com.thechesspeadoor.entity.piece.PieceKind.QUEEN, ModModelLayers.WHITE_ARMOR_QUEEN, 7.5F, -1.75F);
     }
 
     @Override

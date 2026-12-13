@@ -77,7 +77,13 @@ CONTRACT_TEXTURES = (["entity/black_sentinel/black_sentinel", "entity/black_sent
                      + [f"entity/white_piece/armor/{k}_{m}" for k in ("pawn", "knight", "bishop", "rook", "queen",
                                                                         "king")
                         for m in ("leather", "chainmail", "copper", "iron", "gold", "diamond", "netherite", "turtle",
-                                  "rookite", "knight")])
+                                  "rookite", "knight")]
+                     # v9 (§63): King menu pages + intellect icons, sleep lids, prisoner shackles
+                     + ["gui/king_pages", "entity/piece/shackle_chain"]
+                     + [f"gui/intellect_{n}" for n in range(1, 6)]
+                     + [f"entity/white_piece/white_{k}_sleep" for k in ("pawn", "knight", "bishop", "rook", "queen",
+                                                                          "king")]
+                     + [f"entity/piece/shackles/{k}" for k in ("pawn", "knight", "bishop", "rook", "queen", "king")])
 REG_RE = re.compile(r'register(?:NoItem|Block)?\(\s*"([a-z0-9_]+)"\s*,\s*([\w.:]+)')
 
 

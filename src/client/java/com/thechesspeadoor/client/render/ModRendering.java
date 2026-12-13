@@ -115,6 +115,8 @@ public final class ModRendering {
         EntityModelLayerRegistry.registerModelLayer(ModModelLayers.WHITE_ARMOR_QUEEN, () -> PieceArmorModel.createLayer(PieceKind.QUEEN));
         EntityModelLayerRegistry.registerModelLayer(ModModelLayers.WHITE_ARMOR_KING, () -> PieceArmorModel.createLayer(PieceKind.KING));
         EntityModelLayerRegistry.registerModelLayer(ModModelLayers.GARRISON_FLAG, GarrisonFlagModel::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(ModModelLayers.SHACKLE_CHAIN,
+                com.thechesspeadoor.client.render.model.ShackleChainModel::createLayer);
 
         // entity renderers
         EntityRenderers.register(ModEntities.CHESS_MONSTER, ChessMonsterRenderer::new);

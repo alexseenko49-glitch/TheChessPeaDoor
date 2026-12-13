@@ -10,6 +10,7 @@ import net.minecraft.util.Mth;
 public class KnightRenderer extends ChessPieceRenderer<KnightEntity, KnightRenderState, KnightModel> {
     public KnightRenderer(EntityRendererProvider.Context context) {
         super(context, new KnightModel(context.bakeLayer(ModModelLayers.KNIGHT)), 0.4F, "knight");
+        this.addShackles(context, com.thechesspeadoor.entity.piece.PieceKind.KNIGHT, ModModelLayers.WHITE_ARMOR_KNIGHT, 6.5F, -1.75F);
     }
 
     @Override

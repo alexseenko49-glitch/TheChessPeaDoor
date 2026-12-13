@@ -50,4 +50,8 @@ public class ChessPieceRenderState extends LivingEntityRenderState {
     public final boolean[] armorFoil = new boolean[4];
     /** Order GARRISON: carries a little white pennant. */
     public boolean garrison;
+
+    // ---- v9 (§60/§63)
+    /** Black piece captured as a prisoner (tag {@code thechesspeadoor.prisoner}): shackles + chain + ball. */
+    public boolean prisoner;
 }

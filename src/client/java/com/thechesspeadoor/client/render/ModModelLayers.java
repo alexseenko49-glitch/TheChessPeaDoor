@@ -38,6 +38,8 @@ public final class ModModelLayers {
     public static final ModelLayerLocation WHITE_ARMOR_QUEEN = create("white_armor_queen");
     public static final ModelLayerLocation WHITE_ARMOR_KING = create("white_armor_king");
     public static final ModelLayerLocation GARRISON_FLAG = create("garrison_flag");
+    // v9: prisoner shackle chain of captured black pieces
+    public static final ModelLayerLocation SHACKLE_CHAIN = create("shackle_chain");
 
     private ModModelLayers() {}
 
