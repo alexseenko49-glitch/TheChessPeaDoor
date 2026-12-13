@@ -1,0 +1,27 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:block_state",
+    "block_state_property": "owner",
+    "cases": [
+      {
+        "when": "black",
+        "model": {
+          "type": "minecraft:model",
+          "model": "thechesspeadoor:item/country_flag_black"
+        }
+      },
+      {
+        "when": "grey",
+        "model": {
+          "type": "minecraft:model",
+          "model": "thechesspeadoor:item/country_flag_grey"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "thechesspeadoor:item/country_flag_white"
+    }
+  }
+}

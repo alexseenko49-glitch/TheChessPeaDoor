@@ -46,7 +46,9 @@ CONTRACT_BLOCKS = (["chess_oak_planks", "rook_stone", "rook_gravel", "ivory_sand
                       "cracked_black_bricks", "ivory_bricks", "ivory_brick_stairs", "ivory_brick_slab",
                       "ivory_brick_wall", "trian_altar", "trian_lantern", "chess_berry_bush"]
                    # v8 (§50/§57)
-                   + ["mine_flag"])
+                   + ["mine_flag"]
+                   # v9 (§62/§63)
+                   + ["country_flag"])
 # v7 item ids that need an item definition, and entity textures the v7 renderers load.
 CONTRACT_ITEMS = (["chess_berries", "raw_checker_pork", "cooked_checker_pork", "raw_ebony_chicken",
                    "cooked_ebony_chicken", "ebony_egg", "ebony_omelette", "chess_berry_pie", "checker_hide",
@@ -58,7 +60,7 @@ CONTRACT_ITEMS = (["chess_berries", "raw_checker_pork", "cooked_checker_pork", "
                   # v8 (§50/§57)
                   + ["mine_flag"]
                   # v9 (§59/§63)
-                  + ["room_divider"])
+                  + ["room_divider", "country_flag"])
 CONTRACT_TEXTURES = (["entity/black_sentinel/black_sentinel", "entity/black_sentinel/black_sentinel_eyes",
                       "entity/checker_wraith/checker_wraith", "entity/checker_wraith/checker_wraith_eyes",
                       "entity/trian_hunter/trian_hunter", "entity/trian_hunter/trian_hunter_mask",

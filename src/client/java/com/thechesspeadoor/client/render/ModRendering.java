@@ -206,6 +206,8 @@ public final class ModRendering {
         blockLayer("trian_altar", ChunkSectionLayer.CUTOUT);
         // v8: the mine flag (thin post + see-through pennant)
         blockLayer("mine_flag", ChunkSectionLayer.CUTOUT);
+        // v9: the country flag (thin pole + swallow-tailed cloth)
+        blockLayer("country_flag", ChunkSectionLayer.CUTOUT);
 
         // HUD
         HorrorOverlay.register();

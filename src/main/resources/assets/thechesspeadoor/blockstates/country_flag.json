@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "owner=white": {
+      "model": "thechesspeadoor:block/country_flag_white"
+    },
+    "owner=black": {
+      "model": "thechesspeadoor:block/country_flag_black"
+    },
+    "owner=grey": {
+      "model": "thechesspeadoor:block/country_flag_grey"
+    }
+  }
+}
