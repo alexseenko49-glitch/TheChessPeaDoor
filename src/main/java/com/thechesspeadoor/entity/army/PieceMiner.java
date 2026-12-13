@@ -294,7 +294,9 @@ public final class PieceMiner {
         return !s.requiresCorrectToolForDrops() || tool.isCorrectToolForDrops(s);
     }
 
-    private void breakBlock(ServerLevel level, BlockPos p, BlockState s, ItemStack tool) {
+    private void breakBlock(ServerLevel level, BlockPos p, BlockState s, ItemStack held) {
+        // v9 L4 tool switching: shovel for dirt/sand/gravel, axe for wood, the pickaxe for stone and ores
+        ItemStack tool = piece.bestToolFor(s, held);
         if (!p.equals(breakPos)) {
             clearBreak();
             breakPos = p;
@@ -329,7 +331,8 @@ public final class PieceMiner {
             }
         }
         EquipmentSlot slot = piece.pickaxeSlot();
-        tool.hurtAndBreak(1, piece, slot == null ? EquipmentSlot.MAINHAND : slot);
+        if (tool != held) tool.hurtAndBreak(1, level, null, item -> {});
+        else tool.hurtAndBreak(1, piece, slot == null ? EquipmentSlot.MAINHAND : slot);
     }
 
     private boolean placeFloor(ServerLevel level, BlockPos p) {

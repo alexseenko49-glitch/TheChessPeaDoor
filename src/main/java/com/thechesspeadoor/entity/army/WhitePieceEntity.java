@@ -106,6 +106,14 @@ public class WhitePieceEntity extends TamableAnimal {
     private final PieceCrafter crafter = new PieceCrafter(this);
     /** v9 §60 L2+ behaviours. */
     private final PieceSmarts smarts = new PieceSmarts(this);
+    /** v9 §60 L3/L4 side jobs. */
+    private final PieceJobs jobs = new PieceJobs(this);
+    /** v9 L3 hidden desire: 0 none, 1 armour, 2 netherite, 3 sword, 4 house (never shown to the player). */
+    private int desire;
+    private int wakeCooldown;
+    /** v9 L4 axe jump attack in progress. */
+    private boolean axeJump;
+    private boolean knightL;
     /** §54 delivery state. */
     private boolean deliveryAnnounced;
     private boolean noDeclineOffer;
@@ -166,7 +174,183 @@ public class WhitePieceEntity extends TamableAnimal {
             }
             if (getHealth() > getMaxHealth()) setHealth(getMaxHealth());
         }
+        if (l >= 3 && desire == 0) desire = 1 + random.nextInt(4);
     }
+
+    public PieceJobs jobs() { return jobs; }
+
+    // ------------------------------------------------------------------ v9 L3 desires & sleep
+
+    /** L3+: items kept in the bag for the piece's own hidden desire (up to 32 of them). */
+    public boolean keeps(ItemStack s) {
+        if (getIntellect() < 3 || s.isEmpty()) return false;
+        return switch (desire) {
+            case 1, 3 -> s.is(Items.IRON_INGOT) || s.is(Items.DIAMOND) || s.is(Items.STICK);
+            case 2 -> s.is(Items.NETHERITE_SCRAP) || s.is(Items.NETHERITE_INGOT) || s.is(Items.ANCIENT_DEBRIS) || s.is(Items.GOLD_INGOT);
+            case 4 -> s.is(ItemTags.PLANKS);
+            default -> false;
+        };
+    }
+
+    private int keptCount() {
+        int n = 0;
+        for (int i = 0; i < bag.getContainerSize(); i++) if (keeps(bag.getItem(i))) n += bag.getItem(i).getCount();
+        return n;
+    }
+
+    /** Is there anything in the bag to hand over (kept desire items excepted, unless more than 32 of them)? */
+    public boolean hasDeliverable() {
+        boolean overKeep = keptCount() > 32;
+        for (int i = 0; i < bag.getContainerSize(); i++) {
+            ItemStack s = bag.getItem(i);
+            if (!s.isEmpty() && (overKeep || !keeps(s))) return true;
+        }
+        return false;
+    }
+
+    /** Should slot {@code i} be handed over now? */
+    public boolean deliverSlot(int i) {
+        ItemStack s = bag.getItem(i);
+        return !s.isEmpty() && (!keeps(s) || keptCount() > 32);
+    }
+
+    /** L3: a fulfilled desire is acted upon (crafting, house) and a new one chosen. */
+    private void tickDesire(ServerLevel level) {
+        if (getIntellect() < 3 || desire == 0 || crafter.active() || depositPending) return;
+        int iron = 0, diamonds = 0, planks = 0;
+        for (int i = 0; i < bag.getContainerSize(); i++) {
+            ItemStack s = bag.getItem(i);
+            if (s.is(Items.IRON_INGOT)) iron += s.getCount();
+            if (s.is(Items.DIAMOND)) diamonds += s.getCount();
+            if (s.is(ItemTags.PLANKS)) planks += s.getCount();
+        }
+        boolean done = switch (desire) {
+            case 1 -> iron >= 24 || diamonds >= 8;
+            case 3 -> iron >= 2 || diamonds >= 2;
+            case 2 -> upgradeToNetherite();
+            case 4 -> planks >= 32;
+            default -> false;
+        };
+        if (!done) return;
+        if (desire == 1 || desire == 3) crafter.start();
+        if (desire == 4 && base != null && ownerUUID() != null) {
+            BaseBuild b = BaseBuilder.build(level, ownerUUID());
+            if (b != null) { b.housesQueued = Math.min(10, b.housesQueued + 1); ArmyData.get(level.getServer()).setDirty(); }
+            int d = desire;
+            desire = 5; // deliver the planks now
+            ArmyManager.deposit(level, this, base);
+            desire = d;
+        }
+        desire = 1 + random.nextInt(4);
+    }
+
+    /** Diamond gear in hand / armour slots + a netherite ingot in the bag → netherite gear (simplified smithing). */
+    public boolean upgradeToNetherite() {
+        boolean any = false;
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            ItemStack s = getItemBySlot(slot);
+            net.minecraft.world.item.Item to = netheriteOf(s);
+            if (to == null) continue;
+            int ingot = -1;
+            for (int i = 0; i < bag.getContainerSize(); i++) if (bag.getItem(i).is(Items.NETHERITE_INGOT)) { ingot = i; break; }
+            if (ingot < 0) break;
+            bag.getItem(ingot).shrink(1);
+            setItemSlot(slot, s.transmuteCopy(to));
+            any = true;
+            if (level() instanceof ServerLevel sl) sl.playSound(null, getX(), getY(), getZ(), SoundEvents.SMITHING_TABLE_USE, SoundSource.NEUTRAL, 1.0F, 1.0F);
+        }
+        return any;
+    }
+
+    @Nullable
+    private static net.minecraft.world.item.Item netheriteOf(ItemStack s) {
+        if (s.is(Items.DIAMOND_SWORD)) return Items.NETHERITE_SWORD;
+        if (s.is(Items.DIAMOND_PICKAXE)) return Items.NETHERITE_PICKAXE;
+        if (s.is(Items.DIAMOND_AXE)) return Items.NETHERITE_AXE;
+        if (s.is(Items.DIAMOND_SHOVEL)) return Items.NETHERITE_SHOVEL;
+        if (s.is(Items.DIAMOND_HELMET)) return Items.NETHERITE_HELMET;
+        if (s.is(Items.DIAMOND_CHESTPLATE)) return Items.NETHERITE_CHESTPLATE;
+        if (s.is(Items.DIAMOND_LEGGINGS)) return Items.NETHERITE_LEGGINGS;
+        if (s.is(Items.DIAMOND_BOOTS)) return Items.NETHERITE_BOOTS;
+        return null;
+    }
+
+    /** L3: sleeps at night while guarding / staying (in its room if it has one), not fighting or busy. */
+    private boolean wantsSleep(ServerLevel level) {
+        if (getIntellect() < 3 || !isTame() || wakeCooldown > 0 || getTarget() != null || depositPending || crafter.active() || jobs.active()) return false;
+        ArmyOrder o = getOrder();
+        if (o != ArmyOrder.GUARD && o != ArmyOrder.STAY) return false;
+        if (roomMode() && !inRoom()) return false;
+        return Intellect.isNight(level) && (onGround() || isPieceSleeping());
+    }
+
+    /** Wakes up (owner's RMB or a hit); no more sleep for a minute. */
+    public void wakeUp() {
+        if (!isPieceSleeping()) return;
+        setAction(PieceAction.IDLE);
+        wakeCooldown = 1200;
+        playSound(SoundEvents.ARMOR_STAND_HIT, 0.4F, 1.6F);
+    }
+
+    // ------------------------------------------------------------------ v9 L4 tools
+
+    private static final net.minecraft.resources.Identifier MIMIC_SPEED = com.thechesspeadoor.TheChessPeaDoor.id("mimic_sprint");
+
+    /** L4 per tick: sword for fights (tool switching) and mimicking the owner's movement style while following. */
+    private void tickL4(ServerLevel level) {
+        LivingEntity t = getTarget();
+        if (t != null && t.isAlive() && !getMainHandItem().is(ItemTags.SWORDS) && !getMainHandItem().is(ItemTags.AXES) && tickCount % 10 == 0) {
+            equipFromBag(ItemTags.SWORDS);
+        }
+        var speed = getAttribute(Attributes.MOVEMENT_SPEED);
+        UUID owner = ownerUUID();
+        if (effectiveOrder() == ArmyOrder.FOLLOW && owner != null && t == null) {
+            int f = Mimicry.flags(owner, 12);
+            boolean sprint = (f & Mimicry.SPRINT) != 0;
+            setSprinting(sprint);
+            if (speed != null) {
+                if (sprint) speed.addOrUpdateTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(MIMIC_SPEED, 0.3,
+                        net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+                else speed.removeModifier(MIMIC_SPEED);
+            }
+            if ((f & Mimicry.JUMP) != 0 && onGround()) getJumpControl().jump();
+            setShiftKeyDown((f & Mimicry.SNEAK) != 0);
+        } else if (isShiftKeyDown() || isSprinting()) {
+            setShiftKeyDown(false);
+            setSprinting(false);
+            if (speed != null) speed.removeModifier(MIMIC_SPEED);
+        }
+    }
+
+    /** L4: puts the first bag item with {@code tag} into the main hand (the old main-hand item goes into the bag). */
+    public boolean equipFromBag(net.minecraft.tags.TagKey<net.minecraft.world.item.Item> tag) {
+        if (getIntellect() < 4 || getMainHandItem().is(tag)) return getMainHandItem().is(tag);
+        for (int i = 0; i < bag.getContainerSize(); i++) {
+            ItemStack s = bag.getItem(i);
+            if (!s.is(tag)) continue;
+            ItemStack old = getMainHandItem();
+            bag.setItem(i, old.copy());
+            setItemSlot(EquipmentSlot.MAINHAND, s);
+            playSound(SoundEvents.ARMOR_EQUIP_GENERIC.value(), 0.5F, 1.2F);
+            return true;
+        }
+        return false;
+    }
+
+    /** L4 tool switching for digging: the fastest tool for {@code state} among {@code current} and the bag. */
+    public ItemStack bestToolFor(BlockState state, ItemStack current) {
+        if (getIntellect() < 4) return current;
+        ItemStack best = current;
+        float bs = current.getDestroySpeed(state);
+        for (int i = 0; i < bag.getContainerSize(); i++) {
+            ItemStack s = bag.getItem(i);
+            if (s.isEmpty() || !s.isDamageableItem()) continue;
+            float sp = s.getDestroySpeed(state);
+            if (sp > bs && (!state.requiresCorrectToolForDrops() || s.isCorrectToolForDrops(state))) { best = s; bs = sp; }
+        }
+        return best;
+    }
+
 
     /** Short id shown in the King menu (last 4 hex digits of the UUID). */
     public String shortId() {
@@ -215,7 +399,9 @@ public class WhitePieceEntity extends TamableAnimal {
         setInSittingPose(o == ArmyOrder.STAY);
         if (o != ArmyOrder.RAID) raidChest = null;
         if (o == ArmyOrder.RAID) crafter.stop();
-        if (o == ArmyOrder.MINE) miner.reset();
+        if (o == ArmyOrder.MINE) { miner.reset(); jobs.onMineOrder(); }
+        if (o == ArmyOrder.RAID || o == ArmyOrder.FOLLOW) jobs.stop();
+        if (o != ArmyOrder.GUARD && o != ArmyOrder.STAY) wakeUp();
         updateHome();
     }
 
@@ -383,6 +569,7 @@ public class WhitePieceEntity extends TamableAnimal {
         }
         if (deliverTicks % 10 != 0) return;
         for (int i = 0; i < bag.getContainerSize(); i++) {
+            if (!deliverSlot(i)) continue;
             ItemStack s = bag.removeItemNoUpdate(i);
             if (s.isEmpty()) continue;
             net.minecraft.world.entity.item.ItemEntity e = new net.minecraft.world.entity.item.ItemEntity(level, getX(), getEyeY() - 0.2, getZ(), s);
@@ -394,7 +581,7 @@ public class WhitePieceEntity extends TamableAnimal {
             level.playSound(null, getX(), getY(), getZ(), ModSounds.ARMY_DELIVER, SoundSource.NEUTRAL, 0.9F, 0.9F + random.nextFloat() * 0.2F);
             break;
         }
-        if (bag.isEmpty()) setDepositPending(false);
+        if (!hasDeliverable()) setDepositPending(false);
     }
 
     @Nullable
@@ -519,6 +706,7 @@ public class WhitePieceEntity extends TamableAnimal {
             @Override
             public boolean canUse() {
                 ArmyOrder o = effectiveOrder();
+                if (isPieceSleeping()) return false;
                 return (!isTame() || o == ArmyOrder.GUARD || o == ArmyOrder.GARRISON || o == ArmyOrder.FOLLOW && getOwner() == null)
                         && super.canUse();
             }
@@ -569,6 +757,23 @@ public class WhitePieceEntity extends TamableAnimal {
         super.customServerAiStep(level);
         if (specialCooldown > 0) specialCooldown--;
         if (!roomLoaded || tickCount % 100 == 3) refreshRoom();
+        if (wakeCooldown > 0) wakeCooldown--;
+        if (tickCount % 20 == 11) {
+            if (wantsSleep(level)) {
+                if (!isPieceSleeping()) { setAction(PieceAction.SLEEP); getNavigation().stop(); }
+            } else if (isPieceSleeping()) {
+                setAction(PieceAction.IDLE);
+            }
+        }
+        if (isPieceSleeping()) {
+            getNavigation().stop();
+            getMoveControl().setWantedPosition(getX(), getY(), getZ(), 0.0);
+            if (tickCount % 60 == 0) level.sendParticles(net.minecraft.core.particles.ParticleTypes.NOTE, getX(), getY() + getBbHeight() * 0.7, getZ(), 1, 0.1, 0.1, 0.1, 0.0);
+            return;
+        }
+        jobs.consider(level);
+        if (tickCount % 200 == 37) tickDesire(level);
+        if (getIntellect() >= 4) tickL4(level);
         smarts.tick(level);
         if (smarts.holdsPosition()) getMoveControl().setWantedPosition(getX(), getY(), getZ(), 0.0);
         if (smarts.golemActive()) {
@@ -622,8 +827,29 @@ public class WhitePieceEntity extends TamableAnimal {
     private boolean startSpecial(LivingEntity target) {
         Vec3 d = target.position().subtract(position());
         Vec3 flat = new Vec3(d.x, 0, d.z).normalize();
+        axeJump = false;
+        knightL = false;
+        if (getIntellect() >= 4 && getMainHandItem().is(ItemTags.AXES) && kind != PieceKind.KNIGHT) {
+            // v9 L4 axe jump attack: leap up and chop down
+            setDeltaMovement(flat.x * 0.45, 0.78, flat.z * 0.45);
+            setAction(PieceAction.LEAP);
+            axeJump = true;
+            hurtMarked = true;
+            specialTicks = 1;
+            specialHit = false;
+            specialCooldown = 60 + random.nextInt(40);
+            getNavigation().stop();
+            return true;
+        }
         switch (kind) {
             case KNIGHT -> {
+                if (getIntellect() >= 4) {
+                    // v9 L4 knight L-jump: two forward, then one to the side mid-air
+                    setDeltaMovement(flat.x * 0.6, 0.6, flat.z * 0.6);
+                    setAction(PieceAction.LEAP);
+                    knightL = true;
+                    break;
+                }
                 setDeltaMovement(flat.x * 0.75, 0.62, flat.z * 0.75);
                 setAction(PieceAction.LEAP);
             }
@@ -656,9 +882,19 @@ public class WhitePieceEntity extends TamableAnimal {
 
     private void tickSpecial(ServerLevel level, @Nullable LivingEntity target) {
         specialTicks++;
-        if (!specialHit && target != null && getBoundingBox().inflate(0.5).intersects(target.getBoundingBox())) {
+        if (knightL && specialTicks == 7) {
+            Vec3 v = getDeltaMovement();
+            Vec3 side = new Vec3(-v.z, 0, v.x).normalize().scale(random.nextBoolean() ? 0.35 : -0.35);
+            setDeltaMovement(v.x * 0.5 + side.x, v.y, v.z * 0.5 + side.z);
+            hurtMarked = true;
+        }
+        if (!specialHit && target != null && getBoundingBox().inflate(axeJump ? 1.0 : 0.5).intersects(target.getBoundingBox())) {
             specialHit = true;
             doHurtTarget(level, target);
+            if (axeJump) {
+                target.hurtServer(level, damageSources().mobAttack(this), 4.0F);
+                level.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, target.getX(), target.getY() + 1, target.getZ(), 12, 0.4, 0.4, 0.4, 0.2);
+            }
         }
         if (specialTicks > 25 || specialTicks > 4 && onGround()) {
             specialTicks = 0;
@@ -676,6 +912,8 @@ public class WhitePieceEntity extends TamableAnimal {
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         Entity attacker = source.getEntity();
+        if (isInvulnerable() && jobs.away()) return false;
+        wakeUp();
         if (isTame() && attacker != null) {
             if (isOwnedBy(attacker instanceof LivingEntity l ? l : null)) return false;
             if (attacker instanceof WhitePieceEntity w && w.isTame() && w.ownerUUID() != null && w.ownerUUID().equals(ownerUUID())) return false;
@@ -730,6 +968,10 @@ public class WhitePieceEntity extends TamableAnimal {
             return InteractionResult.SUCCESS_SERVER;
         }
         if (!isOwnedBy(player)) return InteractionResult.PASS;
+        if (isPieceSleeping()) {
+            wakeUp();
+            return InteractionResult.SUCCESS_SERVER;
+        }
         if (this instanceof WhiteKingEntity king && stack.is(ModItems.BLACK_CROWN) && player instanceof ServerPlayer sp) {
             // §51: the crown of a castle on your own White King -> that castle is yours
             if (BaseManager.crownOnKing(sp, king, stack)) setAction(PieceAction.COMMAND);
@@ -856,6 +1098,8 @@ public class WhitePieceEntity extends TamableAnimal {
         out.putInt("Order", getOrder().ordinal());
         out.putInt("Intellect", getIntellect());
         out.putInt("OreXp", oreXp);
+        out.putInt("Desire", desire);
+        jobs.save(out);
         out.storeNullable("Base", BlockPos.CODEC, base);
         out.putInt("BaseRadius", baseRadius);
         out.putBoolean("DepositPending", depositPending);
@@ -883,6 +1127,9 @@ public class WhitePieceEntity extends TamableAnimal {
         deliveryAnnounced = in.getBooleanOr("DeliveryAnnounced", false);
         garrisonId = in.getIntOr("GarrisonId", 0);
         oreXp = in.getIntOr("OreXp", 0);
+        desire = in.getIntOr("Desire", 0);
+        jobs.load(in);
+        if (getIntellect() >= 3 && desire == 0) desire = 1;
         garrisonBox = in.read("GarrisonBox", net.minecraft.world.level.levelgen.structure.BoundingBox.CODEC).orElse(null);
         updateHome();
     }
@@ -936,8 +1183,8 @@ public class WhitePieceEntity extends TamableAnimal {
 
         @Override
         public boolean canUse() {
-            if (!isTame() || isPassenger() || smarts.golemActive()) return false;
-            if (crafter.active() || depositPending) return true;
+            if (!isTame() || isPassenger() || smarts.golemActive() || isPieceSleeping()) return false;
+            if (crafter.active() || depositPending || jobs.active()) return true;
             if (roomMode()) return !inRoom();
             if (isOrderedToSit()) return false;
             return switch (effectiveOrder()) {
@@ -992,7 +1239,7 @@ public class WhitePieceEntity extends TamableAnimal {
                 return;
             }
             if (depositPending) {
-                if (bag.isEmpty()) { setDepositPending(false); return; }
+                if (!hasDeliverable()) { setDepositPending(false); return; }
                 ServerPlayer to = deliveryTarget(level);
                 if (to != null) {
                     tickDeliver(level, to);
@@ -1009,6 +1256,10 @@ public class WhitePieceEntity extends TamableAnimal {
                     moveTo(dest, 1.0);
                     if (position().distanceToSqr(Vec3.atBottomCenterOf(dest)) > 96 * 96) teleportNear(dest, true);
                 }
+                return;
+            }
+            if (jobs.active()) {
+                jobs.tick(level);
                 return;
             }
             if (roomMode() && !inRoom()) {

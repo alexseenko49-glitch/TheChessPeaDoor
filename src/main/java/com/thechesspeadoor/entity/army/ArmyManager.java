@@ -364,6 +364,7 @@ public final class ArmyManager {
         WhiteKingEntity king = piece.king();
         Vec3 dropAt = king != null && king.distanceToSqr(piece) < 64 * 64 ? king.position() : piece.position();
         for (int i = 0; i < piece.bag().getContainerSize(); i++) {
+            if (!piece.deliverSlot(i)) continue; // v9 L3: kept for its own desire
             ItemStack s = piece.bag().removeItemNoUpdate(i);
             if (s.isEmpty()) continue;
             if (chest != null) s = HopperBlockEntity.addItem(null, chest, s, null);
