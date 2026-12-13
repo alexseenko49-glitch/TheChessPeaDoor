@@ -12,7 +12,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from texlib import arm, blocks, chess_oak, realm, trian, v5_ores, v5_grounds, v5_woods, v5_items, rookite, v4_mobs, companion, gear, grades_v3, gui, gui_v2, infection, items_v3, miners, creatures, icon, items, monster, overlay, particles, pieces, statue, variants, v7_blocks, v7_gui, v7_items, v7_mobs, v7_white, v8_armor, v8_blocks, v8_gui, v9_assets  # noqa: E402
+from texlib import arm, blocks, chess_oak, realm, trian, v5_ores, v5_grounds, v5_woods, v5_items, rookite, v4_mobs, companion, gear, grades_v3, gui, gui_v2, infection, items_v3, miners, creatures, icon, items, monster, overlay, particles, pieces, statue, variants, v7_blocks, v7_gui, v7_items, v7_mobs, v7_white, v8_armor, v8_blocks, v8_gui, v9_assets, v9_gui  # noqa: E402
 from texlib.javamodel import REPO  # noqa: E402
 
 ASSETS = os.path.join(REPO, "src", "main", "resources", "assets", "thechesspeadoor")
@@ -60,6 +60,8 @@ def main():
     # v8 (§57): white army armour per kind x material + garrison pennant, base command GUI
     outputs.update(v8_armor.generate())
     outputs.update(v8_gui.generate())
+    # v9 (§63): King menu pages GUI + intellect level icons
+    outputs.update(v9_gui.generate())
     for rel, img in sorted(outputs.items()):
         save(rel, img)
         print(f"{img.width:4d}x{img.height:<4d} {rel}")
