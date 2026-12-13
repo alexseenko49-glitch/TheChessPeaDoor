@@ -73,7 +73,17 @@ public class KnightModel extends ChessPieceModel<KnightRenderState> {
                 this.upper.xRot += 0.15F + 0.25F * fall;
                 this.jaw.xRot += 0.6F;
                 this.head.xRot -= 0.15F * (1.0F - fall);
+                // v9 L-jump (2 + 1): the body corkscrews a quarter turn into the corner of the L at the top of the arc
+                // and straightens out for the landing, the head leading the turn
+                float arc = Mth.clamp(t / 12.0F, 0.0F, 1.0F);
+                float turn = Mth.sin(arc * Mth.PI) * smooth(Mth.clamp(t / 4.0F, 0.0F, 1.0F));
+                this.body.yRot += 0.75F * s.side * turn;
+                this.body.zRot -= 0.18F * s.side * turn;
+                this.head.yRot += 0.35F * s.side * turn;
+                squash(1.0F + 0.08F * turn);
             }
+            // v9: asleep, snoring with the jaw on every breath
+            case SLEEP -> this.jaw.xRot += 0.06F + 0.1F * Math.max(0.0F, ChessPieceModel.breath(s));
             case STUNNED -> this.jaw.xRot += 0.4F;
             // v8: munching (the shared pose bobs and dips the head)
             case EAT -> this.jaw.xRot += Math.max(0.0F, Mth.sin(t * 1.3F)) * 0.45F;

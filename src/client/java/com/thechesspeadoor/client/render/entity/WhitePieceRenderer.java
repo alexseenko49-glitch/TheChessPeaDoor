@@ -66,6 +66,8 @@ public class WhitePieceRenderer<S extends ChessPieceRenderState, M extends Chess
     private final Identifier tamedTexture;
     private final Identifier eyesTexture;
     private final Identifier glowTexture;
+    /** v9: closed-eye lids drawn over the eyes while asleep ({@code white_<kind>_sleep.png}). */
+    private final Identifier sleepTexture;
     /** Item anchor ("hand") relative to the model's upper pivot, in model px, and the item scale. */
     private final float handX;
     private final float handY;
@@ -91,6 +93,7 @@ public class WhitePieceRenderer<S extends ChessPieceRenderState, M extends Chess
         this.tamedTexture = TheChessPeaDoor.id(base + "_tamed.png");
         this.eyesTexture = TheChessPeaDoor.id(base + "_eyes.png");
         this.glowTexture = TheChessPeaDoor.id(base + "_glow.png");
+        this.sleepTexture = TheChessPeaDoor.id(base + "_sleep.png");
         this.handX = handX;
         this.handY = handY;
         this.handZ = handZ;
@@ -105,6 +108,7 @@ public class WhitePieceRenderer<S extends ChessPieceRenderState, M extends Chess
                 RenderTypes::eyes, false));
         this.addLayer(new LivingEntityEmissiveLayer<>(this, s -> this.eyesTexture, (s, age) -> s.eyeGlow, model,
                 RenderTypes::eyes, false));
+        this.addLayer(new SleepEyesLayer());
         this.addLayer(new ArmorLayer());
         this.addLayer(new HeldItemLayer());
         this.addLayer(new GarrisonFlagLayer());
@@ -254,6 +258,7 @@ public class WhitePieceRenderer<S extends ChessPieceRenderState, M extends Chess
         return switch (s.action) {
             case STUNNED -> PoseBlender.hash((int) (age / 2.0F), s.seed) < 0.5F ? 0.15F : 0.6F;
             case HIDE, CRASHED -> 0.25F;
+            case SLEEP -> 0.0F;
             case DASH, LEAP, COMMAND, PROMOTE, WINDUP -> 1.0F;
             // v8 work: content half-closed eyes while munching, keen while hammering / flinging, busy flicker crafting
             case EAT -> 0.45F + 0.2F * Math.max(0.0F, Mth.sin(s.actionTime * 1.3F));
@@ -341,6 +346,21 @@ public class WhitePieceRenderer<S extends ChessPieceRenderState, M extends Chess
             (main ? state.heldItem : state.offhandItem)
                     .submit(poseStack, collector, light, OverlayTexture.NO_OVERLAY, state.outlineColor);
             poseStack.popPose();
+        }
+    }
+
+    /** v9 SLEEP: ivory lids with a dark lash line painted over the (switched off) eyes. */
+    private final class SleepEyesLayer extends RenderLayer<S, M> {
+        SleepEyesLayer() {
+            super(WhitePieceRenderer.this);
+        }
+
+        @Override
+        public void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, S state, float yRot, float xRot) {
+            if (state.action == PieceAction.SLEEP) {
+                coloredCutoutModelCopyLayerRender(this.getParentModel(), WhitePieceRenderer.this.sleepTexture, poseStack,
+                        collector, light, state, -1, 1);
+            }
         }
     }
 

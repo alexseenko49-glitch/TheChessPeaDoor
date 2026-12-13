@@ -40,7 +40,10 @@ public enum PieceAction {
     /** Crafting at a crafting table: busy shuffle, sparks. */
     CRAFT,
     /** Throwing loot / armour towards someone: lean back and fling. */
-    THROW;
+    THROW,
+    // v9 (append only)
+    /** Intellect 3+: asleep at night, lying on its side with closed eyes and slow breathing (§60). */
+    SLEEP;
 
     private static final PieceAction[] VALUES = values();
 

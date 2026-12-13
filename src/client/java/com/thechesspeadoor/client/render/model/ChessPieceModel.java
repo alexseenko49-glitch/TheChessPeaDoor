@@ -111,15 +111,16 @@ public abstract class ChessPieceModel<S extends ChessPieceRenderState> extends E
             case BUILD -> build(s, age, t);
             case CRAFT -> craft(s, age, t);
             case THROW -> throwPose(s, age, t);
+            case SLEEP -> sleep(s, age, t);
             default -> {
             }
         }
         if (action != PieceAction.DASH && action != PieceAction.LEAP && action != PieceAction.STUNNED
-                && action != PieceAction.HIDE) {
+                && action != PieceAction.HIDE && action != PieceAction.SLEEP) {
             walk(s);
         }
         animatePiece(s, action, t);
-        if (action != PieceAction.STUNNED) {
+        if (action != PieceAction.STUNNED && action != PieceAction.SLEEP) {
             look(s, action == PieceAction.HIDE ? 0.3F : 1.0F);
         }
     }
@@ -343,5 +344,34 @@ public abstract class ChessPieceModel<S extends ChessPieceRenderState> extends E
         this.upper.yRot += -0.25F * f * s.side * in;
         this.head.xRot += -0.12F * f * in;
         squash(1.0F + 0.06F * Math.max(0.0F, -f) * in - 0.05F * Math.max(0.0F, f) * in);
+    }
+
+    // ------------------------------------------------------------------ v9 sleep (§60/§63)
+
+    /** Slow breathing cycle of SLEEP: -1..1, about 5 s per breath. */
+    public static float breath(ChessPieceRenderState s) {
+        return Mth.sin(s.ageInTicks * 0.065F + s.seed);
+    }
+
+    /**
+     * Asleep: tips over onto its side (towards {@code s.side}) over ~12 ticks, lifted by its base radius so it rests on
+     * the ground and shifted back so it lies across its hitbox; the head rolls onto the "pillow"; the body swells and
+     * settles with a slow breath. The closed-eye overlay is a render layer ({@code white_<kind>_sleep.png}).
+     */
+    private void sleep(S s, float age, float t) {
+        float in = smooth(t / 12.0F);
+        float side = s.side;
+        float b = breath(s);
+        this.body.zRot += (1.42F + 0.015F * b) * side * in;
+        this.body.y -= 4.5F * in;
+        this.body.x -= 5.0F * side * in;
+        this.body.xScale *= 1.0F + 0.035F * b * in;
+        this.body.zScale *= 1.0F + 0.035F * b * in;
+        this.body.yScale *= 1.0F - 0.012F * b * in;
+        this.upper.zRot += 0.06F * side * in;
+        this.upper.xScale *= 1.0F + 0.02F * b * in;
+        this.upper.zScale *= 1.0F + 0.02F * b * in;
+        this.head.zRot += -0.22F * side * in;
+        this.head.xRot += (0.18F + 0.03F * b) * in;
     }
 }

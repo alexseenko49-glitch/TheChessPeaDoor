@@ -108,6 +108,10 @@ public abstract class ChessPieceRenderer<T extends AbstractChessPieceEntity, S e
             // v8 work actions (only the white army uses them; WhitePieceRenderer has its own glow)
             case EAT -> 0.55F;
             case BUILD, CRAFT, THROW -> 0.95F;
+            // v9: eyes closed while asleep
+            case SLEEP -> 0.0F;
+            // constants appended later by the gameplay side
+            default -> 0.9F;
         };
     }
 
