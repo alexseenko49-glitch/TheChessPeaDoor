@@ -81,6 +81,7 @@ public final class V7Commands {
             return king == null ? 0 : 1;
         }));
         V8Commands.addArmy(root, buildContext);
+        V9Commands.addArmy(root);
         return root;
     }
 

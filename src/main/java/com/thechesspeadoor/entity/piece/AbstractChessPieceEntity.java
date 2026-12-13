@@ -47,6 +47,13 @@ import java.util.UUID;
 public abstract class AbstractChessPieceEntity extends Monster {
     private static final EntityDataAccessor<Byte> DATA_ACTION =
             SynchedEntityData.defineId(AbstractChessPieceEntity.class, EntityDataSerializers.BYTE);
+    /** v9 §60 L5: taken prisoner by the White army. RENDER CONTRACT: {@link #isPrisoner()} (shackles layer). */
+    private static final EntityDataAccessor<Boolean> DATA_PRISONER =
+            SynchedEntityData.defineId(AbstractChessPieceEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Entity tag also set on prisoners (server side). */
+    public static final String PRISONER_TAG = "prisoner";
+    @Nullable
+    private UUID prisonerOwner;
 
     public enum DashResult { CONTINUE, HIT, WALL, DONE }
 
@@ -81,6 +88,60 @@ public abstract class AbstractChessPieceEntity extends Monster {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_ACTION, (byte) PieceAction.IDLE.ordinal());
+        builder.define(DATA_PRISONER, false);
+    }
+
+    // ---------------------------------------------------------------- v9 prisoners (§60 L5)
+
+    /** Synced: the piece is a prisoner of a White army (both sides). */
+    public boolean isPrisoner() { return this.entityData.get(DATA_PRISONER); }
+
+    @Nullable
+    public UUID getPrisonerOwner() { return prisonerOwner; }
+
+    /** Takes the piece prisoner for {@code owner}'s army: it stops fighting and follows the army / sits in the city jail. */
+    public void makePrisoner(UUID owner) {
+        this.prisonerOwner = owner;
+        this.entityData.set(DATA_PRISONER, true);
+        addTag(PRISONER_TAG);
+        eventEntity = false;
+        event = null;
+        eventTargetId = null;
+        setTarget(null);
+        setPersistenceRequired();
+        getNavigation().stop();
+        stopDash();
+        setAction(PieceAction.STUNNED);
+    }
+
+    private void tickPrisoner(ServerLevel level) {
+        setTarget(null);
+        if (getAction() != PieceAction.IDLE && getAction() != PieceAction.WALK) setAction(PieceAction.IDLE);
+        if (tickCount % 20 != 0 || prisonerOwner == null) return;
+        net.minecraft.core.BlockPos dest = com.thechesspeadoor.entity.army.CityBuilder.prisonerDestination(level, prisonerOwner);
+        if (dest == null) return;
+        double d = distanceToSqr(Vec3.atBottomCenterOf(dest));
+        if (d > 48 * 48 && level.isLoaded(dest)) {
+            snapTo(dest.getX() + 0.5, dest.getY(), dest.getZ() + 0.5, getYRot(), 0);
+            getNavigation().stop();
+        } else if (d > 6) {
+            getNavigation().moveTo(dest.getX() + 0.5, dest.getY(), dest.getZ() + 0.5, 1.0);
+        }
+        Vec3 v = getDeltaMovement();
+        setAction(v.horizontalDistanceSqr() > 0.0004 ? PieceAction.WALK : PieceAction.IDLE);
+    }
+
+    @Override
+    protected void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput out) {
+        super.addAdditionalSaveData(out);
+        out.storeNullable("PrisonerOf", net.minecraft.core.UUIDUtil.CODEC, prisonerOwner);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput in) {
+        super.readAdditionalSaveData(in);
+        prisonerOwner = in.read("PrisonerOf", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
+        this.entityData.set(DATA_PRISONER, prisonerOwner != null);
     }
 
     @Override
@@ -166,6 +227,10 @@ public abstract class AbstractChessPieceEntity extends Monster {
         super.customServerAiStep(level);
         if (attackCooldown > 0) attackCooldown--;
         sanitizeMotion();
+        if (isPrisoner()) {
+            tickPrisoner(level);
+            return;
+        }
         tickPiece(level, currentTarget(level));
     }
 
@@ -346,7 +411,7 @@ public abstract class AbstractChessPieceEntity extends Monster {
 
     @Override
     public boolean removeWhenFarAway(double distSqr) {
-        return !eventEntity && super.removeWhenFarAway(distSqr);
+        return !eventEntity && !isPrisoner() && super.removeWhenFarAway(distSqr);
     }
 
     @Override

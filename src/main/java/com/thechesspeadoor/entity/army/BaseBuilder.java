@@ -249,7 +249,37 @@ public final class BaseBuilder {
 
     /** Finds a free, flat 5×5 spot in the base; returns the floor origin (min corner, y = floor) or null. */
     @Nullable
-    static BlockPos findHouseSite(ServerLevel level, BlockPos base, int radius) {
+    static BlockPos findHouseSite(ServerLevel level, BlockPos base, int radius) { return findHouseSite(level, base, radius, null); }
+
+    /**
+     * v9 §61: with {@code limit} (the captured castle's territory box) the whole house (with a 1-block margin) must lie
+     * inside it — houses are never built outside the castle.
+     */
+    @Nullable
+    static BlockPos findHouseSite(ServerLevel level, BlockPos base, int radius, @Nullable BoundingBox limit) {
+        if (limit != null) {
+            BoundingBox in = new BoundingBox(limit.minX() + 1, limit.minY(), limit.minZ() + 1, limit.maxX() - 5, limit.maxY(), limit.maxZ() - 5);
+            if (in.maxX() < in.minX() || in.maxZ() < in.minZ()) return null;
+            // rings around the base first, then a grid over the whole box
+            for (int r = 7; r <= radius - 4; r += 3) {
+                int steps = Math.max(8, (int) (r * 2 * Math.PI / 6));
+                for (int i = 0; i < steps; i++) {
+                    double a = (i + (r % 2) * 0.5) * Math.PI * 2 / steps;
+                    int x0 = base.getX() + (int) Math.round(Math.cos(a) * r) - 2;
+                    int z0 = base.getZ() + (int) Math.round(Math.sin(a) * r) - 2;
+                    if (x0 < in.minX() || x0 > in.maxX() || z0 < in.minZ() || z0 > in.maxZ()) continue;
+                    BlockPos site = siteAt(level, x0, z0);
+                    if (site != null) return site;
+                }
+            }
+            for (int x0 = in.minX(); x0 <= in.maxX(); x0 += 3) {
+                for (int z0 = in.minZ(); z0 <= in.maxZ(); z0 += 3) {
+                    BlockPos site = siteAt(level, x0, z0);
+                    if (site != null) return site;
+                }
+            }
+            return null;
+        }
         for (int r = 7; r <= radius - 4; r += 3) {
             int steps = Math.max(8, (int) (r * 2 * Math.PI / 6));
             for (int i = 0; i < steps; i++) {
@@ -428,7 +458,7 @@ public final class BaseBuilder {
             if (job.waiting.isEmpty()) job.waiting = "gui.thechesspeadoor.base.wait.house";
             return;
         }
-        BlockPos site = findHouseSite(level, b.base, radius);
+        BlockPos site = findHouseSite(level, b.base, radius, castleLimit(level, owner, b));
         if (site == null) {
             job.waiting = "gui.thechesspeadoor.base.wait.site";
             return;
@@ -446,6 +476,14 @@ public final class BaseBuilder {
         job.lastMaterialCheck = -1000;
         ArmyData.get(level.getServer()).setDirty();
         tell(level, owner, "gui.thechesspeadoor.base.msg.house_start");
+    }
+
+    /** v9 §61: the box houses must stay inside (the captured castle / outpost the base is in), or null. */
+    @Nullable
+    static BoundingBox castleLimit(ServerLevel level, UUID owner, BaseBuild b) {
+        Territories.Territory t = TerritoryManager.ownedAt(level, owner, b.base);
+        if (t != null && t.kind() != Territories.Kind.VILLAGE) return t.box();
+        return b.rebuildBox;
     }
 
     /** Job done: builders go back to guarding the base. */
@@ -557,7 +595,7 @@ public final class BaseBuilder {
         }
     }
 
-    private static void place(ServerLevel level, Placement p) {
+    static void place(ServerLevel level, Placement p) {
         BlockState state = p.state;
         if (!state.isAir() && p.pos2 == null) state = Block.updateFromNeighbourShapes(state, level, p.pos);
         BlockState old = level.getBlockState(p.pos);

@@ -135,6 +135,7 @@ public class WhiteKingEntity extends WhitePieceEntity {
     private int countEnemies(ServerLevel level, ArmyRaid r) {
         AABB box = AABB.of(r.box.inflatedBy(8));
         List<LivingEntity> list = level.getEntitiesOfClass(LivingEntity.class, box, e -> e.isAlive()
+                && !(e instanceof AbstractChessPieceEntity a && a.isPrisoner())
                 && (e instanceof Enemy || e instanceof AbstractChessPieceEntity || r.village() && e instanceof IronGolem));
         return list.size();
     }

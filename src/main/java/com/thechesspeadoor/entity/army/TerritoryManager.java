@@ -56,7 +56,7 @@ public final class TerritoryManager {
 
     /** Black pieces and sentinels: never spawn or survive inside a captured territory. */
     public static boolean isBlackGarrison(Entity e) {
-        return e instanceof AbstractChessPieceEntity || e instanceof BlackSentinelEntity;
+        return e instanceof AbstractChessPieceEntity a && !a.isPrisoner() || e instanceof BlackSentinelEntity;
     }
 
     private static void tick(ServerLevel level) {
@@ -119,6 +119,7 @@ public final class TerritoryManager {
         BlockPos c = box.getCenter();
         BlockPos banner = placeBanner(level, c.getX(), c.getZ());
         Territories.Territory terr = Territories.get(level.getServer()).add(owner, kind, level.dimension(), box, banner);
+        Countries.set(level, box, kind, com.thechesspeadoor.block.CountryFlagBlock.Owner.WHITE); // v9 §62
         for (Mob m : level.getEntitiesOfClass(Mob.class, AABB.of(box.inflatedBy(4)), e -> e.isAlive() && isBlackGarrison(e))) surrender(level, m);
         level.playSound(null, banner, ModSounds.TERRITORY_CAPTURE, SoundSource.PLAYERS, 3.0F, 1.0F);
         ServerPlayer p = level.getServer().getPlayerList().getPlayer(owner);
@@ -184,6 +185,8 @@ public final class TerritoryManager {
         data.remove(id);
         ServerLevel level = server.getLevel(t.dimension());
         if (level != null) {
+            Countries.set(level, t.box(), t.kind(), t.kind() == Territories.Kind.VILLAGE
+                    ? com.thechesspeadoor.block.CountryFlagBlock.Owner.GREY : com.thechesspeadoor.block.CountryFlagBlock.Owner.BLACK);
             for (WhitePieceEntity w : level.getEntitiesOfClass(WhitePieceEntity.class, AABB.of(t.box().inflatedBy(32)),
                     w -> w.getGarrisonId() == id)) {
                 w.clearGarrison();

@@ -59,7 +59,7 @@ public final class ArmyManager {
 
     public static void init() {
         ServerPlayNetworking.registerGlobalReceiver(ModPayloads.ArmyCommand.TYPE, (payload, ctx) -> onCommand(ctx.player(), payload));
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> KINGS.clear());
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> { KINGS.clear(); ArmyMemory.clear(); });
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(PieceCrafter::tickVisuals);
         StructureEvents.onCastleKingDeath(dead -> {
             for (WeakReference<WhiteKingEntity> ref : KINGS.values()) {
@@ -192,6 +192,7 @@ public final class ArmyManager {
                 if (king.getRaid() != null) return "gui.thechesspeadoor.army.msg.already";
                 boolean capture = (target & ModPayloads.ArmyCommand.CAPTURE_BIT) != 0;
                 int kind = (target & 1) != 0 ? ArmyRaid.TARGET_VILLAGE : ArmyRaid.TARGET_CASTLE;
+                if (kind == ArmyRaid.TARGET_CASTLE && Negotiation.atPeace(level, owner)) return "gui.thechesspeadoor.negotiation.msg.at_peace";
                 ArmyRaid raid = locateRaid(level, king, kind);
                 if (raid == null) {
                     return kind == ArmyRaid.TARGET_VILLAGE ? "gui.thechesspeadoor.army.msg.no_village" : "gui.thechesspeadoor.army.msg.no_castle";
@@ -364,6 +365,7 @@ public final class ArmyManager {
         WhiteKingEntity king = piece.king();
         Vec3 dropAt = king != null && king.distanceToSqr(piece) < 64 * 64 ? king.position() : piece.position();
         for (int i = 0; i < piece.bag().getContainerSize(); i++) {
+            if (!piece.deliverSlot(i)) continue; // v9 L3: kept for its own desire
             ItemStack s = piece.bag().removeItemNoUpdate(i);
             if (s.isEmpty()) continue;
             if (chest != null) s = HopperBlockEntity.addItem(null, chest, s, null);

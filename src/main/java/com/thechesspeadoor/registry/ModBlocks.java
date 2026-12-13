@@ -315,6 +315,12 @@ public final class ModBlocks {
             Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, TheChessPeaDoor.id("mine_flag"),
                     FabricBlockEntityTypeBuilder.create(com.thechesspeadoor.block.entity.MineFlagBlockEntity::new, MINE_FLAG).build());
 
+    // ------------------------------------------------------------------ v9
+    /** Country flag (§62): property {@code owner} white|black|grey. */
+    public static final Block COUNTRY_FLAG = register("country_flag", com.thechesspeadoor.block.CountryFlagBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.WOOL).strength(1.0F).sound(SoundType.WOOD).noOcclusion()
+                    .pushReaction(PushReaction.DESTROY));
+
     private static BlockBehaviour.Properties bricks(MapColor color) {
         return BlockBehaviour.Properties.of().mapColor(color).instrument(NoteBlockInstrument.BASEDRUM).strength(2.0F, 6.0F)
                 .requiresCorrectToolForDrops().sound(SoundType.STONE);

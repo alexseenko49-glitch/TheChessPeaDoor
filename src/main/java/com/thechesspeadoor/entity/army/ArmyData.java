@@ -31,22 +31,50 @@ public final class ArmyData extends SavedData {
         ).apply(i, Flag::new));
     }
 
-    private record Stored(Map<UUID, Flag> flags, List<UUID> chest, Map<UUID, BaseBuild> builds) {
+    /** v9 §59: a piece's room (set with the Room Divider). */
+    public record Room(ResourceKey<Level> dimension, net.minecraft.world.level.levelgen.structure.BoundingBox box) {
+        public static final Codec<Room> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Level.RESOURCE_KEY_CODEC.fieldOf("dimension").forGetter(Room::dimension),
+                net.minecraft.world.level.levelgen.structure.BoundingBox.CODEC.fieldOf("box").forGetter(Room::box)
+        ).apply(i, Room::new));
+    }
+
+    /** v9 §60 L5 city: centre (y = ground), upgrade ids in purchase order, steps of the plan done. */
+    public record City(ResourceKey<Level> dimension, BlockPos center, List<Integer> upgrades, int progress) {
+        public static final Codec<City> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Level.RESOURCE_KEY_CODEC.fieldOf("dimension").forGetter(City::dimension),
+                BlockPos.CODEC.fieldOf("center").forGetter(City::center),
+                Codec.INT.listOf().optionalFieldOf("upgrades", List.of()).forGetter(City::upgrades),
+                Codec.INT.optionalFieldOf("progress", 0).forGetter(City::progress)
+        ).apply(i, City::new));
+    }
+
+    private record Stored(Map<UUID, Flag> flags, List<UUID> chest, Map<UUID, BaseBuild> builds, Map<UUID, Room> rooms,
+                          Map<UUID, Long> peace, Map<UUID, Long> lastAutoRaid, Map<UUID, City> cities) {
         static final Codec<Stored> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.unboundedMap(UUIDUtil.STRING_CODEC, Flag.CODEC).optionalFieldOf("flags", Map.of()).forGetter(Stored::flags),
                 UUIDUtil.CODEC.listOf().optionalFieldOf("chest_delivery", List.of()).forGetter(Stored::chest),
-                Codec.unboundedMap(UUIDUtil.STRING_CODEC, BaseBuild.CODEC).optionalFieldOf("builds", Map.of()).forGetter(Stored::builds)
+                Codec.unboundedMap(UUIDUtil.STRING_CODEC, BaseBuild.CODEC).optionalFieldOf("builds", Map.of()).forGetter(Stored::builds),
+                Codec.unboundedMap(UUIDUtil.STRING_CODEC, Room.CODEC).optionalFieldOf("rooms", Map.of()).forGetter(Stored::rooms),
+                Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG).optionalFieldOf("peace_until", Map.of()).forGetter(Stored::peace),
+                Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.LONG).optionalFieldOf("last_auto_raid", Map.of()).forGetter(Stored::lastAutoRaid),
+                Codec.unboundedMap(UUIDUtil.STRING_CODEC, City.CODEC).optionalFieldOf("cities", Map.of()).forGetter(Stored::cities)
         ).apply(i, Stored::new));
     }
 
     public static final Codec<ArmyData> CODEC = Stored.CODEC.xmap(ArmyData::new,
-            d -> new Stored(Map.copyOf(d.flags), List.copyOf(d.chestDelivery), Map.copyOf(d.builds)));
+            d -> new Stored(Map.copyOf(d.flags), List.copyOf(d.chestDelivery), Map.copyOf(d.builds), Map.copyOf(d.rooms),
+                    Map.copyOf(d.peaceUntil), Map.copyOf(d.lastAutoRaid), Map.copyOf(d.cities)));
     @SuppressWarnings("DataFlowIssue")
     public static final SavedDataType<ArmyData> TYPE = new SavedDataType<>("thechesspeadoor_army", ArmyData::new, CODEC, null);
 
     private final Map<UUID, Flag> flags = new HashMap<>();
     private final Set<UUID> chestDelivery = new HashSet<>();
     private final Map<UUID, BaseBuild> builds = new HashMap<>();
+    private final Map<UUID, Room> rooms = new HashMap<>();
+    private final Map<UUID, Long> peaceUntil = new HashMap<>();
+    private final Map<UUID, Long> lastAutoRaid = new HashMap<>();
+    private final Map<UUID, City> cities = new HashMap<>();
 
     public ArmyData() {}
 
@@ -54,6 +82,46 @@ public final class ArmyData extends SavedData {
         flags.putAll(s.flags());
         chestDelivery.addAll(s.chest());
         builds.putAll(s.builds());
+        rooms.putAll(s.rooms());
+        peaceUntil.putAll(s.peace());
+        lastAutoRaid.putAll(s.lastAutoRaid());
+        cities.putAll(s.cities());
+    }
+
+    @Nullable
+    public City city(UUID owner) { return cities.get(owner); }
+
+    public void setCity(UUID owner, @Nullable City city) {
+        if (city == null) cities.remove(owner); else cities.put(owner, city);
+        setDirty();
+    }
+
+    public Map<UUID, City> cities() { return cities; }
+
+    // ------------------------------------------------------------------ v9 rooms (§59), peace & auto raids (§60)
+
+    /** The room of the piece with UUID {@code piece}, or null. */
+    @Nullable
+    public Room room(UUID piece) { return rooms.get(piece); }
+
+    public void setRoom(UUID piece, @Nullable Room room) {
+        if (room == null) rooms.remove(piece); else rooms.put(piece, room);
+        setDirty();
+    }
+
+    /** Game time until which the owner's army is at peace with the Black (0 = none). */
+    public long peaceUntil(UUID owner) { return peaceUntil.getOrDefault(owner, 0L); }
+
+    public void setPeaceUntil(UUID owner, long gameTime) {
+        peaceUntil.put(owner, gameTime);
+        setDirty();
+    }
+
+    public long lastAutoRaid(UUID owner) { return lastAutoRaid.getOrDefault(owner, -1000000L); }
+
+    public void setLastAutoRaid(UUID owner, long gameTime) {
+        lastAutoRaid.put(owner, gameTime);
+        setDirty();
     }
 
     public static ArmyData get(MinecraftServer server) { return server.overworld().getDataStorage().computeIfAbsent(TYPE); }

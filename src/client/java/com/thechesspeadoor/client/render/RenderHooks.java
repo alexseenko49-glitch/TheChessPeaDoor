@@ -35,7 +35,7 @@ public final class RenderHooks {
      * this body with the synced getter (e.g. {@code return piece.isPrisoner();}).
      */
     public static boolean isPrisonerTagged(com.thechesspeadoor.entity.piece.AbstractChessPieceEntity piece) {
-        return piece.getTags().contains(PRISONER_TAG);
+        return piece.isPrisoner() || piece.getTags().contains(PRISONER_TAG);
     }
 
     /** v9 (§60): command tag of a black piece captured as a prisoner by a level-5 white army. */

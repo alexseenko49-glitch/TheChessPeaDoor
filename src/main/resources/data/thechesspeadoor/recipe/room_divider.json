@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": "minecraft:gold_nugget",
+    "B": "minecraft:bone"
+  },
+  "pattern": [
+    "  G",
+    " B ",
+    "G  "
+  ],
+  "result": {
+    "count": 1,
+    "id": "thechesspeadoor:room_divider"
+  }
+}

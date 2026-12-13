@@ -24,7 +24,9 @@ public final class BaseBuild {
             BlockPos.CODEC.optionalFieldOf("house").forGetter(b -> Optional.ofNullable(b.house)),
             Codec.INT.optionalFieldOf("house_facing", 2).forGetter(b -> b.houseFacing),
             Codec.BOOL.optionalFieldOf("house_bed", false).forGetter(b -> b.houseBed),
-            Codec.INT.optionalFieldOf("converted", 0).forGetter(b -> b.converted)
+            Codec.INT.optionalFieldOf("converted", 0).forGetter(b -> b.converted),
+            BoundingBox.CODEC.optionalFieldOf("wall_box").forGetter(b -> Optional.ofNullable(b.wallBox)),
+            Codec.INT.optionalFieldOf("wall_progress", 0).forGetter(b -> b.wallProgress)
     ).apply(i, BaseBuild::new));
 
     public final ResourceKey<Level> dimension;
@@ -40,6 +42,10 @@ public final class BaseBuild {
     public int houseFacing;
     public boolean houseBed;
     public int converted;
+    /** v9 §61 «Расширить замок»: the outer wall ring being built (box of the extended castle) and the column reached. */
+    @Nullable
+    public BoundingBox wallBox;
+    public int wallProgress;
 
     public BaseBuild(ResourceKey<Level> dimension, BlockPos base) {
         this.dimension = dimension;
@@ -47,7 +53,8 @@ public final class BaseBuild {
     }
 
     private BaseBuild(ResourceKey<Level> dimension, BlockPos base, boolean rebuild, Optional<BoundingBox> box, int housesQueued,
-                      int housesBuilt, Optional<BlockPos> house, int houseFacing, boolean houseBed, int converted) {
+                      int housesBuilt, Optional<BlockPos> house, int houseFacing, boolean houseBed, int converted,
+                      Optional<BoundingBox> wallBox, int wallProgress) {
         this(dimension, base);
         this.rebuild = rebuild;
         this.rebuildBox = box.orElse(null);
@@ -57,6 +64,8 @@ public final class BaseBuild {
         this.houseFacing = houseFacing;
         this.houseBed = houseBed;
         this.converted = converted;
+        this.wallBox = wallBox.orElse(null);
+        this.wallProgress = wallProgress;
     }
 
     /** Anything left to do? */

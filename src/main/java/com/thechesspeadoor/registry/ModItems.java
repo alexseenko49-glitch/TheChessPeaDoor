@@ -239,6 +239,10 @@ public final class ModItems {
     public static final Item WHITE_QUEEN_SPAWN_EGG = registerEgg("white_queen_spawn_egg", ModEntities.WHITE_QUEEN);
     public static final Item WHITE_KING_SPAWN_EGG = registerEgg("white_king_spawn_egg", ModEntities.WHITE_KING);
 
+    /** v9 §59: marks rooms for army pieces (select the piece in the King menu «Комнаты», then click two corners). */
+    public static final Item ROOM_DIVIDER = register("room_divider", com.thechesspeadoor.item.RoomDividerItem::new,
+            new Item.Properties().stacksTo(1));
+
     /** v7 items in creative-tab order (blocks come through {@link ModBlocks#ALL}). */
     public static final List<Item> V7_ITEMS = List.of(CHESS_BERRIES, RAW_CHECKER_PORK, COOKED_CHECKER_PORK, CHECKER_HIDE, RAW_EBONY_CHICKEN,
             COOKED_EBONY_CHICKEN, EBONY_EGG, EBONY_OMELETTE, CHESS_BERRY_PIE, TRIAN_SHARD, TRIAN_TONIC, TRIAN_COMPASS, BLACK_CROWN,
@@ -321,6 +325,7 @@ public final class ModItems {
                     output.accept(ROOKITE_BOOTS);
                     output.accept(ROOKITE_SHIELD);
                     for (Item item : V7_ITEMS) output.accept(item);
+                    output.accept(ROOM_DIVIDER);
                     for (ItemStack doc : LabDocuments.all()) output.accept(doc);
                     for (Block b : ModBlocks.ALL) output.accept(b);
                 })

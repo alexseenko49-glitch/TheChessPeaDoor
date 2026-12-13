@@ -94,6 +94,13 @@ public class BaseCommandScreen extends Screen {
                         b -> { if (busy) send(ModPayloads.BaseCommand.STOP, 0); else onClose(); })
                 .bounds(left + 130, top + 144, 110, 20).build();
         addRenderableWidget(stop);
+        // v9 §61 «Расширить замок» (below the panel)
+        Button extend = Button.builder(Component.translatable("gui.thechesspeadoor.base.button.extend"), b -> send(ModPayloads.BaseCommand.EXTEND, 0))
+                .bounds(left + 16, top + H + 2, 224, 18)
+                .tooltip(Tooltip.create(Component.translatable("gui.thechesspeadoor.base.button.extend.tip")))
+                .build();
+        extend.active = status.hasKing() && status.hasBase();
+        addRenderableWidget(extend);
     }
 
     @Override
