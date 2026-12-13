@@ -65,6 +65,8 @@ public class ArmyCommandScreen extends Screen {
                 .tooltip(Tooltip.create(Component.translatable(page == 0 ? "gui.thechesspeadoor.army.page.base" : "gui.thechesspeadoor.army.page.army")))
                 .build();
         addRenderableWidget(pageButton);
+        // v9: tabs of the King menu pages above the panel
+        KingPagesScreen.addTabs(this, this::addRenderableWidget, status.kingId(), left, top - 16, ModPayloads.KingAction.PAGE_ARMY);
         if (page == 1) {
             initPage2();
             return;
