@@ -29,6 +29,8 @@ public class KingPagesScreen extends Screen {
     private static final String[] KINDS = {"pawn", "knight", "bishop", "rook", "queen", "king"};
     private static final String[] UPGRADES = {"houses", "forge", "farms", "guards"};
     private static final int W = 256, H = 200, LIST_X = 12, LIST_Y = 24, LIST_W = 110, LIST_H = 150, DET_X = 130, DET_W = 114, ROW = 12;
+    private static final int[] TAB_X = {12, 59, 106, 153, 200};
+    private static final int TAB_Y = 4, MAP_X = 131, MAP_Y = 25, MAP = 112;
     private static int selectedEntity = -1;
     private static int selectedUpgrade;
 
@@ -81,38 +83,38 @@ public class KingPagesScreen extends Screen {
     protected void init() {
         left = (this.width - W) / 2;
         top = (this.height - H) / 2;
-        addTabs(this, this::addRenderableWidget, data.kingId(), left, top + 4, data.page());
+        // tabs: drawn + clicked by hand (texture layout: 44×14 at x=12,59,106,153,200, y=4)
         ModPayloads.MemberEntry sel = selected();
         int by = top + 178;
         switch (data.page()) {
             case KingAction.PAGE_ROOMS -> {
                 Button bind = Button.builder(Component.translatable("gui.thechesspeadoor.rooms.bind"),
                                 b -> { if (selected() != null) send(KingAction.ROOM_SELECT, selected().entityId(), 0); })
-                        .bounds(left + 12, by, 140, 16).tooltip(Tooltip.create(Component.translatable("gui.thechesspeadoor.rooms.bind.tip"))).build();
+                        .bounds(left + 12, by, 114, 12).tooltip(Tooltip.create(Component.translatable("gui.thechesspeadoor.rooms.bind.tip"))).build();
                 bind.active = sel != null;
                 addRenderableWidget(bind);
                 Button clear = Button.builder(Component.translatable("gui.thechesspeadoor.rooms.clear"),
-                        b -> { if (selected() != null) send(KingAction.ROOM_CLEAR, selected().entityId(), 0); }).bounds(left + 156, by, 88, 16).build();
+                        b -> { if (selected() != null) send(KingAction.ROOM_CLEAR, selected().entityId(), 0); }).bounds(left + 130, by, 55, 12).build();
                 clear.active = sel != null && sel.hasRoom();
                 addRenderableWidget(clear);
             }
             case KingAction.PAGE_INTELLECT -> {
                 Button up = Button.builder(Component.translatable("gui.thechesspeadoor.intellect.upgrade"),
-                        b -> { if (selected() != null) send(KingAction.UPGRADE, selected().entityId(), 0); }).bounds(left + 130, by, 114, 16).build();
+                        b -> { if (selected() != null) send(KingAction.UPGRADE, selected().entityId(), 0); }).bounds(left + 130, by, 114, 12).build();
                 up.active = sel != null && sel.intellect() < Intellect.MAX && sel.canUpgrade();
                 addRenderableWidget(up);
             }
             case KingAction.PAGE_CITY -> {
                 Button build = Button.builder(Component.translatable("gui.thechesspeadoor.city.build"), b -> send(KingAction.CITY_BUILD, 0, 0))
-                        .bounds(left + 12, by, 78, 16).tooltip(Tooltip.create(Component.translatable("gui.thechesspeadoor.city.build.tip"))).build();
+                        .bounds(left + 12, by, 55, 12).tooltip(Tooltip.create(Component.translatable("gui.thechesspeadoor.city.build.tip"))).build();
                 build.active = data.best() >= 5 && data.cityState() == 0;
                 addRenderableWidget(build);
                 Button up = Button.builder(Component.translatable("gui.thechesspeadoor.city.upgrade"), b -> send(KingAction.CITY_UPGRADE, 0, selectedUpgrade))
-                        .bounds(left + 92, by, 72, 16).tooltip(Tooltip.create(Component.translatable("gui.thechesspeadoor.city.upgrade.tip"))).build();
+                        .bounds(left + 71, by, 55, 12).tooltip(Tooltip.create(Component.translatable("gui.thechesspeadoor.city.upgrade.tip"))).build();
                 up.active = data.cityState() == 2;
                 addRenderableWidget(up);
                 Button neg = Button.builder(Component.translatable("gui.thechesspeadoor.negotiation.button"), b -> send(KingAction.NEGOTIATE, 0, 0))
-                        .bounds(left + 166, by, 78, 16).tooltip(Tooltip.create(Component.translatable("gui.thechesspeadoor.negotiation.tip"))).build();
+                        .bounds(left + 130, by, 114, 12).tooltip(Tooltip.create(Component.translatable("gui.thechesspeadoor.negotiation.tip"))).build();
                 neg.active = data.best() >= 4;
                 addRenderableWidget(neg);
             }
@@ -124,6 +126,17 @@ public class KingPagesScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
         if (super.mouseClicked(e, doubleClick)) return true;
         int mx = (int) e.x() - left, my = (int) e.y() - top;
+        if (my >= TAB_Y && my < TAB_Y + 14) {
+            for (int i = 0; i < TABS.length; i++) {
+                if (mx >= TAB_X[i] && mx < TAB_X[i] + 44 && i != data.page()) {
+                    Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                            net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                    if (i == KingAction.PAGE_ARMY) send(KingAction.OPEN_ARMY, 0, 0);
+                    else send(KingAction.PAGE, 0, i);
+                    return true;
+                }
+            }
+        }
         if (mx >= LIST_X && mx < LIST_X + LIST_W && my >= LIST_Y && my < LIST_Y + LIST_H) {
             int row = (my - LIST_Y - 2) / ROW + scroll;
             if (data.page() == KingAction.PAGE_CITY) {
@@ -173,16 +186,22 @@ public class KingPagesScreen extends Screen {
             int c = (i % 2 == 0) ? 0xFFE8E0D0 : 0xFF2A2622;
             g.fill(left + i * 8, top + H - 4, left + i * 8 + 8, top + H, c);
         }
-        if (data.page() != KingAction.PAGE_MAP) {
-            g.fill(left + LIST_X, top + LIST_Y, left + LIST_X + LIST_W, top + LIST_Y + LIST_H, 0xC0100E0C);
-            g.fill(left + DET_X, top + LIST_Y, left + DET_X + DET_W, top + LIST_Y + LIST_H, 0xC0100E0C);
-        }
+        g.fill(left + LIST_X, top + LIST_Y, left + LIST_X + LIST_W, top + LIST_Y + LIST_H, 0xC0100E0C);
+        g.fill(left + DET_X, top + LIST_Y, left + DET_X + DET_W, top + LIST_Y + LIST_H, 0xC0100E0C);
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
         super.render(g, mouseX, mouseY, partial);
         int white = 0xFFF0E8D8, gold = 0xFFFFD060, grey = 0xFFB0A898, sel = 0x60FFD060;
+        for (int i = 0; i < TABS.length; i++) {
+            int x = left + TAB_X[i], y = top + TAB_Y;
+            if (!hasTexture()) g.fill(x, y, x + 44, y + 14, i == data.page() ? 0xFF4A4238 : 0xFF2A2622);
+            if (i == data.page()) g.fill(x + 1, y + 1, x + 43, y + 13, 0x40FBE07C);
+            boolean hover = mouseX >= x && mouseX < x + 44 && mouseY >= y && mouseY < y + 14;
+            g.drawCenteredString(this.font, Component.translatable("gui.thechesspeadoor.king.tab." + TABS[i]), x + 22, y + 3,
+                    i == data.page() ? gold : hover ? white : grey);
+        }
         switch (data.page()) {
             case KingAction.PAGE_MAP -> renderMap(g, white, grey);
             case KingAction.PAGE_CITY -> renderCity(g, white, gold, grey, sel);
@@ -211,7 +230,8 @@ public class KingPagesScreen extends Screen {
         }
         if (sel == null) return;
         int x = left + DET_X + 4, y = top + LIST_Y + 4;
-        g.drawString(this.font, this.font.plainSubstrByWidth(memberName(sel).getString(), DET_W - 8), x, y, gold);
+        int nx = data.page() == KingAction.PAGE_INTELLECT ? x + 20 : x;
+        g.drawString(this.font, this.font.plainSubstrByWidth(memberName(sel).getString(), DET_W - 8 - (nx - x)), nx, y + 1, gold);
         y += 12;
         if (data.page() == KingAction.PAGE_ROOMS) {
             g.drawString(this.font, Component.translatable(sel.hasRoom() ? "gui.thechesspeadoor.rooms.has" : "gui.thechesspeadoor.rooms.none"), x, y, white);
@@ -224,7 +244,7 @@ public class KingPagesScreen extends Screen {
         // intellect
         Identifier icon = TheChessPeaDoor.id("textures/gui/intellect_" + sel.intellect() + ".png");
         if (Minecraft.getInstance().getResourceManager().getResource(icon).isPresent()) {
-            g.blit(RenderPipelines.GUI_TEXTURED, icon, x + DET_W - 28, y - 14, 0.0F, 0.0F, 16, 16, 16, 16);
+            g.blit(RenderPipelines.GUI_TEXTURED, icon, left + 135, top + 29, 0.0F, 0.0F, 16, 16, 16, 16);
         }
         g.drawString(this.font, Component.translatable("gui.thechesspeadoor.intellect.level", sel.intellect()), x, y, white);
         y += 10;
@@ -245,16 +265,16 @@ public class KingPagesScreen extends Screen {
     }
 
     private void renderMap(GuiGraphics g, int white, int grey) {
-        int mx = left + 64, my = top + LIST_Y;
-        g.fill(mx - 1, my - 1, mx + 129, my + 129, 0xFF000000);
+        int mx = left + MAP_X, my = top + MAP_Y;
+        g.fill(mx, my, mx + MAP, my + MAP, 0xFF1A1816);
         byte[] map = data.map();
-        if (map.length == 128 * 128) {
-            for (int z = 0; z < 128; z++) {
+        if (map.length == MAP * MAP) {
+            for (int z = 0; z < MAP; z++) {
                 int run = 0, runColor = 0;
-                for (int x = 0; x <= 128; x++) {
-                    int c = x < 128 ? MapColor.getColorFromPackedId(map[z * 128 + x]) : 1;
+                for (int x = 0; x <= MAP; x++) {
+                    int c = x < MAP ? MapColor.getColorFromPackedId(map[z * MAP + x]) : 1;
                     if (c == 0) c = 0xFF1A1816;
-                    if (x < 128 && (run == 0 || c == runColor)) { if (run == 0) runColor = c; run++; continue; }
+                    if (x < MAP && (run == 0 || c == runColor)) { if (run == 0) runColor = c; run++; continue; }
                     g.fill(mx + x - run, my + z, mx + x, my + z + 1, runColor);
                     runColor = c;
                     run = 1;
@@ -263,16 +283,21 @@ public class KingPagesScreen extends Screen {
         }
         for (ModPayloads.MapMarker m : data.markers()) {
             int color = switch (m.type()) { case 0 -> 0xFFFFFFFF; case 1 -> 0xFF101010; case 2 -> 0xFF909090; case 3 -> 0xFFFFD060; default -> 0xFF80E0FF; };
-            int px = mx + Math.max(0, Math.min(127, m.x())), pz = my + Math.max(0, Math.min(127, m.z()));
-            g.fill(px - 2, pz - 2, px + 3, pz + 3, 0xFF000000 | (m.type() == 1 ? 0xFFFFFF : 0));
+            int px = mx + Math.max(0, Math.min(MAP - 1, m.x())), pz = my + Math.max(0, Math.min(MAP - 1, m.z()));
+            g.fill(px - 2, pz - 2, px + 3, pz + 3, m.type() == 1 ? 0xFFFFFFFF : 0xFF000000);
             g.fill(px - 1, pz - 1, px + 2, pz + 2, color);
         }
-        int ly = my + 133;
-        legend(g, left + 16, ly, 0xFFFFFFFF, "gui.thechesspeadoor.map.own", white);
-        legend(g, left + 76, ly, 0xFF101010, "gui.thechesspeadoor.map.black", white);
-        legend(g, left + 136, ly, 0xFF909090, "gui.thechesspeadoor.map.grey", white);
-        legend(g, left + 196, ly, 0xFFFFD060, "gui.thechesspeadoor.map.king", white);
-        g.drawCenteredString(this.font, Component.translatable("gui.thechesspeadoor.map.scale", 64 * data.mapScale()), left + 128, top + 182, grey);
+        int lx = left + LIST_X + 4, ly = top + LIST_Y + 4;
+        g.drawString(this.font, Component.translatable("gui.thechesspeadoor.king.tab.map"), lx, ly, 0xFFFFD060);
+        legend(g, lx, ly + 14, 0xFFFFFFFF, "gui.thechesspeadoor.map.own", white);
+        legend(g, lx, ly + 26, 0xFF101010, "gui.thechesspeadoor.map.black", white);
+        legend(g, lx, ly + 38, 0xFF909090, "gui.thechesspeadoor.map.grey", white);
+        legend(g, lx, ly + 50, 0xFFFFD060, "gui.thechesspeadoor.map.king", white);
+        legend(g, lx, ly + 62, 0xFF80E0FF, "gui.thechesspeadoor.map.city", white);
+        int[] n = new int[5];
+        for (ModPayloads.MapMarker m : data.markers()) if (m.type() >= 0 && m.type() < 5) n[m.type()]++;
+        g.drawString(this.font, Component.translatable("gui.thechesspeadoor.map.count", n[0], n[1], n[2]), lx, ly + 80, grey);
+        g.drawWordWrap(this.font, Component.translatable("gui.thechesspeadoor.map.scale", MAP / 2 * data.mapScale()), lx, ly + 94, LIST_W - 8, grey);
     }
 
     private void legend(GuiGraphics g, int x, int y, int color, String key, int text) {

@@ -819,5 +819,8 @@
   "gui.thechesspeadoor.base.msg.extend_cost": "Нужно 64 слоновых кирпича",
   "gui.thechesspeadoor.base.msg.extend_busy": "Внешняя стена ещё строится",
   "gui.thechesspeadoor.base.msg.extend_done": "Внешняя стена замка готова!",
-  "gui.thechesspeadoor.negotiation.msg.at_peace": "У вас мир с Чёрными — набеги на замки запрещены, пока он длится"
+  "gui.thechesspeadoor.negotiation.msg.at_peace": "У вас мир с Чёрными — набеги на замки запрещены, пока он длится",
+  "block.thechesspeadoor.country_flag": "Флаг страны",
+  "gui.thechesspeadoor.map.city": "Город",
+  "gui.thechesspeadoor.map.count": "Наши %s · Чёрные %s · Чужие %s"
 }

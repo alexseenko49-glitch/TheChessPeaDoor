@@ -114,7 +114,7 @@ public final class KingMenu {
         List<ModPayloads.MapMarker> markers = List.of();
         int scale = CountryMap.SCALE;
         if (page == KingAction.PAGE_MAP) {
-            map = CountryMap.sample(level, king.blockPosition());
+            map = CountryMap.sample(level, king.blockPosition(), king.getUUID());
             markers = CountryMap.markers(level, king);
         }
         CityBuilder.Info city = CityBuilder.info(level, king);
